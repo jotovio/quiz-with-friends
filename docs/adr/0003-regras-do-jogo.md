@@ -21,18 +21,20 @@ As regras ficam em `shared/game/`, sem rede, relógio nem aleatoriedade:
 
 ## Regras decididas
 
-| Situação                    | Regra                                                                    |
-| --------------------------- | ------------------------------------------------------------------------ |
-| Mínimo de jogadores         | 2                                                                        |
-| Resposta                    | De 1 a 150 caracteres, sem edição (a não ser que a configuração permita) |
-| Quem não respondeu          | Fica registrado como "sem resposta" e pode votar                         |
-| Voto                        | Um por pergunta, sem trocar, nunca na própria resposta                   |
-| Votação sem ninguém apto    | É pulada automaticamente                                                 |
-| Avanço automático           | Quando todos os ativos respondem, ou todos os aptos votam                |
-| Jogador expulso ou que saiu | Deixa de travar o avanço e sai do ranking; votos nele deixam de contar   |
-| Pontos                      | Só aparecem no pódio                                                     |
-| Empate                      | Mesma posição (1º, 1º, 3º); a ordem de exibição segue o nome             |
-| Sigilo                      | Ninguém vê respostas antes da revelação nem em quem cada pessoa votou    |
+| Situação                    | Regra                                                                                   |
+| --------------------------- | --------------------------------------------------------------------------------------- |
+| Mínimo de jogadores         | 2                                                                                       |
+| Resposta                    | De 1 a 150 caracteres, sem edição (a não ser que a configuração permita)                |
+| Quem não respondeu          | Fica registrado como "sem resposta" e pode votar                                        |
+| Voto                        | Um por pergunta, sem trocar, nunca na própria resposta                                  |
+| Votação sem ninguém apto    | É pulada automaticamente                                                                |
+| Avanço automático           | Quando todos os ativos respondem, ou todos os aptos votam                               |
+| Jogador expulso ou que saiu | Deixa de travar o avanço e sai do ranking; votos nele deixam de contar                  |
+| Pontos                      | Só aparecem no pódio                                                                    |
+| Empate                      | Mesma posição (1º, 1º, 3º); a ordem de exibição segue o nome                            |
+| Sigilo                      | Ninguém vê respostas antes da revelação nem em quem cada pessoa votou                   |
+| Rever perguntas             | Só na revelação e com a votação fechada; durante a votação, todos veem a mesma pergunta |
+| Jogar de novo               | Volta ao lobby com as mesmas pessoas e perguntas, apagando respostas e votos            |
 
 ## Consequências
 
