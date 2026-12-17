@@ -5,10 +5,12 @@ import { fileURLToPath } from 'node:url';
 import sirv from 'sirv';
 import { Server } from 'socket.io';
 import { APP_NAME, DEV_SERVER_PORT, PUBLIC_PORT } from '../shared/config';
-import type { ClientToServerEvents, ServerInfo, ServerToClientEvents } from '../shared/events';
+import type { ServerInfo } from '../shared/events';
 import { printBanner } from './banner';
 import { buildLanUrls } from './network';
 import { openBrowser } from './open-browser';
+import { attachRealtime, type GameServer } from './realtime/handlers';
+import { RoomManager } from './room/room-manager';
 
 const VERSION = '0.1.0';
 
@@ -42,12 +44,15 @@ function sendJson(res: http.ServerResponse, status: number, body: unknown): void
   res.end(JSON.stringify(body));
 }
 
+const manager = new RoomManager();
+
 function serverInfo(): ServerInfo {
   return {
     appName: APP_NAME,
     version: VERSION,
     port: publicPort,
     lanUrls: buildLanUrls(publicPort),
+    roomCode: manager.state?.roomCode ?? null,
   };
 }
 
@@ -59,6 +64,13 @@ const httpServer = http.createServer((req, res) => {
 
   if (url.pathname === '/api/info' && req.method === 'GET') {
     sendJson(res, 200, serverInfo());
+    return;
+  }
+  const roomMatch = /^\/api\/rooms\/([A-Za-z0-9]{1,16})$/.exec(url.pathname);
+  if (roomMatch?.[1] && req.method === 'GET') {
+    const summary = manager.summary(roomMatch[1]);
+    if (summary) sendJson(res, 200, summary);
+    else sendJson(res, 404, { error: 'Sala não encontrada.' });
     return;
   }
   if (url.pathname.startsWith('/api/')) {
@@ -78,19 +90,15 @@ const httpServer = http.createServer((req, res) => {
   );
 });
 
-const io = new Server<ClientToServerEvents, ServerToClientEvents>(httpServer, {
+const io: GameServer = new Server(httpServer, {
   // Na rede local o celular pode ficar alguns segundos sem sinal; isso evita derrubar a conexão cedo demais.
   pingInterval: 10_000,
   pingTimeout: 20_000,
+  maxHttpBufferSize: 64_000,
 });
 
-io.on('connection', (socket) => {
-  socket.emit('server:hello', { serverTime: Date.now(), version: VERSION });
-
-  socket.on('client:ping', (ack) => {
-    if (typeof ack === 'function') ack(Date.now());
-  });
-});
+const realtime = attachRealtime(io, { manager, trustProxy: dev });
+setInterval(() => realtime.sweep(), 60_000).unref();
 
 httpServer.on('error', (error: NodeJS.ErrnoException) => {
   if (error.code === 'EADDRINUSE') {

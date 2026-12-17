@@ -6,9 +6,9 @@ mesmo Wi-Fi, respondem ao mesmo tempo e, no fim, votam na resposta mais engraça
 
 Nada fica salvo: quando o servidor é fechado, a partida inteira é apagada.
 
-> Estado atual: **Etapa 1 (regras do jogo)**. O servidor local, a página inicial e todas as
-> regras da partida (respostas, votação, pontuação e ranking) estão prontas e testadas. As
-> telas da partida chegam nas próximas etapas.
+> Estado atual: **Etapa 2 (sala e lobby)**. Já dá para criar a sala, entrar pelo celular com
+> nome e avatar, ver o lobby atualizar ao vivo no console, nos celulares e na TV, e começar a
+> partida. As telas de perguntas, revelação e votação chegam nas próximas etapas.
 
 ## Requisitos
 
@@ -23,7 +23,16 @@ npm run jogar    # gera a versão otimizada e inicia o servidor
 ```
 
 O terminal mostra o endereço na rede local e um QR Code, e o navegador abre sozinho na página
-do jogo. Para encerrar a partida, pressione `Ctrl+C`.
+do jogo. Depois:
+
+1. No computador, clique em **Criar sala**, escreva as perguntas e confirme. A sala só pode
+   ser criada no computador que está rodando o jogo.
+2. O console mostra o QR Code e o código. Os amigos escaneiam pelo celular, escolhem apelido e
+   avatar e aparecem no lobby na hora.
+3. Para usar uma TV, clique em **Abrir tela da TV** e arraste a janela para ela.
+4. Com pelo menos 2 jogadores, clique em **Começar partida**.
+
+Para encerrar tudo, pressione `Ctrl+C` no terminal.
 
 Opções úteis:
 
@@ -54,7 +63,11 @@ Opções úteis:
 ```bash
 npm run dev      # front-end com recarga automática + servidor do jogo
 npm run check    # formatação, lint, tipos, testes e build — o mesmo que o CI roda
+npm run test:e2e # abre o console e vários "celulares" no navegador e testa a sala de verdade
 ```
+
+Na primeira vez, o `test:e2e` precisa do navegador do Playwright: `npx playwright install chromium`.
+As fotos das telas ficam em `test-results/telas/`.
 
 No modo de desenvolvimento, o endereço continua sendo `http://<ip-do-computador>:3000`, então
 dá para testar pelo celular enquanto programa.
