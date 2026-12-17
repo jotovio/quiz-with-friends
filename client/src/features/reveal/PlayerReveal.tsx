@@ -64,7 +64,7 @@ export function PlayerReveal({ view }: { view: GameView }) {
 
       <div>
         <h1
-          className={`m-0 text-[clamp(30px,8.5vw,40px)] leading-tight ${voting && me.myVote !== null ? 'anim-pop text-crayon-green' : ''}`}
+          className={`m-0 text-[clamp(30px,8.5vw,40px)] leading-tight ${voting && me.myVote !== null ? 'anim-pop text-ink-green' : ''}`}
         >
           {heading}
         </h1>

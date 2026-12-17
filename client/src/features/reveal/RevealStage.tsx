@@ -51,7 +51,7 @@ export function RevealStage({ view, controls }: RevealStageProps) {
     status = (
       <span
         role="status"
-        className="anim-slap font-hand text-[clamp(26px,2.6vw,52px)] text-crayon-green"
+        className="anim-slap font-hand text-[clamp(26px,2.6vw,52px)] text-ink-green"
       >
         Votação encerrada! Os pontos só aparecem no final.
       </span>

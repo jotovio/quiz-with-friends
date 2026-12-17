@@ -157,7 +157,7 @@ export function PlayerAnswer({ view }: { view: GameView }) {
       ) : (
         <PaperCard color="white" tilt={1} tape="rgb(61 174 107 / 0.7)">
           <div className="flex flex-col gap-3">
-            <p className="anim-pop m-0 font-hand text-[34px] leading-tight text-crayon-green">
+            <p className="anim-pop m-0 font-hand text-[34px] leading-tight text-ink-green">
               Resposta enviada!
             </p>
             <p className="m-0 text-xl break-words">“{sent}”</p>

@@ -50,6 +50,13 @@ describe('servidor do jogo', () => {
     expect(Array.isArray(info.lanUrls)).toBe(true);
   });
 
+  it('envia cabeçalhos de segurança', async () => {
+    const response = await fetch(`${BASE_URL}/api/info`);
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(response.headers.get('content-security-policy')).toContain("default-src 'self'");
+    expect(response.headers.get('x-frame-options')).toBe('DENY');
+  });
+
   it('responde 404 em rotas de API desconhecidas', async () => {
     const response = await fetch(`${BASE_URL}/api/nada`);
     expect(response.status).toBe(404);

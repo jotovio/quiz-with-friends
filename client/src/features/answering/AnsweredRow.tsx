@@ -46,7 +46,7 @@ export function AnsweredRow({
               <Avatar
                 avatar={player.avatar}
                 size={size}
-                label={`${player.name}: ${answered ? doneLabel : pendingLabel}`}
+                label={`${player.name}: ${answered ? doneLabel : pendingLabel}${player.connected ? '' : ', sem conexão'}`}
               />
               {answered && (
                 <span
@@ -71,6 +71,10 @@ export function AnsweredRow({
               <span className="max-w-[8em] truncate text-[clamp(16px,1.4vw,28px)]">
                 {player.name}
               </span>
+            )}
+            {/* Quem está sem conexão aparece marcado: o administrador sabe por que a rodada não avança. */}
+            {showNames && !answered && !player.connected && (
+              <span className="text-[clamp(14px,1.1vw,22px)] text-[#8A4F00]">sem conexão</span>
             )}
           </li>
         );

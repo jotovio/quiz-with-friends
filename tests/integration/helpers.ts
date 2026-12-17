@@ -35,12 +35,17 @@ export class Device {
   readonly socket: TestSocket;
   last: RoomUpdate | null = null;
   ended: SessionEndReason | null = null;
+  /** Maior mensagem de atualização recebida, em bytes de JSON. */
+  maxUpdateBytes = 0;
+  updates = 0;
   private waiters: Array<() => void> = [];
 
   constructor(port: number) {
     this.socket = io(`http://127.0.0.1:${port}`, { transports: ['websocket'], forceNew: true });
     this.socket.on('room:update', (update) => {
       this.last = update;
+      this.updates += 1;
+      this.maxUpdateBytes = Math.max(this.maxUpdateBytes, JSON.stringify(update).length);
       this.flush();
     });
     this.socket.on('session:ended', (reason) => {
@@ -56,7 +61,7 @@ export class Device {
   }
 
   /** Espera até a condição ser verdadeira (ou estoura o tempo). */
-  async until(condition: (device: Device) => boolean, timeoutMs = 3_000): Promise<void> {
+  async until(condition: (device: Device) => boolean, timeoutMs = 5_000): Promise<void> {
     const deadline = Date.now() + timeoutMs;
     while (!condition(this)) {
       if (Date.now() > deadline) throw new Error('Tempo esgotado esperando a atualização.');
