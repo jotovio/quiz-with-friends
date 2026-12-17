@@ -88,12 +88,19 @@ function checkInvariants(state: GameState): void {
     }
   }
 
+  // Pontos sempre batem com a regra: 10 por voto válido + 3 por pergunta em que foi a mais votada.
   const ranking = computeRanking(state);
   const totalVotes = state.questions.reduce(
     (sum, q) => sum + Object.keys(state.votes[q.id] ?? {}).length,
     0,
   );
-  expect(ranking.reduce((sum, entry) => sum + entry.points, 0)).toBeLessThanOrEqual(totalVotes);
+  for (const entry of ranking) {
+    expect(entry.points).toBe(entry.votesReceived * 10 + entry.topAnswers * 3);
+    expect(entry.topAnswers).toBeLessThanOrEqual(state.questions.length);
+  }
+  expect(ranking.reduce((sum, entry) => sum + entry.votesReceived, 0)).toBeLessThanOrEqual(
+    totalVotes,
+  );
 }
 
 describe('invariantes sob ações aleatórias', () => {

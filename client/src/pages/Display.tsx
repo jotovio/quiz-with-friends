@@ -6,6 +6,7 @@ import { QuestionStage } from '../features/answering/QuestionStage';
 import { RevealStage } from '../features/reveal/RevealStage';
 import { Podium } from '../features/results/Podium';
 import { RankingList } from '../features/results/RankingList';
+import { ScoringNote } from '../features/results/ScoringNote';
 import { useRoom } from '../session/useRoom';
 import { JoinInfo } from '../ui/JoinInfo';
 import { Logo } from '../ui/Logo';
@@ -73,6 +74,7 @@ function DisplayContent({ view }: { view: GameView }) {
           Ranking final
         </h1>
         <RankingList ranking={view.ranking ?? []} size="clamp(22px, 2.4vw, 46px)" />
+        <ScoringNote className="text-[clamp(18px,1.6vw,30px)]" />
       </section>
     );
   }

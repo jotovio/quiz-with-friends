@@ -6,6 +6,7 @@ import { QuestionStage } from '../features/answering/QuestionStage';
 import { RevealStage } from '../features/reveal/RevealStage';
 import { Podium } from '../features/results/Podium';
 import { RankingList } from '../features/results/RankingList';
+import { ScoringNote } from '../features/results/ScoringNote';
 import { LobbyQuestions } from '../features/lobby/LobbyQuestions';
 import { useConnection } from '../realtime/useConnection';
 import { api } from '../session/api';
@@ -203,6 +204,7 @@ function HostScreen({ view, displayToken }: { view: GameView; displayToken: stri
               Ranking final
             </h2>
             <RankingList ranking={view.ranking ?? []} />
+            <ScoringNote className="text-xl" />
             <p className="m-0 text-xl text-ink-soft">
               “Jogar de novo” volta para o lobby com as mesmas pessoas e perguntas. Dá para trocar
               as perguntas antes de começar.

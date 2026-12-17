@@ -1,6 +1,6 @@
 import type { AvatarChoice } from '../avatars/catalog';
 import { activePlayers } from './rules';
-import { onePointPerVote, type ScoringRule } from './scoring';
+import { votesWithTopBonus, type ScoringRule } from './scoring';
 import type { GameState } from './types';
 
 export interface RankingEntry {
@@ -9,6 +9,8 @@ export interface RankingEntry {
   avatar: AvatarChoice;
   points: number;
   votesReceived: number;
+  /** Em quantas perguntas teve a resposta mais votada (cada uma rende o bônus). */
+  topAnswers: number;
   /** Empatados dividem a posição: 1º, 1º, 3º. */
   position: number;
 }
@@ -25,6 +27,7 @@ export interface PlayerResult {
   totalPlayers: number;
   points: number;
   votesReceived: number;
+  topAnswers: number;
   answersSubmitted: number;
   totalQuestions: number;
   /** A resposta do jogador que recebeu mais votos; null se nenhuma recebeu. */
@@ -34,18 +37,19 @@ export interface PlayerResult {
 /** Ranking final dos jogadores ainda na partida, do primeiro ao último. */
 export function computeRanking(
   state: GameState,
-  rule: ScoringRule = onePointPerVote,
+  rule: ScoringRule = votesWithTopBonus,
 ): RankingEntry[] {
   const scores = rule(state);
   const entries = activePlayers(state)
     .map((player) => {
-      const score = scores.get(player.id) ?? { points: 0, votesReceived: 0 };
+      const score = scores.get(player.id) ?? { points: 0, votesReceived: 0, topAnswers: 0 };
       return {
         playerId: player.id,
         name: player.name,
         avatar: player.avatar,
         points: score.points,
         votesReceived: score.votesReceived,
+        topAnswers: score.topAnswers,
         position: 0,
       };
     })
@@ -94,6 +98,7 @@ export function playerResult(
     totalPlayers: ranking.length,
     points: entry.points,
     votesReceived: entry.votesReceived,
+    topAnswers: entry.topAnswers,
     answersSubmitted,
     totalQuestions: state.questions.length,
     bestAnswer: bestAnswerOf(state, playerId),

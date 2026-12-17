@@ -2,7 +2,8 @@ import type { GameView } from '../../../../shared/game/views';
 import { Avatar } from '../../avatars/Avatar';
 import { PaperCard } from '../../ui/PaperCard';
 import { Confetti } from './Confetti';
-import { place, points, votes } from './format';
+import { place, votes } from './format';
+import { ScoringNote } from './ScoringNote';
 import { RankingList } from './RankingList';
 
 /** Resultado individual no celular: colocação, pontos, votos e a resposta mais votada. */
@@ -36,21 +37,28 @@ export function PlayerResult({ view }: { view: GameView }) {
       </PaperCard>
 
       <dl className="m-0 grid grid-cols-2 gap-3">
-        <div className="rounded-2xl border-2 border-ink bg-white px-4 py-3">
-          <dt className="text-lg text-ink-soft">Pontuação</dt>
-          <dd className="m-0 font-hand text-3xl">{points(result.points)}</dd>
-        </div>
-        <div className="rounded-2xl border-2 border-ink bg-white px-4 py-3">
-          <dt className="text-lg text-ink-soft">Votos recebidos</dt>
-          <dd className="m-0 font-hand text-3xl">{votes(result.votesReceived)}</dd>
-        </div>
-        <div className="col-span-2 rounded-2xl border-2 border-ink bg-white px-4 py-3">
-          <dt className="text-lg text-ink-soft">Respostas enviadas</dt>
-          <dd className="m-0 font-hand text-3xl">
-            {result.answersSubmitted} de {result.totalQuestions}
-          </dd>
-        </div>
+        <Stat
+          label="Pontuação"
+          value={result.points}
+          unit={result.points === 1 ? 'ponto' : 'pontos'}
+        />
+        <Stat
+          label="Votos recebidos"
+          value={result.votesReceived}
+          unit={result.votesReceived === 1 ? 'voto' : 'votos'}
+        />
+        <Stat
+          label="Respostas enviadas"
+          value={result.answersSubmitted}
+          unit={`de ${result.totalQuestions}`}
+        />
+        <Stat
+          label="Mais votada em"
+          value={result.topAnswers}
+          unit={result.topAnswers === 1 ? 'pergunta' : 'perguntas'}
+        />
       </dl>
+      <ScoringNote className="text-lg" />
 
       <section aria-labelledby="melhor-resposta" className="flex flex-col gap-2">
         <h2 id="melhor-resposta" className="m-0 text-[26px]">
@@ -79,6 +87,19 @@ export function PlayerResult({ view }: { view: GameView }) {
           <RankingList ranking={view.ranking} highlightId={me.id} size="20px" />
         </section>
       )}
+    </div>
+  );
+}
+
+/** Um número grande com a unidade pequena ao lado, para caber em telas estreitas. */
+function Stat({ label, value, unit }: { label: string; value: number; unit: string }) {
+  return (
+    <div className="min-w-0 rounded-2xl border-2 border-ink bg-white px-3 py-3">
+      <dt className="text-base leading-tight text-ink-soft">{label}</dt>
+      <dd className="m-0 flex flex-wrap items-baseline gap-x-1.5">
+        <span className="font-hand text-4xl leading-none">{value}</span>
+        <span className="text-lg">{unit}</span>
+      </dd>
     </div>
   );
 }

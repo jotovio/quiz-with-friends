@@ -88,7 +88,7 @@ test('partida completa: respostas, revelação, votação, pódio, ranking e jog
   await vote(ana, 'Uma pedra embrulhada');
   await vote(bia, 'Meia de Natal usada', true);
 
-  // Pódio: Bia 3 pontos, Ana 2, Caio 1. O campeão aparece por último.
+  // Pódio: Bia 23 + 10 = 33 pontos, Ana 0 + 23 = 23, Caio 10 + 0 = 10. O campeão aparece por último.
   await host.getByRole('button', { name: 'Ver o pódio' }).click();
   await expect(ana.getByRole('heading', { name: 'Olhe para a TV!' })).toBeVisible();
   await expect(tv.getByText('Campeão!')).toBeVisible({ timeout: 10_000 });
@@ -100,10 +100,11 @@ test('partida completa: respostas, revelação, votação, pódio, ranking e jog
   await host.getByRole('button', { name: 'Ver ranking completo' }).click();
   await expect(tv.getByRole('heading', { name: 'Ranking final' })).toBeVisible();
   await expect(bia.getByRole('heading', { name: '1º lugar' })).toBeVisible();
-  await expect(bia.getByText('3 pontos').first()).toBeVisible();
+  await expect(bia.getByText('33 pontos').first()).toBeVisible();
+  await expect(caio.getByText('10 pontos').first()).toBeVisible();
   await expect(bia.getByText('“Wi-Fi da vizinha”')).toBeVisible();
   await expect(caio.getByRole('heading', { name: '3º lugar' })).toBeVisible();
-  await expect(caio.getByText('1 de 2')).toBeVisible();
+  await expect(caio.getByText('Respostas enviadas').locator('..')).toContainText('1de 2');
   await expectNoHorizontalScroll(bia);
   await tv.waitForTimeout(800);
   await tv.screenshot({ path: `${SCREENS}/18-tv-ranking.png` });

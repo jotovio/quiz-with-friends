@@ -37,7 +37,8 @@ do jogo. Depois:
    autor de cada uma. Use **← Anterior** e **Seguinte →** para rever perguntas já reveladas.
 7. Clique em **Abrir votação**: cada um escolhe pelo celular a resposta mais engraçada (não dá
    para votar na própria). A votação fecha sozinha quando todos votam, ou em **Encerrar
-   votação**. Os pontos ficam escondidos até o final.
+   votação**. Os pontos ficam escondidos até o final: cada voto vale 10 pontos, e a resposta mais
+   votada de cada pergunta ganha 3 pontos de bônus.
 8. Depois da última pergunta, **Ver o pódio** revela o 3º, o 2º e o campeão. Em seguida,
    **Ver ranking completo** mostra todos na TV, e cada celular mostra o resultado da pessoa.
 9. **Jogar de novo** volta para o lobby com as mesmas pessoas. Dá para editar as perguntas
