@@ -19,8 +19,9 @@ export default defineConfig({
     port: DEV_CLIENT_PORT,
     strictPort: true,
     proxy: {
-      '/api': serverUrl,
-      '/socket.io': { target: serverUrl, ws: true },
+      // xfwd: repassa o endereço real do aparelho, para o servidor saber quem é o computador local.
+      '/api': { target: serverUrl, xfwd: true },
+      '/socket.io': { target: serverUrl, ws: true, xfwd: true },
     },
   },
 });

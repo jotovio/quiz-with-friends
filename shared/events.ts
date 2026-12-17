@@ -3,19 +3,86 @@
  * Toda mensagem nova do jogo deve ser declarada aqui, para que os dois lados
  * fiquem tipados e o compilador aponte qualquer divergência.
  */
+import type { z } from 'zod';
+import type { GameError, Phase } from './game/types';
+import type { GameView } from './game/views';
+import type {
+  createRoomSchema,
+  hostRequestSchema,
+  joinSchema,
+  playerCommandSchema,
+} from './game/schemas';
 
 export interface ServerHello {
   serverTime: number;
   version: string;
 }
 
+/** Resposta padrão de toda ação: deu certo (com dados) ou o motivo da recusa. */
+export type Ack<T = object> = ({ ok: true } & T) | { ok: false; error: GameError };
+
+/** Credenciais guardadas no aparelho para retomar a sessão depois de recarregar a página. */
+export type Credentials =
+  | { role: 'host'; token: string }
+  | { role: 'player'; roomCode: string; token: string }
+  | { role: 'display'; roomCode: string; token: string };
+
+export type SessionRole = Credentials['role'];
+
+export interface RoomCreated {
+  roomCode: string;
+  hostToken: string;
+  displayToken: string;
+}
+
+export interface PlayerJoined {
+  roomCode: string;
+  playerId: string;
+  playerToken: string;
+}
+
+/** Tudo que um aparelho precisa para desenhar a tela. */
+export interface RoomUpdate {
+  view: GameView;
+  hostOnline: boolean;
+  /** Só para o administrador e a tela: token da tela separada da TV. */
+  displayToken: string | null;
+}
+
+export type SessionEndReason = 'kicked' | 'left' | 'room_closed' | 'invalid';
+
+export type CreateRoomInput = z.input<typeof createRoomSchema>;
+export type JoinInput = z.input<typeof joinSchema>;
+export type HostRequest = z.input<typeof hostRequestSchema>;
+export type PlayerCommandRequest = z.input<typeof playerCommandSchema>;
+
 export interface ServerToClientEvents {
   'server:hello': (payload: ServerHello) => void;
+  'room:update': (update: RoomUpdate) => void;
+  /** A sessão deste aparelho acabou: foi removido, a sala fechou ou a credencial não vale mais. */
+  'session:ended': (reason: SessionEndReason) => void;
 }
 
 export interface ClientToServerEvents {
   /** Mede a latência: o servidor responde com o horário dele. */
   'client:ping': (ack: (serverTime: number) => void) => void;
+  /** Cria a sala. Só é aceito a partir do computador que roda o servidor. */
+  'host:create_room': (
+    input: CreateRoomInput & { replace?: boolean },
+    ack: (result: Ack<RoomCreated>) => void,
+  ) => void;
+  'host:close_room': (ack: (result: Ack) => void) => void;
+  'host:command': (request: HostRequest, ack: (result: Ack<{ version: number }>) => void) => void;
+  'player:join': (input: JoinInput, ack: (result: Ack<PlayerJoined>) => void) => void;
+  'player:command': (
+    command: PlayerCommandRequest,
+    ack: (result: Ack<{ version: number }>) => void,
+  ) => void;
+  /** Liga este aparelho a uma sessão existente (depois de conectar ou reconectar). */
+  'session:resume': (
+    credentials: Credentials,
+    ack: (result: Ack<{ role: SessionRole }>) => void,
+  ) => void;
 }
 
 /** Resposta de GET /api/info. */
@@ -25,4 +92,16 @@ export interface ServerInfo {
   port: number;
   /** Endereços para os jogadores entrarem, do mais provável para o menos provável. */
   lanUrls: string[];
+  /** Há uma sala aberta neste servidor? */
+  roomCode: string | null;
+}
+
+/** Resposta de GET /api/rooms/:code, usada na tela de entrada antes de pedir o apelido. */
+export interface RoomSummary {
+  roomCode: string;
+  roomName: string;
+  phase: Phase;
+  playerCount: number;
+  maxPlayers: number;
+  acceptingPlayers: boolean;
 }

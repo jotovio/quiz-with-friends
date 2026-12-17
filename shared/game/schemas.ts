@@ -36,8 +36,23 @@ export const createRoomSchema = z.object({
   settings: settingsSchema.optional(),
 });
 
+/** Pedido de criação de sala; `replace` fecha a sala atual e abre outra. */
+export const createRoomRequestSchema = createRoomSchema.extend({
+  replace: z.boolean().optional(),
+});
+
+const token = z.string().min(1).max(128);
+const roomCode = z.string().max(16);
+
+/** Credenciais que o aparelho guarda para retomar a sessão. */
+export const credentialsSchema = z.discriminatedUnion('role', [
+  z.object({ role: z.literal('host'), token }),
+  z.object({ role: z.literal('player'), roomCode, token }),
+  z.object({ role: z.literal('display'), roomCode, token }),
+]);
+
 export const joinSchema = z.object({
-  roomCode: z.string().max(16),
+  roomCode,
   name: shortText,
   avatar: avatarSchema,
 });
