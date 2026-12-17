@@ -4,22 +4,44 @@ import type { GameState } from './types';
 export interface PlayerScore {
   points: number;
   votesReceived: number;
+  /** Pontos que vieram de bônus (resposta mais votada). */
+  bonusPoints: number;
 }
 
 /**
  * Uma regra de pontuação recebe a partida e devolve os pontos de cada jogador.
- * Para criar outra regra (por exemplo, bônus para a resposta mais votada),
- * basta escrever outra função com esta assinatura.
+ * Para criar outra regra, basta escrever outra função com esta assinatura.
  */
 export type ScoringRule = (state: GameState) => Map<string, PlayerScore>;
 
-/** Só contam votos válidos: em resposta enviada, de outro jogador, para um autor ainda na partida. */
-export function countValidVotes(state: GameState): Map<string, number> {
-  const received = new Map<string, number>();
+/** Valores da regra padrão. */
+export const SCORING = {
+  /** Pontos por voto recebido. */
+  pointsPerVote: 10,
+  /** Bônus para a resposta mais votada da pergunta, quando ela é a única no topo. */
+  topAnswerBonus: 3,
+  /** Bônus para cada uma quando exatamente duas respostas empatam no topo. */
+  twoWayTieBonus: 2,
+} as const;
+
+/** Bônus de cada resposta no topo, conforme quantas empataram (três ou mais: nenhum). */
+export function topBonus(tiedAtTop: number): number {
+  if (tiedAtTop === 1) return SCORING.topAnswerBonus;
+  if (tiedAtTop === 2) return SCORING.twoWayTieBonus;
+  return 0;
+}
+
+/**
+ * Votos válidos de cada pergunta, por autor: em resposta enviada, de outro
+ * jogador, para um autor ainda na partida.
+ */
+export function validVotesByQuestion(state: GameState): Map<string, Map<string, number>> {
+  const result = new Map<string, Map<string, number>>();
 
   for (const question of state.questions) {
     const answers = state.answers[question.id] ?? {};
     const votes = state.votes[question.id] ?? {};
+    const received = new Map<string, number>();
 
     for (const [voterId, authorId] of Object.entries(votes)) {
       if (voterId === authorId) continue;
@@ -27,18 +49,50 @@ export function countValidVotes(state: GameState): Map<string, number> {
       if (findPlayer(state, authorId)?.status !== 'active') continue;
       received.set(authorId, (received.get(authorId) ?? 0) + 1);
     }
+    result.set(question.id, received);
   }
 
-  return received;
+  return result;
 }
 
-/** Regra padrão: cada voto recebido vale um ponto. */
-export const onePointPerVote: ScoringRule = (state) => {
-  const votes = countValidVotes(state);
-  return new Map(
-    state.players.map((player) => {
-      const received = votes.get(player.id) ?? 0;
-      return [player.id, { points: received, votesReceived: received }];
-    }),
+/** Total de votos válidos recebidos por jogador, somando todas as perguntas. */
+export function countValidVotes(state: GameState): Map<string, number> {
+  const total = new Map<string, number>();
+  for (const received of validVotesByQuestion(state).values()) {
+    for (const [authorId, count] of received) {
+      total.set(authorId, (total.get(authorId) ?? 0) + count);
+    }
+  }
+  return total;
+}
+
+/**
+ * Regra padrão: cada voto recebido vale 10 pontos. Na resposta mais votada de
+ * cada pergunta entra um bônus: 3 pontos se ela for a única no topo; 2 pontos
+ * para cada uma se duas empatarem; nenhum se três ou mais empatarem.
+ * Pergunta sem nenhum voto não dá bônus a ninguém.
+ */
+export const votesWithTopBonus: ScoringRule = (state) => {
+  const scores = new Map<string, PlayerScore>(
+    state.players.map((player) => [player.id, { points: 0, votesReceived: 0, bonusPoints: 0 }]),
   );
+
+  for (const received of validVotesByQuestion(state).values()) {
+    const top = Math.max(0, ...received.values());
+    const tiedAtTop = [...received.values()].filter((count) => count === top).length;
+    const bonus = top > 0 ? topBonus(tiedAtTop) : 0;
+
+    for (const [authorId, count] of received) {
+      const score = scores.get(authorId);
+      if (!score) continue;
+      score.votesReceived += count;
+      score.points += count * SCORING.pointsPerVote;
+      if (count === top && bonus > 0) {
+        score.bonusPoints += bonus;
+        score.points += bonus;
+      }
+    }
+  }
+
+  return scores;
 };

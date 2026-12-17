@@ -7,6 +7,9 @@ interface AnsweredRowProps {
   /** Tamanho de cada avatar em CSS. */
   size?: string;
   showNames?: boolean;
+  /** Textos para leitores de tela: o que significa estar marcado ou não. */
+  doneLabel?: string;
+  pendingLabel?: string;
 }
 
 /**
@@ -18,6 +21,8 @@ export function AnsweredRow({
   progress,
   size = '44px',
   showNames = false,
+  doneLabel = 'já respondeu',
+  pendingLabel = 'ainda não respondeu',
 }: AnsweredRowProps) {
   const done = new Set(progress.doneIds);
   const byId = new Map(players.map((player) => [player.id, player]));
@@ -41,7 +46,7 @@ export function AnsweredRow({
               <Avatar
                 avatar={player.avatar}
                 size={size}
-                label={`${player.name}: ${answered ? 'já respondeu' : 'ainda não respondeu'}`}
+                label={`${player.name}: ${answered ? doneLabel : pendingLabel}`}
               />
               {answered && (
                 <span

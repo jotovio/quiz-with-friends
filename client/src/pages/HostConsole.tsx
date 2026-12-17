@@ -3,6 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import { LIMITS } from '../../../shared/game/limits';
 import type { GameView } from '../../../shared/game/views';
 import { QuestionStage } from '../features/answering/QuestionStage';
+import { RevealStage } from '../features/reveal/RevealStage';
+import { Podium } from '../features/results/Podium';
+import { RankingList } from '../features/results/RankingList';
+import { ScoringNote } from '../features/results/ScoringNote';
+import { LobbyQuestions } from '../features/lobby/LobbyQuestions';
 import { useConnection } from '../realtime/useConnection';
 import { api } from '../session/api';
 import { hostStorage } from '../session/storage';
@@ -14,7 +19,6 @@ import { Logo } from '../ui/Logo';
 import { ErrorText, Notice } from '../ui/Notice';
 import { PaperCard } from '../ui/PaperCard';
 import { PlayerSticker } from '../ui/PlayerSticker';
-import { PHASE_LABELS } from '../ui/phases';
 
 const TILTS = [-2, 1.5, -1, 2, -1.5, 1];
 
@@ -42,6 +46,16 @@ export function HostConsole() {
   return <HostScreen view={room.update.view} displayToken={room.update.displayToken} />;
 }
 
+type PhaseCommand =
+  | 'start_game'
+  | 'close_question'
+  | 'start_reveal'
+  | 'open_voting'
+  | 'close_voting'
+  | 'next_reveal'
+  | 'show_ranking'
+  | 'restart_game';
+
 /** Console do administrador: escolhe o conteúdo conforme a fase e mantém o rodapé de controle. */
 function HostScreen({ view, displayToken }: { view: GameView; displayToken: string | null }) {
   const [error, setError] = useState<string | null>(null);
@@ -56,71 +70,149 @@ function HostScreen({ view, displayToken }: { view: GameView; displayToken: stri
     if (!result.ok && result.error.code !== 'stale_version') setError(result.error.message);
   }
 
-  const versioned = (type: 'start_game' | 'close_question') =>
+  /** Comandos que mudam de fase levam a versão: um clique duplo não pula duas fases. */
+  const step = (type: PhaseCommand) =>
     void command({ expectedVersion: view.version, command: { type } });
+  const viewQuestion = (index: number) =>
+    void command({ expectedVersion: view.version, command: { type: 'view_question', index } });
 
-  if (view.phase === 'answering') {
-    const last = (view.currentQuestion?.index ?? 0) >= view.totalQuestions - 1;
-    return (
-      <HostFrame view={view} displayToken={displayToken} error={error} compact>
-        <QuestionStage
-          view={view}
-          controls={
+  const button = (
+    label: string,
+    type: PhaseCommand,
+    variant: 'red' | 'blue' | 'green' = 'blue',
+  ) => (
+    <CrayonButton variant={variant} disabled={busy} onClick={() => step(type)}>
+      {label}
+    </CrayonButton>
+  );
+  const frame = { view, displayToken, error };
+  const last = view.questionIndex >= view.totalQuestions - 1;
+
+  switch (view.phase) {
+    case 'lobby': {
+      const active = view.players.filter((player) => player.status === 'active').length;
+      return (
+        <HostFrame
+          {...frame}
+          actions={
             <CrayonButton
-              variant="blue"
-              disabled={busy}
-              onClick={() => versioned('close_question')}
+              variant="red"
+              disabled={busy || active < LIMITS.minPlayers}
+              onClick={() => step('start_game')}
             >
-              {last ? 'Encerrar respostas' : 'Próxima pergunta'}
+              Começar partida
             </CrayonButton>
           }
-        />
-      </HostFrame>
-    );
-  }
+        >
+          <HostLobby view={view} onCommand={(request) => void command(request)} />
+        </HostFrame>
+      );
+    }
 
-  if (view.phase === 'lobby') {
-    const active = view.players.filter((player) => player.status === 'active').length;
-    return (
-      <HostFrame
-        view={view}
-        displayToken={displayToken}
-        error={error}
-        actions={
-          <CrayonButton
-            variant="red"
-            disabled={busy || active < LIMITS.minPlayers}
-            onClick={() => versioned('start_game')}
-          >
-            Começar partida
-          </CrayonButton>
-        }
-      >
-        <HostLobby
-          view={view}
-          onKick={(playerId) => void command({ command: { type: 'kick_player', playerId } })}
-        />
-      </HostFrame>
-    );
-  }
+    case 'answering':
+      return (
+        <HostFrame {...frame} compact>
+          <QuestionStage
+            view={view}
+            controls={button(last ? 'Encerrar respostas' : 'Próxima pergunta', 'close_question')}
+          />
+        </HostFrame>
+      );
 
-  return (
-    <HostFrame view={view} displayToken={displayToken} error={error}>
-      <PaperCard color="postit" tilt={-1}>
-        <div className="flex flex-col gap-3">
-          <h2 className="anim-slap m-0 text-[clamp(32px,3.6vw,64px)] leading-tight">
-            {view.phase === 'answers_closed'
-              ? 'Todas as respostas chegaram!'
-              : `Fase: ${PHASE_LABELS[view.phase]}`}
-          </h2>
-          <p className="m-0 text-[clamp(20px,1.9vw,34px)] leading-snug">
-            As {view.totalQuestions} perguntas foram respondidas. A revelação e a votação chegam na
-            próxima etapa do desenvolvimento.
-          </p>
-        </div>
-      </PaperCard>
-    </HostFrame>
-  );
+    case 'answers_closed':
+      return (
+        <HostFrame {...frame} actions={button('Começar a revelação', 'start_reveal', 'red')}>
+          <PaperCard color="postit" tilt={-1}>
+            <div className="flex flex-col gap-3">
+              <h2 className="anim-slap m-0 text-[clamp(32px,3.6vw,64px)] leading-tight">
+                Todas as respostas chegaram!
+              </h2>
+              <p className="m-0 text-[clamp(20px,1.9vw,34px)] leading-snug">
+                Agora as respostas aparecem na TV, uma pergunta por vez. Depois de ler, abra a
+                votação: cada um escolhe a resposta mais engraçada pelo celular.
+              </p>
+            </div>
+          </PaperCard>
+        </HostFrame>
+      );
+
+    case 'revealing':
+    case 'voting':
+    case 'vote_closed': {
+      const viewIndex = view.reveal?.index ?? view.questionIndex;
+      const reviewing = viewIndex < view.questionIndex;
+      const browse = view.phase !== 'voting' && (
+        <>
+          {viewIndex > 0 && (
+            <CrayonButton
+              variant="white"
+              disabled={busy}
+              onClick={() => viewQuestion(viewIndex - 1)}
+            >
+              ← Anterior
+            </CrayonButton>
+          )}
+          {reviewing && (
+            <CrayonButton
+              variant="white"
+              disabled={busy}
+              onClick={() => viewQuestion(Math.min(viewIndex + 1, view.questionIndex))}
+            >
+              Seguinte →
+            </CrayonButton>
+          )}
+        </>
+      );
+      let main = null;
+      if (view.phase === 'revealing') main = button('Abrir votação', 'open_voting', 'red');
+      if (view.phase === 'voting') main = button('Encerrar votação', 'close_voting', 'red');
+      if (view.phase === 'vote_closed') {
+        main = button(last ? 'Ver o pódio' : 'Próxima pergunta', 'next_reveal', 'red');
+      }
+      return (
+        <HostFrame {...frame} compact>
+          <RevealStage
+            view={view}
+            controls={
+              <>
+                {browse}
+                {!reviewing && main}
+              </>
+            }
+          />
+        </HostFrame>
+      );
+    }
+
+    case 'podium':
+      return (
+        <HostFrame
+          {...frame}
+          compact
+          actions={button('Ver ranking completo', 'show_ranking', 'red')}
+        >
+          <h1 className="m-0 text-center text-[clamp(36px,4.4vw,80px)]">Pódio</h1>
+          <Podium ranking={view.ranking ?? []} />
+        </HostFrame>
+      );
+
+    default:
+      return (
+        <HostFrame {...frame} actions={button('Jogar de novo', 'restart_game', 'green')}>
+          <section aria-labelledby="ranking-final" className="flex w-full max-w-4xl flex-col gap-5">
+            <h2 id="ranking-final" className="m-0 text-[clamp(32px,3.6vw,64px)]">
+              Ranking final
+            </h2>
+            <RankingList ranking={view.ranking ?? []} />
+            <ScoringNote className="text-xl" />
+            <p className="m-0 text-xl text-ink-soft">
+              “Jogar de novo” volta para o lobby com as mesmas pessoas e perguntas. Dá para trocar
+              as perguntas antes de começar.
+            </p>
+          </section>
+        </HostFrame>
+      );
+  }
 }
 
 interface HostFrameProps {
@@ -202,7 +294,14 @@ function HostFrame({
   );
 }
 
-function HostLobby({ view, onKick }: { view: GameView; onKick: (playerId: string) => void }) {
+function HostLobby({
+  view,
+  onCommand,
+}: {
+  view: GameView;
+  onCommand: (request: Parameters<typeof api.hostCommand>[0]) => void;
+}) {
+  const onKick = (playerId: string) => onCommand({ command: { type: 'kick_player', playerId } });
   const players = view.players.filter((player) => player.status === 'active');
   const canStart = players.length >= LIMITS.minPlayers;
 
@@ -253,18 +352,7 @@ function HostLobby({ view, onKick }: { view: GameView; onKick: (playerId: string
         </section>
       </div>
 
-      {view.questions && (
-        <details className="max-w-3xl text-xl">
-          <summary className="min-h-11 cursor-pointer">
-            Ver as {view.questions.length} perguntas desta partida
-          </summary>
-          <ol className="mt-3 flex flex-col gap-2 pl-8">
-            {view.questions.map((question) => (
-              <li key={question.id}>{question.text}</li>
-            ))}
-          </ol>
-        </details>
-      )}
+      {view.questions && <LobbyQuestions questions={view.questions} onCommand={onCommand} />}
     </>
   );
 }

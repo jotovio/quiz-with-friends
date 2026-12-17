@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import type { AvatarChoice } from '../../../shared/avatars/catalog';
 import type { GameView } from '../../../shared/game/views';
@@ -10,8 +10,9 @@ import { playerStorage } from '../session/storage';
 import { useRoom } from '../session/useRoom';
 import { CrayonButton, CrayonLink } from '../ui/CrayonButton';
 import { PhoneShell } from '../ui/PhoneShell';
-import { PHASE_LABELS } from '../ui/phases';
 import { PlayerAnswer } from '../features/answering/PlayerAnswer';
+import { PlayerReveal } from '../features/reveal/PlayerReveal';
+import { PlayerResult } from '../features/results/PlayerResult';
 import { ErrorText, Notice } from '../ui/Notice';
 import { PaperCard } from '../ui/PaperCard';
 
@@ -63,36 +64,40 @@ function PlayerScreen({ view, hostOnline }: { view: GameView; hostOnline: boolea
   const shell = { roomCode: view.roomCode, hostOnline, hostName: view.hostName };
 
   if (view.phase === 'lobby') return <PlayerLobby view={view} shell={shell} />;
-  if (view.phase === 'answering') {
-    return (
-      <PhoneShell {...shell}>
-        <PlayerAnswer view={view} />
-      </PhoneShell>
-    );
+
+  let content: ReactNode;
+  switch (view.phase) {
+    case 'answering':
+      content = <PlayerAnswer view={view} />;
+      break;
+    case 'revealing':
+    case 'voting':
+    case 'vote_closed':
+      content = <PlayerReveal view={view} />;
+      break;
+    case 'ranking':
+    case 'finished':
+      content = <PlayerResult view={view} />;
+      break;
+    default:
+      content = <PlayerWaiting view={view} />;
   }
-  return (
-    <PhoneShell {...shell}>
-      <PlayerWaiting view={view} />
-    </PhoneShell>
-  );
+  return <PhoneShell {...shell}>{content}</PhoneShell>;
 }
 
 /** Entre as fases: quando não há nada para fazer no celular, o jogador olha para a TV. */
 function PlayerWaiting({ view }: { view: GameView }) {
-  const done = view.phase === 'answers_closed';
+  const podium = view.phase === 'podium';
   return (
     <PaperCard color="postit" tilt={-1.2}>
       <div className="flex flex-col gap-3">
         <h1 className="anim-slap m-0 text-[clamp(32px,9vw,44px)] leading-tight">
-          {done ? 'Respostas encerradas!' : 'Olhe para a TV!'}
+          {podium ? 'Olhe para a TV!' : 'Respostas encerradas!'}
         </h1>
         <p className="m-0 text-xl">
-          {done
-            ? `Agora é com ${view.hostName}: as respostas vão aparecer na TV.`
-            : `A partida está na fase: ${PHASE_LABELS[view.phase]}.`}
-        </p>
-        <p className="m-0 text-lg text-ink-soft">
-          A revelação e a votação chegam na próxima etapa do desenvolvimento.
+          {podium
+            ? 'O pódio está sendo revelado. Seu resultado aparece aqui logo depois.'
+            : `Agora é com ${view.hostName}: as respostas vão aparecer na TV, uma pergunta por vez.`}
         </p>
       </div>
     </PaperCard>

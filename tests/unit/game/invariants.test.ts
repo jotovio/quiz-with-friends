@@ -61,6 +61,8 @@ function randomAction(next: () => number): { actor: Actor; command: Command } {
       { type: 'close_voting' },
       { type: 'next_reveal' },
       { type: 'show_ranking' },
+      { type: 'show_ranking' },
+      { type: 'restart_game' },
     ]),
   };
 }
@@ -86,12 +88,19 @@ function checkInvariants(state: GameState): void {
     }
   }
 
+  // Pontos sempre batem com a regra: 10 por voto válido + bônus (no máximo 3 por pergunta).
   const ranking = computeRanking(state);
   const totalVotes = state.questions.reduce(
     (sum, q) => sum + Object.keys(state.votes[q.id] ?? {}).length,
     0,
   );
-  expect(ranking.reduce((sum, entry) => sum + entry.points, 0)).toBeLessThanOrEqual(totalVotes);
+  for (const entry of ranking) {
+    expect(entry.points).toBe(entry.votesReceived * 10 + entry.bonusPoints);
+    expect(entry.bonusPoints).toBeLessThanOrEqual(state.questions.length * 3);
+  }
+  expect(ranking.reduce((sum, entry) => sum + entry.votesReceived, 0)).toBeLessThanOrEqual(
+    totalVotes,
+  );
 }
 
 describe('invariantes sob ações aleatórias', () => {

@@ -51,6 +51,7 @@ const HOST_COMMANDS: ReadonlySet<Command['type']> = new Set([
   'view_question',
   'show_ranking',
   'finish_game',
+  'restart_game',
 ]);
 
 const PLAYER_COMMANDS: ReadonlySet<Command['type']> = new Set([
@@ -60,7 +61,9 @@ const PLAYER_COMMANDS: ReadonlySet<Command['type']> = new Set([
   'cast_vote',
 ]);
 
-const REVEAL_PHASES: ReadonlySet<Phase> = new Set(['revealing', 'voting', 'vote_closed']);
+/** Fases em que o administrador pode rever perguntas anteriores (fora da votação aberta). */
+const BROWSE_PHASES: ReadonlySet<Phase> = new Set(['revealing', 'vote_closed']);
+const RESULT_PHASES: ReadonlySet<Phase> = new Set(['podium', 'ranking', 'finished']);
 
 function error(code: GameErrorCode, message: string): GameError {
   return { code, message };
@@ -356,7 +359,8 @@ function run(draft: GameState, actor: Actor, command: Command, now: number): Gam
     }
 
     case 'view_question': {
-      if (!REVEAL_PHASES.has(draft.phase)) return WRONG_PHASE;
+      // Durante a votação, todos precisam ver a mesma pergunta: a que está sendo votada.
+      if (!BROWSE_PHASES.has(draft.phase)) return WRONG_PHASE;
       if (
         !Number.isInteger(command.index) ||
         command.index < 0 ||
@@ -377,6 +381,17 @@ function run(draft: GameState, actor: Actor, command: Command, now: number): Gam
     case 'finish_game': {
       if (draft.phase !== 'ranking') return WRONG_PHASE;
       draft.phase = 'finished';
+      return null;
+    }
+
+    case 'restart_game': {
+      if (!RESULT_PHASES.has(draft.phase)) return WRONG_PHASE;
+      draft.players = activePlayers(draft);
+      draft.phase = 'lobby';
+      draft.questionIndex = 0;
+      draft.viewIndex = 0;
+      draft.answers = {};
+      draft.votes = {};
       return null;
     }
 

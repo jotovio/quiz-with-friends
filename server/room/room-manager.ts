@@ -224,7 +224,8 @@ export class RoomManager {
     });
     if (result.ok) {
       room.state = result.value;
-      if (room.state.phase === 'finished' && room.finishedAt === null) room.finishedAt = now;
+      if (room.state.phase === 'finished') room.finishedAt ??= now;
+      else room.finishedAt = null;
     }
     return result;
   }

@@ -68,7 +68,7 @@ describe('sigilo das visões', () => {
     state = act(state, host, { type: 'close_voting' });
     state = act(state, host, { type: 'next_reveal' });
     const podium = buildView(state, 'player', 'caio');
-    expect(podium.ranking?.[0]).toMatchObject({ playerId: 'caio', points: 1, position: 1 });
+    expect(podium.ranking?.[0]).toMatchObject({ playerId: 'caio', points: 13, position: 1 });
     expect(podium.me?.result?.position).toBe(1);
   });
 
