@@ -1,0 +1,190 @@
+import { useId, useState, type FormEvent } from 'react';
+import { LIMITS } from '../../../../shared/game/limits';
+import type { GameView } from '../../../../shared/game/views';
+import { api } from '../../session/api';
+import { CrayonButton } from '../../ui/CrayonButton';
+import { ErrorText } from '../../ui/Notice';
+import { PaperCard } from '../../ui/PaperCard';
+import { AnsweredRow } from './AnsweredRow';
+import { ProgressSegments } from './ProgressSegments';
+import { QuestionCard } from './QuestionCard';
+
+/*
+ * O rascunho fica no sessionStorage: se o celular bloquear a tela ou a página
+ * recarregar, o texto que a pessoa estava digitando não se perde.
+ */
+const draftKey = (roomCode: string, index: number) => `qwf:rascunho:${roomCode}:${index}`;
+
+function loadDraft(roomCode: string, index: number): string {
+  try {
+    return sessionStorage.getItem(draftKey(roomCode, index)) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function saveDraft(roomCode: string, index: number, text: string): void {
+  try {
+    if (text) sessionStorage.setItem(draftKey(roomCode, index), text);
+    else sessionStorage.removeItem(draftKey(roomCode, index));
+  } catch {
+    // Sem armazenamento: o rascunho vive só na memória.
+  }
+}
+
+const charCount = (text: string) => [...text].length;
+
+/** Tela do celular durante as respostas: escrever, enviar e esperar os outros. */
+export function PlayerAnswer({ view }: { view: GameView }) {
+  const question = view.currentQuestion;
+  const index = question?.index ?? 0;
+  const sent = view.me?.myAnswer ?? null;
+
+  const fieldId = useId();
+  const counterId = useId();
+  const [text, setText] = useState(() => loadDraft(view.roomCode, index));
+  const [editing, setEditing] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [missedPrevious, setMissedPrevious] = useState(false);
+  const [shownIndex, setShownIndex] = useState(index);
+  const [hadAnswer, setHadAnswer] = useState(sent !== null);
+  // Pergunta para a qual um envio já saiu deste aparelho (mesmo antes da confirmação).
+  const [sentIndex, setSentIndex] = useState<number | null>(null);
+
+  // Mudou a pergunta (o administrador avançou): começa um rascunho novo e avisa
+  // se havia texto que não chegou a ser enviado.
+  if (index !== shownIndex) {
+    setMissedPrevious(!hadAnswer && sentIndex !== shownIndex && text.trim().length > 0);
+    setShownIndex(index);
+    setText(loadDraft(view.roomCode, index));
+    setEditing(false);
+    setError(null);
+  }
+  if ((sent !== null) !== hadAnswer) setHadAnswer(sent !== null);
+
+  if (!question || !view.answerProgress) return null;
+
+  const tooLong = charCount(text) > LIMITS.answerMaxLength;
+  const showForm = sent === null || editing;
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!text.trim()) return setError('Escreva alguma coisa antes de enviar.');
+    if (tooLong)
+      return setError(`A resposta pode ter no máximo ${LIMITS.answerMaxLength} caracteres.`);
+    setSending(true);
+    setSentIndex(index);
+    setError(null);
+    const result = await api.playerCommand({ type: 'submit_answer', text });
+    setSending(false);
+    if (!result.ok) {
+      setSentIndex(null);
+      setError(
+        result.error.code === 'wrong_phase'
+          ? 'Essa pergunta já foi encerrada.'
+          : result.error.message,
+      );
+      return;
+    }
+    saveDraft(view.roomCode, index, '');
+    setEditing(false);
+    setMissedPrevious(false);
+  }
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-2">
+        <span className="font-hand text-[28px] leading-none">
+          Pergunta {index + 1} de {view.totalQuestions}
+        </span>
+        <ProgressSegments current={index} total={view.totalQuestions} />
+      </div>
+
+      {missedPrevious && (
+        <p
+          role="status"
+          className="m-0 rounded-2xl border-2 border-dashed border-ink-soft bg-white px-4 py-2 text-lg"
+        >
+          A pergunta anterior foi encerrada antes de você enviar. Vamos para a próxima!
+        </p>
+      )}
+
+      <div className="mt-3">
+        <QuestionCard text={question.text} animationKey={index} />
+      </div>
+
+      {showForm ? (
+        <form onSubmit={handleSubmit} className="flex flex-col gap-3" noValidate>
+          <label htmlFor={fieldId} className="text-xl">
+            Sua resposta
+          </label>
+          <textarea
+            id={fieldId}
+            value={text}
+            rows={4}
+            autoFocus
+            enterKeyHint="send"
+            aria-describedby={counterId}
+            aria-invalid={tooLong || error !== null}
+            onChange={(event) => {
+              setText(event.target.value);
+              saveDraft(view.roomCode, index, event.target.value);
+              setError(null);
+            }}
+            className="w-full resize-none rounded-[12px_16px_10px_14px] border-3 border-ink bg-white bg-[repeating-linear-gradient(#fff_0_31px,#E3ECF6_31px_32px)] bg-local px-4 py-1 text-2xl leading-8"
+          />
+          <span
+            id={counterId}
+            className={`self-end text-base ${tooLong ? 'text-crayon-red' : 'text-ink-soft'}`}
+          >
+            {charCount(text)}/{LIMITS.answerMaxLength}
+          </span>
+          {error && <ErrorText>{error}</ErrorText>}
+          <CrayonButton type="submit" variant="green" className="w-full" disabled={sending}>
+            {sending ? 'Enviando...' : sent !== null ? 'Trocar resposta' : 'Enviar resposta'}
+          </CrayonButton>
+          {editing && (
+            <button
+              type="button"
+              onClick={() => setEditing(false)}
+              className="min-h-11 text-xl underline decoration-dashed underline-offset-4"
+            >
+              Manter a resposta enviada
+            </button>
+          )}
+        </form>
+      ) : (
+        <PaperCard color="white" tilt={1} tape="rgb(61 174 107 / 0.7)">
+          <div className="flex flex-col gap-3">
+            <p className="anim-pop m-0 font-hand text-[34px] leading-tight text-crayon-green">
+              Resposta enviada!
+            </p>
+            <p className="m-0 text-xl break-words">“{sent}”</p>
+            <p className="m-0 text-xl text-ink-soft">Aguardando os outros jogadores...</p>
+            {view.settings.allowEditAnswer && (
+              <button
+                type="button"
+                onClick={() => {
+                  setText(sent ?? '');
+                  setEditing(true);
+                }}
+                className="min-h-11 self-start text-xl underline decoration-dashed underline-offset-4"
+              >
+                Trocar minha resposta
+              </button>
+            )}
+          </div>
+        </PaperCard>
+      )}
+
+      <div className="rounded-2xl border-2 border-dashed border-ink-soft/60 bg-white/70 px-4 py-3">
+        <p className="m-0 mb-2 text-xl">
+          {view.answerProgress.doneIds.length} de {view.answerProgress.expectedIds.length} já
+          responderam
+        </p>
+        <AnsweredRow players={view.players} progress={view.answerProgress} size="40px" />
+      </div>
+    </div>
+  );
+}

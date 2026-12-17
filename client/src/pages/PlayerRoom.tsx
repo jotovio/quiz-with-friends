@@ -5,13 +5,13 @@ import type { GameView } from '../../../shared/game/views';
 import { normalizeRoomCode } from '../../../shared/room-code';
 import { Avatar } from '../avatars/Avatar';
 import { AvatarEditor } from '../avatars/AvatarEditor';
-import { useConnection } from '../realtime/useConnection';
 import { api } from '../session/api';
 import { playerStorage } from '../session/storage';
 import { useRoom } from '../session/useRoom';
-import { ConnectionSticker } from '../ui/ConnectionSticker';
 import { CrayonButton, CrayonLink } from '../ui/CrayonButton';
-import { Logo } from '../ui/Logo';
+import { PhoneShell } from '../ui/PhoneShell';
+import { PHASE_LABELS } from '../ui/phases';
+import { PlayerAnswer } from '../features/answering/PlayerAnswer';
 import { ErrorText, Notice } from '../ui/Notice';
 import { PaperCard } from '../ui/PaperCard';
 
@@ -54,12 +54,59 @@ export function PlayerRoom() {
   if (!room.update)
     return <Notice title="Entrando na sala...">Conectando ao servidor do jogo.</Notice>;
 
-  return <PlayerLobby view={room.update.view} hostOnline={room.update.hostOnline} />;
+  const { view, hostOnline } = room.update;
+  return <PlayerScreen view={view} hostOnline={hostOnline} />;
 }
 
-function PlayerLobby({ view, hostOnline }: { view: GameView; hostOnline: boolean }) {
+/** Escolhe a tela do celular conforme a fase da partida. */
+function PlayerScreen({ view, hostOnline }: { view: GameView; hostOnline: boolean }) {
+  const shell = { roomCode: view.roomCode, hostOnline, hostName: view.hostName };
+
+  if (view.phase === 'lobby') return <PlayerLobby view={view} shell={shell} />;
+  if (view.phase === 'answering') {
+    return (
+      <PhoneShell {...shell}>
+        <PlayerAnswer view={view} />
+      </PhoneShell>
+    );
+  }
+  return (
+    <PhoneShell {...shell}>
+      <PlayerWaiting view={view} />
+    </PhoneShell>
+  );
+}
+
+/** Entre as fases: quando não há nada para fazer no celular, o jogador olha para a TV. */
+function PlayerWaiting({ view }: { view: GameView }) {
+  const done = view.phase === 'answers_closed';
+  return (
+    <PaperCard color="postit" tilt={-1.2}>
+      <div className="flex flex-col gap-3">
+        <h1 className="anim-slap m-0 text-[clamp(32px,9vw,44px)] leading-tight">
+          {done ? 'Respostas encerradas!' : 'Olhe para a TV!'}
+        </h1>
+        <p className="m-0 text-xl">
+          {done
+            ? `Agora é com ${view.hostName}: as respostas vão aparecer na TV.`
+            : `A partida está na fase: ${PHASE_LABELS[view.phase]}.`}
+        </p>
+        <p className="m-0 text-lg text-ink-soft">
+          A revelação e a votação chegam na próxima etapa do desenvolvimento.
+        </p>
+      </div>
+    </PaperCard>
+  );
+}
+
+interface ShellProps {
+  roomCode: string;
+  hostOnline: boolean;
+  hostName: string;
+}
+
+function PlayerLobby({ view, shell }: { view: GameView; shell: ShellProps }) {
   const navigate = useNavigate();
-  const connection = useConnection();
   const [editing, setEditing] = useState<AvatarChoice | null>(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -84,25 +131,35 @@ function PlayerLobby({ view, hostOnline }: { view: GameView; hostOnline: boolean
     navigate('/', { replace: true });
   }
 
-  const waiting = !hostOnline
-    ? `${view.hostName} saiu por um instante. Aguardando voltar...`
-    : view.phase === 'lobby'
-      ? `Aguardando ${view.hostName} começar a partida.`
-      : 'A partida começou! As telas das perguntas chegam na próxima etapa do desenvolvimento.';
+  const leaveControls = confirmLeave ? (
+    <span className="flex gap-2">
+      <CrayonButton variant="red" onClick={() => void leave()} className="min-h-12 px-4 text-2xl">
+        Sair mesmo
+      </CrayonButton>
+      <CrayonButton
+        variant="white"
+        onClick={() => setConfirmLeave(false)}
+        className="min-h-12 px-4 text-2xl"
+      >
+        Ficar
+      </CrayonButton>
+    </span>
+  ) : (
+    <button
+      type="button"
+      onClick={() => setConfirmLeave(true)}
+      className="min-h-11 text-xl text-ink-soft underline decoration-dashed underline-offset-4"
+    >
+      Sair da sala
+    </button>
+  );
 
   return (
-    <main className="paper-margin mx-auto flex min-h-dvh max-w-lg flex-col gap-6 px-[var(--margin-x)] pt-[max(24px,env(safe-area-inset-top))] pb-[max(24px,env(safe-area-inset-bottom))]">
-      <div className="flex items-center justify-between gap-3">
-        <Logo size="clamp(24px, 7vw, 34px)" />
-        <span className="rotate-2 rounded-full border-2 border-ink bg-white px-3 py-0.5 text-lg">
-          Sala {view.roomCode}
-        </span>
-      </div>
-
+    <PhoneShell {...shell} footer={leaveControls}>
       <div>
         <h1 className="m-0 text-[clamp(32px,9vw,44px)] leading-tight">{view.roomName}</h1>
         <p role="status" className="m-0 text-xl text-ink-soft">
-          {waiting}
+          Aguardando {view.hostName} começar a partida.
         </p>
       </div>
 
@@ -126,15 +183,13 @@ function PlayerLobby({ view, hostOnline }: { view: GameView; hostOnline: boolean
             <Avatar avatar={me.avatar} size="96px" label={`Avatar de ${me.name}`} />
             <div className="flex min-w-0 flex-col gap-2">
               <span className="truncate text-[28px] leading-tight">{me.name}</span>
-              {view.phase === 'lobby' && (
-                <button
-                  type="button"
-                  onClick={() => setEditing(me.avatar)}
-                  className="min-h-11 self-start text-xl underline decoration-dashed underline-offset-4"
-                >
-                  Trocar personagem
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => setEditing(me.avatar)}
+                className="min-h-11 self-start text-xl underline decoration-dashed underline-offset-4"
+              >
+                Trocar personagem
+              </button>
             </div>
           </div>
         </PaperCard>
@@ -151,7 +206,7 @@ function PlayerLobby({ view, hostOnline }: { view: GameView; hostOnline: boolean
             {others.map((player) => (
               <li
                 key={player.id}
-                className={`flex list-none items-center gap-2 rounded-full border-2 border-ink bg-white py-1 pr-4 pl-1 text-xl ${player.connected ? '' : 'opacity-60'}`}
+                className={`anim-slap flex list-none items-center gap-2 rounded-full border-2 border-ink bg-white py-1 pr-4 pl-1 text-xl ${player.connected ? '' : 'opacity-60'}`}
               >
                 <Avatar avatar={player.avatar} size="40px" />
                 {player.name}
@@ -162,37 +217,6 @@ function PlayerLobby({ view, hostOnline }: { view: GameView; hostOnline: boolean
       </section>
 
       {error && <ErrorText>{error}</ErrorText>}
-
-      <footer className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4">
-        <ConnectionSticker status={connection} />
-        {view.phase === 'lobby' &&
-          (confirmLeave ? (
-            <span className="flex gap-2">
-              <CrayonButton
-                variant="red"
-                onClick={() => void leave()}
-                className="min-h-12 px-4 text-2xl"
-              >
-                Sair mesmo
-              </CrayonButton>
-              <CrayonButton
-                variant="white"
-                onClick={() => setConfirmLeave(false)}
-                className="min-h-12 px-4 text-2xl"
-              >
-                Ficar
-              </CrayonButton>
-            </span>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setConfirmLeave(true)}
-              className="min-h-11 text-xl text-ink-soft underline decoration-dashed underline-offset-4"
-            >
-              Sair da sala
-            </button>
-          ))}
-      </footer>
-    </main>
+    </PhoneShell>
   );
 }
