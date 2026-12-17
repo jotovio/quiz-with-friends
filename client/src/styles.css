@@ -1,0 +1,118 @@
+@import 'tailwindcss';
+@import '@fontsource/gochi-hand/400.css';
+@import '@fontsource/patrick-hand/400.css';
+
+/*
+ * Tokens visuais aprovados na proposta "caderno escolar".
+ * As fontes vêm do próprio projeto (Fontsource), então o jogo funciona
+ * mesmo numa rede local sem internet.
+ */
+@theme {
+  --font-hand: 'Gochi Hand', 'Comic Sans MS', cursive;
+  --font-body: 'Patrick Hand', 'Comic Sans MS', cursive;
+
+  --color-paper: #fffdf6;
+  --color-paper-line: #cfe0f2;
+  --color-paper-margin: #f2a0a0;
+  --color-ink: #2b2a33;
+  --color-ink-soft: #5e5a66;
+  --color-postit: #fff1a8;
+  --color-sky: #cfe6ff;
+
+  --color-crayon-red: #d93a2b;
+  --color-crayon-blue: #2f6bc2;
+  --color-crayon-green: #2e8c55;
+  --color-crayon-yellow: #f7c631;
+  --color-crayon-orange: #f59e2b;
+  --color-crayon-purple: #8a5cd1;
+  --color-crayon-pink: #ec6fa9;
+
+  --radius-sketch: 18px 24px 16px 22px;
+  --shadow-sticker: 4px 4px 0 var(--color-ink);
+  --shadow-paper: 4px 6px 0 rgb(43 42 51 / 0.12);
+}
+
+@layer base {
+  :root {
+    /* Altura de cada linha do caderno; cresce um pouco em telas grandes (TV). */
+    --line-gap: clamp(30px, 2.6vw, 54px);
+    --margin-x: clamp(20px, 6vw, 120px);
+    color-scheme: light;
+  }
+
+  html,
+  body,
+  #root {
+    min-height: 100dvh;
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font-body);
+    color: var(--color-ink);
+    background-color: var(--color-paper);
+    background-image: repeating-linear-gradient(
+      var(--color-paper) 0 calc(var(--line-gap) - 2px),
+      var(--color-paper-line) calc(var(--line-gap) - 2px) var(--line-gap)
+    );
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-hand);
+    font-weight: 400;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-crayon-blue);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  /* Linha vermelha da margem do caderno. */
+  .paper-margin::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--margin-x) * 0.6);
+    width: 2px;
+    background: var(--color-paper-margin);
+    pointer-events: none;
+  }
+
+  /* Fita adesiva listrada (washi tape). */
+  .tape {
+    position: absolute;
+    top: -14px;
+    left: 50%;
+    width: 120px;
+    height: 30px;
+    translate: -50% 0;
+    background: repeating-linear-gradient(
+      45deg,
+      var(--tape-color, rgb(236 111 169 / 0.75)) 0 10px,
+      rgb(255 255 255 / 0.6) 10px 20px
+    );
+  }
+
+  /* Texto que imita os "carimbos" coloridos do logo. */
+  .sticker-letter {
+    display: inline-block;
+    text-shadow: 0.04em 0.04em 0 var(--color-ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
