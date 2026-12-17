@@ -1,0 +1,41 @@
+# ADR 0003 — Regras do jogo como máquina de estados pura
+
+- **Status:** aceita
+- **Data:** 2026-12-17
+
+## Decisão
+
+As regras ficam em `shared/game/`, sem rede, relógio nem aleatoriedade:
+
+- `createGame` cria a partida no lobby; `applyCommand(estado, autor, comando, { now })`
+  devolve um estado novo ou um erro com mensagem em português. O estado recebido nunca muda.
+- Cada comando tem um autor (`host`, `player`, `guest` ou `system`) e a permissão é conferida
+  antes de qualquer regra. Jogadores não controlam a partida; o administrador não responde nem
+  vota.
+- A versão cresce a cada mudança. Comandos do administrador podem enviar `expectedVersion`:
+  um clique duplo em "próxima pergunta" avança uma vez só.
+- `buildView(estado, papel, jogador?)` monta o que cada aparelho pode ver. O servidor nunca
+  envia o estado completo.
+- A pontuação é uma função trocável (`ScoringRule`); a regra padrão dá um ponto por voto.
+- Os esquemas Zod em `schemas.ts` conferem o formato de tudo que chega pela rede.
+
+## Regras decididas
+
+| Situação                    | Regra                                                                    |
+| --------------------------- | ------------------------------------------------------------------------ |
+| Mínimo de jogadores         | 2                                                                        |
+| Resposta                    | De 1 a 150 caracteres, sem edição (a não ser que a configuração permita) |
+| Quem não respondeu          | Fica registrado como "sem resposta" e pode votar                         |
+| Voto                        | Um por pergunta, sem trocar, nunca na própria resposta                   |
+| Votação sem ninguém apto    | É pulada automaticamente                                                 |
+| Avanço automático           | Quando todos os ativos respondem, ou todos os aptos votam                |
+| Jogador expulso ou que saiu | Deixa de travar o avanço e sai do ranking; votos nele deixam de contar   |
+| Pontos                      | Só aparecem no pódio                                                     |
+| Empate                      | Mesma posição (1º, 1º, 3º); a ordem de exibição segue o nome             |
+| Sigilo                      | Ninguém vê respostas antes da revelação nem em quem cada pessoa votou    |
+
+## Consequências
+
+As regras são testadas sem servidor, incluindo um teste com milhares de ações aleatórias que
+confere se nenhuma sequência quebra as invariantes (voto em si mesmo, voto duplo, resposta
+acima do limite, sala acima da lotação).
