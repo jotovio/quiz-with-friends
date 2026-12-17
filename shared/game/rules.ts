@@ -1,0 +1,55 @@
+import type { GameState, Player, Question } from './types';
+
+/** Consultas sobre o estado, usadas pela máquina, pela pontuação e pelas visões. */
+
+export function activePlayers(state: GameState): Player[] {
+  return state.players.filter((player) => player.status === 'active');
+}
+
+export function findPlayer(state: GameState, playerId: string): Player | undefined {
+  return state.players.find((player) => player.id === playerId);
+}
+
+export function questionAt(state: GameState, index: number): Question | undefined {
+  return state.questions[index];
+}
+
+export function currentQuestion(state: GameState): Question | undefined {
+  return questionAt(state, state.questionIndex);
+}
+
+export function isLastQuestion(state: GameState): boolean {
+  return state.questionIndex >= state.questions.length - 1;
+}
+
+/** Autores em quem este jogador pode votar: respostas enviadas por outros jogadores ativos. */
+export function voteTargets(state: GameState, questionId: string, voterId: string): string[] {
+  const answers = state.answers[questionId] ?? {};
+  return activePlayers(state)
+    .filter((player) => player.id !== voterId && answers[player.id]?.status === 'submitted')
+    .map((player) => player.id);
+}
+
+/**
+ * Quem pode votar nesta pergunta: jogadores ativos com pelo menos uma resposta
+ * de outra pessoa para escolher. Quem não respondeu também vota.
+ */
+export function eligibleVoters(state: GameState, questionId: string): string[] {
+  return activePlayers(state)
+    .filter((player) => voteTargets(state, questionId, player.id).length > 0)
+    .map((player) => player.id);
+}
+
+/** Jogadores ativos que já responderam a pergunta indicada. */
+export function playersWhoAnswered(state: GameState, questionId: string): string[] {
+  const answers = state.answers[questionId] ?? {};
+  return activePlayers(state)
+    .filter((player) => answers[player.id] !== undefined)
+    .map((player) => player.id);
+}
+
+/** Votantes elegíveis que já votaram na pergunta indicada. */
+export function playersWhoVoted(state: GameState, questionId: string): string[] {
+  const votes = state.votes[questionId] ?? {};
+  return eligibleVoters(state, questionId).filter((id) => votes[id] !== undefined);
+}

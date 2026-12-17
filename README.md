@@ -6,8 +6,9 @@ mesmo Wi-Fi, respondem ao mesmo tempo e, no fim, votam na resposta mais engraça
 
 Nada fica salvo: quando o servidor é fechado, a partida inteira é apagada.
 
-> Estado atual: **Etapa 0 (fundação)**. O servidor local, a detecção da rede, o QR Code no
-> terminal e a página inicial já funcionam. As telas da partida chegam nas próximas etapas.
+> Estado atual: **Etapa 1 (regras do jogo)**. O servidor local, a página inicial e todas as
+> regras da partida (respostas, votação, pontuação e ranking) estão prontas e testadas. As
+> telas da partida chegam nas próximas etapas.
 
 ## Requisitos
 
