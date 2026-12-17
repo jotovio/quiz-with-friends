@@ -3,13 +3,15 @@ import type { Credentials } from '../../../shared/events';
 import type { GameView } from '../../../shared/game/views';
 import { normalizeRoomCode } from '../../../shared/room-code';
 import { QuestionStage } from '../features/answering/QuestionStage';
+import { RevealStage } from '../features/reveal/RevealStage';
+import { Podium } from '../features/results/Podium';
+import { RankingList } from '../features/results/RankingList';
 import { useRoom } from '../session/useRoom';
 import { JoinInfo } from '../ui/JoinInfo';
 import { Logo } from '../ui/Logo';
 import { Notice } from '../ui/Notice';
 import { PaperCard } from '../ui/PaperCard';
 import { PlayerSticker } from '../ui/PlayerSticker';
-import { PHASE_LABELS } from '../ui/phases';
 
 const TILTS = [-2, 1.5, -1, 2, -1.5, 1];
 
@@ -50,6 +52,30 @@ export function Display() {
 
 function DisplayContent({ view }: { view: GameView }) {
   if (view.phase === 'answering') return <QuestionStage view={view} />;
+  if (view.phase === 'revealing' || view.phase === 'voting' || view.phase === 'vote_closed') {
+    return <RevealStage view={view} />;
+  }
+  if (view.phase === 'podium') {
+    return (
+      <>
+        <h1 className="m-0 text-center text-[clamp(40px,5vw,96px)]">Pódio</h1>
+        <Podium ranking={view.ranking ?? []} />
+      </>
+    );
+  }
+  if (view.phase === 'ranking' || view.phase === 'finished') {
+    return (
+      <section
+        aria-labelledby="ranking-tv"
+        className="mx-auto flex w-full max-w-5xl flex-col gap-6"
+      >
+        <h1 id="ranking-tv" className="m-0 text-[clamp(40px,5vw,96px)]">
+          Ranking final
+        </h1>
+        <RankingList ranking={view.ranking ?? []} size="clamp(22px, 2.4vw, 46px)" />
+      </section>
+    );
+  }
 
   if (view.phase === 'lobby') {
     const players = view.players.filter((player) => player.status === 'active');
@@ -97,9 +123,7 @@ function DisplayContent({ view }: { view: GameView }) {
         <PaperCard color="postit" tilt={-1.2}>
           <div className="flex flex-col gap-4">
             <h1 className="anim-slap m-0 text-[clamp(40px,5vw,96px)] leading-tight">
-              {view.phase === 'answers_closed'
-                ? 'Todas as respostas chegaram!'
-                : `Fase: ${PHASE_LABELS[view.phase]}`}
+              Todas as respostas chegaram!
             </h1>
             <p className="m-0 text-[clamp(22px,2.2vw,42px)] leading-snug">
               Em instantes, as respostas aparecem aqui.

@@ -61,6 +61,8 @@ function randomAction(next: () => number): { actor: Actor; command: Command } {
       { type: 'close_voting' },
       { type: 'next_reveal' },
       { type: 'show_ranking' },
+      { type: 'show_ranking' },
+      { type: 'restart_game' },
     ]),
   };
 }

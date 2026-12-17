@@ -90,7 +90,9 @@ export type HostCommand =
   | { type: 'next_reveal' }
   | { type: 'view_question'; index: number }
   | { type: 'show_ranking' }
-  | { type: 'finish_game' };
+  | { type: 'finish_game' }
+  /** Volta para o lobby com as mesmas pessoas e perguntas, para jogar de novo. */
+  | { type: 'restart_game' };
 
 export type PlayerCommand =
   | { type: 'update_avatar'; avatar: AvatarChoice }

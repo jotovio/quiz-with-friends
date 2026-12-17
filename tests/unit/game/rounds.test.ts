@@ -201,3 +201,34 @@ describe('integridade', () => {
     expect(next.version).toBe(state.version + 1);
   });
 });
+
+describe('rever perguntas e jogar de novo', () => {
+  it('durante a votação, ninguém muda a pergunta exibida', () => {
+    let state = inReveal(['a', 'b'], 2);
+    state = act(state, host, { type: 'open_voting' });
+    expect(reject(state, host, { type: 'view_question', index: 0 })).toBe('wrong_phase');
+  });
+
+  it('jogar de novo volta ao lobby com as mesmas pessoas e perguntas, sem respostas nem votos', () => {
+    let state = inReveal(['a', 'b', 'c'], 1);
+    state = act(state, host, { type: 'kick_player', playerId: 'c' });
+    state = act(state, host, { type: 'open_voting' });
+    state = act(state, player('a'), { type: 'cast_vote', authorId: 'b' });
+    state = act(state, player('b'), { type: 'cast_vote', authorId: 'a' });
+    state = act(state, host, { type: 'next_reveal' });
+    expect(state.phase).toBe('podium');
+    expect(reject(state, player('a'), { type: 'restart_game' } as never)).toBe('forbidden');
+
+    state = act(state, host, { type: 'restart_game' });
+    expect(state).toMatchObject({ phase: 'lobby', questionIndex: 0, answers: {}, votes: {} });
+    expect(state.players.map((p) => p.id)).toEqual(['a', 'b']);
+    expect(state.questions).toHaveLength(1);
+
+    state = act(state, host, { type: 'start_game' });
+    expect(state.phase).toBe('answering');
+  });
+
+  it('não dá para reiniciar no meio da partida', () => {
+    expect(reject(startedGame(), host, { type: 'restart_game' })).toBe('wrong_phase');
+  });
+});

@@ -6,9 +6,9 @@ mesmo Wi-Fi, respondem ao mesmo tempo e, no fim, votam na resposta mais engraça
 
 Nada fica salvo: quando o servidor é fechado, a partida inteira é apagada.
 
-> Estado atual: **Etapa 3 (respostas)**. Já dá para criar a sala, entrar pelo celular, ver o
-> lobby ao vivo, começar a partida e responder a todas as perguntas, com o console e a TV
-> acompanhando quem já respondeu. A revelação e a votação chegam na próxima etapa.
+> Estado atual: **Etapas 4 e 5 (votação e resultados)**. A partida já funciona do começo ao fim:
+> sala, lobby, respostas, revelação, votação, pódio, ranking, resultado individual e "jogar de
+> novo". Falta a etapa de robustez e refinamento.
 
 ## Requisitos
 
@@ -33,6 +33,15 @@ do jogo. Depois:
 4. Com pelo menos 2 jogadores, clique em **Começar partida**.
 5. Cada um responde pelo celular. A pergunta avança sozinha quando todos respondem, ou quando
    você clica em **Próxima pergunta**. Na última, o botão vira **Encerrar respostas**.
+6. Clique em **Começar a revelação**. A TV mostra as respostas da primeira pergunta, com o
+   autor de cada uma. Use **← Anterior** e **Seguinte →** para rever perguntas já reveladas.
+7. Clique em **Abrir votação**: cada um escolhe pelo celular a resposta mais engraçada (não dá
+   para votar na própria). A votação fecha sozinha quando todos votam, ou em **Encerrar
+   votação**. Os pontos ficam escondidos até o final.
+8. Depois da última pergunta, **Ver o pódio** revela o 3º, o 2º e o campeão. Em seguida,
+   **Ver ranking completo** mostra todos na TV, e cada celular mostra o resultado da pessoa.
+9. **Jogar de novo** volta para o lobby com as mesmas pessoas. Dá para editar as perguntas
+   no console antes de começar.
 
 Para encerrar tudo, pressione `Ctrl+C` no terminal.
 
