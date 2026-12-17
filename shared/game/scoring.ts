@@ -4,8 +4,8 @@ import type { GameState } from './types';
 export interface PlayerScore {
   points: number;
   votesReceived: number;
-  /** Em quantas perguntas a resposta do jogador foi a mais votada. */
-  topAnswers: number;
+  /** Pontos que vieram de bônus (resposta mais votada). */
+  bonusPoints: number;
 }
 
 /**
@@ -18,9 +18,18 @@ export type ScoringRule = (state: GameState) => Map<string, PlayerScore>;
 export const SCORING = {
   /** Pontos por voto recebido. */
   pointsPerVote: 10,
-  /** Bônus para a resposta mais votada de cada pergunta (empatados ganham todos). */
+  /** Bônus para a resposta mais votada da pergunta, quando ela é a única no topo. */
   topAnswerBonus: 3,
+  /** Bônus para cada uma quando exatamente duas respostas empatam no topo. */
+  twoWayTieBonus: 2,
 } as const;
+
+/** Bônus de cada resposta no topo, conforme quantas empataram (três ou mais: nenhum). */
+export function topBonus(tiedAtTop: number): number {
+  if (tiedAtTop === 1) return SCORING.topAnswerBonus;
+  if (tiedAtTop === 2) return SCORING.twoWayTieBonus;
+  return 0;
+}
 
 /**
  * Votos válidos de cada pergunta, por autor: em resposta enviada, de outro
@@ -58,25 +67,29 @@ export function countValidVotes(state: GameState): Map<string, number> {
 }
 
 /**
- * Regra padrão: cada voto recebido vale 10 pontos, e a resposta mais votada de
- * cada pergunta ganha 3 pontos extras. Se houver empate no topo, todos os
- * empatados ganham o bônus. Pergunta sem nenhum voto não dá bônus a ninguém.
+ * Regra padrão: cada voto recebido vale 10 pontos. Na resposta mais votada de
+ * cada pergunta entra um bônus: 3 pontos se ela for a única no topo; 2 pontos
+ * para cada uma se duas empatarem; nenhum se três ou mais empatarem.
+ * Pergunta sem nenhum voto não dá bônus a ninguém.
  */
 export const votesWithTopBonus: ScoringRule = (state) => {
   const scores = new Map<string, PlayerScore>(
-    state.players.map((player) => [player.id, { points: 0, votesReceived: 0, topAnswers: 0 }]),
+    state.players.map((player) => [player.id, { points: 0, votesReceived: 0, bonusPoints: 0 }]),
   );
 
   for (const received of validVotesByQuestion(state).values()) {
     const top = Math.max(0, ...received.values());
+    const tiedAtTop = [...received.values()].filter((count) => count === top).length;
+    const bonus = top > 0 ? topBonus(tiedAtTop) : 0;
+
     for (const [authorId, count] of received) {
       const score = scores.get(authorId);
       if (!score) continue;
       score.votesReceived += count;
       score.points += count * SCORING.pointsPerVote;
-      if (top > 0 && count === top) {
-        score.topAnswers += 1;
-        score.points += SCORING.topAnswerBonus;
+      if (count === top && bonus > 0) {
+        score.bonusPoints += bonus;
+        score.points += bonus;
       }
     }
   }

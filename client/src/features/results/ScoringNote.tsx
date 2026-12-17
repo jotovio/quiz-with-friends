@@ -4,8 +4,9 @@ import { SCORING } from '../../../../shared/game/scoring';
 export function ScoringNote({ className = '' }: { className?: string }) {
   return (
     <p className={`m-0 text-ink-soft ${className}`}>
-      Cada voto vale {SCORING.pointsPerVote} pontos, e a resposta mais votada de cada pergunta ganha
-      mais {SCORING.topAnswerBonus} de bônus (em caso de empate, todos os empatados ganham).
+      Cada voto vale {SCORING.pointsPerVote} pontos. A resposta mais votada de cada pergunta ganha{' '}
+      {SCORING.topAnswerBonus} pontos de bônus; se duas empatarem, cada uma ganha{' '}
+      {SCORING.twoWayTieBonus}; com três ou mais empatadas, não há bônus.
     </p>
   );
 }

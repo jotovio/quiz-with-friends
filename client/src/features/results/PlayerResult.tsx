@@ -53,9 +53,9 @@ export function PlayerResult({ view }: { view: GameView }) {
           unit={`de ${result.totalQuestions}`}
         />
         <Stat
-          label="Mais votada em"
-          value={result.topAnswers}
-          unit={result.topAnswers === 1 ? 'pergunta' : 'perguntas'}
+          label="Pontos de bônus"
+          value={result.bonusPoints}
+          unit={result.bonusPoints === 1 ? 'ponto' : 'pontos'}
         />
       </dl>
       <ScoringNote className="text-lg" />

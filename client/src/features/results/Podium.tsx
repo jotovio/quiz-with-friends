@@ -69,7 +69,7 @@ export function Podium({ ranking }: { ranking: RankingEntry[] }) {
             <li
               key={position}
               aria-hidden={!shown}
-              className="flex min-w-0 flex-1 basis-0 flex-col items-center"
+              className="flex max-w-[clamp(220px,26vw,460px)] min-w-0 flex-1 basis-0 flex-col items-center"
               style={{ order: position === 1 ? 2 : position === 2 ? 1 : 3 }}
             >
               <div className="flex min-h-[clamp(140px,22vh,300px)] flex-col items-center justify-end gap-2 pb-3">

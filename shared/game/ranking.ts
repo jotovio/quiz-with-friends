@@ -9,8 +9,8 @@ export interface RankingEntry {
   avatar: AvatarChoice;
   points: number;
   votesReceived: number;
-  /** Em quantas perguntas teve a resposta mais votada (cada uma rende o bônus). */
-  topAnswers: number;
+  /** Pontos que vieram de bônus por resposta mais votada. */
+  bonusPoints: number;
   /** Empatados dividem a posição: 1º, 1º, 3º. */
   position: number;
 }
@@ -27,7 +27,7 @@ export interface PlayerResult {
   totalPlayers: number;
   points: number;
   votesReceived: number;
-  topAnswers: number;
+  bonusPoints: number;
   answersSubmitted: number;
   totalQuestions: number;
   /** A resposta do jogador que recebeu mais votos; null se nenhuma recebeu. */
@@ -42,14 +42,14 @@ export function computeRanking(
   const scores = rule(state);
   const entries = activePlayers(state)
     .map((player) => {
-      const score = scores.get(player.id) ?? { points: 0, votesReceived: 0, topAnswers: 0 };
+      const score = scores.get(player.id) ?? { points: 0, votesReceived: 0, bonusPoints: 0 };
       return {
         playerId: player.id,
         name: player.name,
         avatar: player.avatar,
         points: score.points,
         votesReceived: score.votesReceived,
-        topAnswers: score.topAnswers,
+        bonusPoints: score.bonusPoints,
         position: 0,
       };
     })
@@ -98,7 +98,7 @@ export function playerResult(
     totalPlayers: ranking.length,
     points: entry.points,
     votesReceived: entry.votesReceived,
-    topAnswers: entry.topAnswers,
+    bonusPoints: entry.bonusPoints,
     answersSubmitted,
     totalQuestions: state.questions.length,
     bestAnswer: bestAnswerOf(state, playerId),

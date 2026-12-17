@@ -117,3 +117,34 @@ test('partida completa: respostas, revelação, votação, pódio, ranking e jog
   }
   await expect(host.getByText('3 de 12')).toBeVisible();
 });
+
+test('empate no total: os dois sobem juntos no mesmo degrau do pódio', async ({ browser }) => {
+  const { host, roomCode } = await createRoom(browser, [Q1]);
+  const ana = await phone(browser);
+  const bia = await phone(browser);
+  await joinAs(ana, roomCode, 'Ana', 'Roxo', 'Coroa');
+  await joinAs(bia, roomCode, 'Bia', 'Verde', 'Óculos');
+  const tv = await openTv(host);
+  await host.getByRole('button', { name: 'Começar partida' }).click();
+
+  await answer(ana, 'Imposto de Renda');
+  await answer(bia, 'Wi-Fi da vizinha');
+  await host.getByRole('button', { name: 'Começar a revelação' }).click();
+  await host.getByRole('button', { name: 'Abrir votação' }).click();
+
+  // Cada uma vota na outra: empate no topo com 1 voto, então 10 + 2 de bônus para cada.
+  await vote(ana, 'Wi-Fi da vizinha');
+  await vote(bia, 'Imposto de Renda', true);
+  await host.getByRole('button', { name: 'Ver o pódio' }).click();
+
+  await expect(tv.getByText('Campeões!')).toBeVisible({ timeout: 10_000 });
+  await expect(tv.getByText('Ana e Bia', { exact: true })).toBeVisible();
+  await expect(tv.getByText('12 pontos')).toBeVisible();
+  await tv.waitForTimeout(600);
+  await tv.screenshot({ path: `${SCREENS}/20-tv-podio-empate.png` });
+
+  await host.getByRole('button', { name: 'Ver ranking completo' }).click();
+  for (const page of [ana, bia]) {
+    await expect(page.getByRole('heading', { name: '1º lugar' })).toBeVisible();
+  }
+});

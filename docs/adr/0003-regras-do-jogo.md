@@ -17,27 +17,28 @@ As regras ficam em `shared/game/`, sem rede, relógio nem aleatoriedade:
 - `buildView(estado, papel, jogador?)` monta o que cada aparelho pode ver. O servidor nunca
   envia o estado completo.
 - A pontuação é uma função trocável (`ScoringRule`). A regra padrão (`votesWithTopBonus`) dá
-  10 pontos por voto recebido e 3 pontos de bônus para a resposta mais votada de cada pergunta;
-  em caso de empate no topo, todos os empatados ganham o bônus. Os valores ficam em `SCORING`.
+  10 pontos por voto recebido. A resposta mais votada de cada pergunta ganha 3 pontos de bônus;
+  se duas empatarem no topo, cada uma ganha 2; com três ou mais empatadas, não há bônus. Os
+  valores ficam em `SCORING`.
 - Os esquemas Zod em `schemas.ts` conferem o formato de tudo que chega pela rede.
 
 ## Regras decididas
 
-| Situação                    | Regra                                                                                   |
-| --------------------------- | --------------------------------------------------------------------------------------- |
-| Mínimo de jogadores         | 2                                                                                       |
-| Resposta                    | De 1 a 150 caracteres, sem edição (a não ser que a configuração permita)                |
-| Quem não respondeu          | Fica registrado como "sem resposta" e pode votar                                        |
-| Voto                        | Um por pergunta, sem trocar, nunca na própria resposta                                  |
-| Votação sem ninguém apto    | É pulada automaticamente                                                                |
-| Avanço automático           | Quando todos os ativos respondem, ou todos os aptos votam                               |
-| Jogador expulso ou que saiu | Deixa de travar o avanço e sai do ranking; votos nele deixam de contar                  |
-| Pontuação                   | 10 por voto; +3 para a mais votada de cada pergunta (empatados no topo ganham todos)    |
-| Pontos                      | Só aparecem no pódio                                                                    |
-| Empate                      | Mesma posição (1º, 1º, 3º); a ordem de exibição segue o nome                            |
-| Sigilo                      | Ninguém vê respostas antes da revelação nem em quem cada pessoa votou                   |
-| Rever perguntas             | Só na revelação e com a votação fechada; durante a votação, todos veem a mesma pergunta |
-| Jogar de novo               | Volta ao lobby com as mesmas pessoas e perguntas, apagando respostas e votos            |
+| Situação                    | Regra                                                                                                        |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Mínimo de jogadores         | 2                                                                                                            |
+| Resposta                    | De 1 a 150 caracteres, sem edição (a não ser que a configuração permita)                                     |
+| Quem não respondeu          | Fica registrado como "sem resposta" e pode votar                                                             |
+| Voto                        | Um por pergunta, sem trocar, nunca na própria resposta                                                       |
+| Votação sem ninguém apto    | É pulada automaticamente                                                                                     |
+| Avanço automático           | Quando todos os ativos respondem, ou todos os aptos votam                                                    |
+| Jogador expulso ou que saiu | Deixa de travar o avanço e sai do ranking; votos nele deixam de contar                                       |
+| Pontuação                   | 10 por voto; bônus de +3 para a única mais votada, +2 para cada uma se duas empatarem, nada com três ou mais |
+| Pontos                      | Só aparecem no pódio                                                                                         |
+| Empate no total             | Mesma posição (1º, 1º, 3º) e o mesmo degrau do pódio; a ordem de exibição segue o nome                       |
+| Sigilo                      | Ninguém vê respostas antes da revelação nem em quem cada pessoa votou                                        |
+| Rever perguntas             | Só na revelação e com a votação fechada; durante a votação, todos veem a mesma pergunta                      |
+| Jogar de novo               | Volta ao lobby com as mesmas pessoas e perguntas, apagando respostas e votos                                 |
 
 ## Consequências
 

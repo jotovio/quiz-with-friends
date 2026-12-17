@@ -88,15 +88,15 @@ function checkInvariants(state: GameState): void {
     }
   }
 
-  // Pontos sempre batem com a regra: 10 por voto válido + 3 por pergunta em que foi a mais votada.
+  // Pontos sempre batem com a regra: 10 por voto válido + bônus (no máximo 3 por pergunta).
   const ranking = computeRanking(state);
   const totalVotes = state.questions.reduce(
     (sum, q) => sum + Object.keys(state.votes[q.id] ?? {}).length,
     0,
   );
   for (const entry of ranking) {
-    expect(entry.points).toBe(entry.votesReceived * 10 + entry.topAnswers * 3);
-    expect(entry.topAnswers).toBeLessThanOrEqual(state.questions.length);
+    expect(entry.points).toBe(entry.votesReceived * 10 + entry.bonusPoints);
+    expect(entry.bonusPoints).toBeLessThanOrEqual(state.questions.length * 3);
   }
   expect(ranking.reduce((sum, entry) => sum + entry.votesReceived, 0)).toBeLessThanOrEqual(
     totalVotes,
