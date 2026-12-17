@@ -6,9 +6,9 @@ mesmo Wi-Fi, respondem ao mesmo tempo e, no fim, votam na resposta mais engraça
 
 Nada fica salvo: quando o servidor é fechado, a partida inteira é apagada.
 
-> Estado atual: **Etapas 4 e 5 (votação e resultados)**. A partida já funciona do começo ao fim:
-> sala, lobby, respostas, revelação, votação, pódio, ranking, resultado individual e "jogar de
-> novo". Falta a etapa de robustez e refinamento.
+> Versão **1.0.0**. A partida funciona do começo ao fim e foi testada com a sala cheia (20
+> jogadores), quedas de conexão, páginas recarregadas em todas as fases e verificação de
+> acessibilidade. Guia completo em [`docs/guia-de-uso.md`](docs/guia-de-uso.md).
 
 ## Requisitos
 

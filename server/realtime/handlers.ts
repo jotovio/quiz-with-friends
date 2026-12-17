@@ -1,4 +1,5 @@
 import { nanoid } from 'nanoid';
+import { APP_VERSION } from '../../shared/config';
 import type { Server, Socket } from 'socket.io';
 import type { ZodType } from 'zod';
 import {
@@ -124,7 +125,7 @@ export function attachRealtime(io: GameServer, options: RealtimeOptions) {
       else next(new Error(TOO_FAST.message));
     });
 
-    socket.emit('server:hello', { serverTime: Date.now(), version: '0.1.0' });
+    socket.emit('server:hello', { serverTime: Date.now(), version: APP_VERSION });
 
     socket.on('client:ping', (ack) => {
       if (typeof ack === 'function') ack(Date.now());

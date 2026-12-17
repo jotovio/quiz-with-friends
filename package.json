@@ -1,6 +1,6 @@
 {
   "name": "quiz-with-friends",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Jogo multiplayer de perguntas e votação entre amigos, hospedado na rede local.",
   "type": "module",
@@ -35,6 +35,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.0",
     "@tailwindcss/vite": "^4.3.5",

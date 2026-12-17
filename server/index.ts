@@ -4,15 +4,13 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import sirv from 'sirv';
 import { Server } from 'socket.io';
-import { APP_NAME, DEV_SERVER_PORT, PUBLIC_PORT } from '../shared/config';
+import { APP_NAME, APP_VERSION, DEV_SERVER_PORT, PUBLIC_PORT } from '../shared/config';
 import type { ServerInfo } from '../shared/events';
 import { printBanner } from './banner';
 import { buildLanUrls } from './network';
 import { openBrowser } from './open-browser';
 import { attachRealtime, type GameServer } from './realtime/handlers';
 import { RoomManager } from './room/room-manager';
-
-const VERSION = '0.1.0';
 
 const argv = process.argv.slice(2);
 const args = new Set(argv);
@@ -49,7 +47,7 @@ const manager = new RoomManager();
 function serverInfo(): ServerInfo {
   return {
     appName: APP_NAME,
-    version: VERSION,
+    version: APP_VERSION,
     port: publicPort,
     lanUrls: buildLanUrls(publicPort),
     roomCode: manager.state?.roomCode ?? null,
@@ -59,7 +57,30 @@ function serverInfo(): ServerInfo {
 const serveClient =
   !dev && existsSync(clientDir) ? sirv(clientDir, { single: true, etag: true }) : null;
 
+/*
+ * Cabeçalhos de segurança em todas as respostas. A política de conteúdo só
+ * permite o que vem do próprio servidor: nada de scripts, fontes ou conexões
+ * de fora. Estilos inline são necessários para as inclinações e cores do visual.
+ */
+const SECURITY_HEADERS: Record<string, string> = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'X-Frame-Options': 'DENY',
+  'Content-Security-Policy': [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data:",
+    "font-src 'self'",
+    "connect-src 'self' ws: wss:",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join('; '),
+};
+
 const httpServer = http.createServer((req, res) => {
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value);
   const url = new URL(req.url ?? '/', 'http://localhost');
 
   if (url.pathname === '/api/info' && req.method === 'GET') {

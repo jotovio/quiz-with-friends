@@ -12,6 +12,7 @@ import { useConnection } from '../realtime/useConnection';
 import { api } from '../session/api';
 import { hostStorage } from '../session/storage';
 import { useRoom } from '../session/useRoom';
+import { useWakeLock } from '../ui/useWakeLock';
 import { ConnectionSticker } from '../ui/ConnectionSticker';
 import { CrayonButton, CrayonLink } from '../ui/CrayonButton';
 import { JoinInfo } from '../ui/JoinInfo';
@@ -24,6 +25,7 @@ const TILTS = [-2, 1.5, -1, 2, -1.5, 1];
 
 export function HostConsole() {
   const room = useRoom(hostStorage.credentials());
+  useWakeLock();
 
   if (room.status === 'missing' || room.status === 'ended') {
     return (

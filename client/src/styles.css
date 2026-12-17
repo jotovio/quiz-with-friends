@@ -22,6 +22,8 @@
   --color-crayon-red: #d93a2b;
   --color-crayon-blue: #2f6bc2;
   --color-crayon-green: #2e8c55;
+  /* Verde mais escuro para textos pequenos: o verde do giz não tem contraste suficiente. */
+  --color-ink-green: #1f6a3f;
   --color-crayon-yellow: #f7c631;
   --color-crayon-orange: #f59e2b;
   --color-crayon-purple: #8a5cd1;

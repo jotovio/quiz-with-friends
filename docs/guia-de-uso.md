@@ -1,0 +1,69 @@
+# Guia de uso do QuizWithFriends
+
+## Antes da festa
+
+1. Instale o **Node.js 22.12 ou mais novo** no computador que vai hospedar (confira com
+   `node -v`).
+2. Baixe o projeto e, dentro da pasta, rode `npm install` uma vez.
+3. Ligue o computador e os celulares **no mesmo Wi-Fi**.
+
+## Hospedando uma partida
+
+```bash
+npm run jogar
+```
+
+O terminal mostra o endereço na rede local e um QR Code, e o navegador abre sozinho.
+
+| Momento           | O que fazer no console                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------- |
+| Criar a sala      | **Criar sala** → nome da sala, seu nome, limite de jogadores e as perguntas                 |
+| Receber os amigos | Mostre o QR Code ou o código. Quem entrar aparece na hora                                   |
+| Usar uma TV       | **Abrir tela da TV** e arraste a janela para a TV (ou espelhe a tela)                       |
+| Começar           | **Começar partida** (precisa de pelo menos 2 jogadores)                                     |
+| Respostas         | Avança sozinho quando todos respondem, ou use **Próxima pergunta** / **Encerrar respostas** |
+| Revelação         | **Começar a revelação**; **← Anterior** e **Seguinte →** para rever perguntas               |
+| Votação           | **Abrir votação**; fecha sozinha quando todos votam, ou **Encerrar votação**                |
+| Final             | **Ver o pódio** → **Ver ranking completo**                                                  |
+| Outra rodada      | **Jogar de novo** (as mesmas pessoas voltam ao lobby; dá para editar as perguntas)          |
+| Terminar          | **Encerrar sala**, ou `Ctrl+C` no terminal                                                  |
+
+## Pontuação
+
+- Cada voto recebido vale **10 pontos**.
+- Bônus da resposta mais votada de cada pergunta: **+3** se ela estiver sozinha no topo,
+  **+2 para cada uma** se duas empatarem, e nenhum bônus com três ou mais empatadas.
+- Ninguém vota na própria resposta. Quem não respondeu também vota.
+- Os pontos só aparecem no pódio. Empatados no total dividem a colocação e o degrau.
+
+## Dúvidas frequentes
+
+**Os celulares não abrem o endereço.**
+Confira se estão no mesmo Wi-Fi (e não nos dados móveis). No Windows, permita o Node.js em
+**Redes privadas** no aviso do firewall e confira se o Wi-Fi está marcado como rede privada. No
+Linux Mint com o firewall ligado: `sudo ufw allow 3000/tcp`. Wi-Fi de visitantes, faculdades e
+empresas costuma bloquear a conversa entre aparelhos: use o roteador do celular.
+
+**O endereço do QR Code está errado (por exemplo, de uma VPN).**
+Feche a VPN ou force o IP certo: `HOST_IP=192.168.0.20 npm start` (Linux). O IP certo aparece nas
+configurações de Wi-Fi do computador.
+
+**Alguém recarregou a página ou o celular bloqueou a tela.**
+Não tem problema: ao voltar, a pessoa continua de onde estava, como o mesmo jogador. O texto que
+ela estava digitando também fica guardado.
+
+**Um jogador sumiu e a pergunta não avança.**
+No console, ele aparece como "sem conexão". Use **Próxima pergunta** (ou **Encerrar votação**)
+para seguir sem ele. Se precisar, remova-o no lobby.
+
+**Fechei o console sem querer.**
+Abra de novo `http://localhost:3000/host` no mesmo navegador. A partida continua de onde parou;
+enquanto isso, os jogadores veem o aviso de que o administrador saiu por um instante.
+
+**A porta 3000 já está em uso.**
+`npm start -- --port 3100` (e use o endereço novo que aparecer no terminal).
+
+**O que acontece com os dados?**
+Nada fica salvo. Tudo vive na memória do computador do jogo e some quando o servidor é fechado.
+A sala também fecha sozinha 30 minutos depois de o administrador sumir, ou 15 minutos depois do
+fim da partida.

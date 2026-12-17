@@ -8,6 +8,7 @@ import { Podium } from '../features/results/Podium';
 import { RankingList } from '../features/results/RankingList';
 import { ScoringNote } from '../features/results/ScoringNote';
 import { useRoom } from '../session/useRoom';
+import { useWakeLock } from '../ui/useWakeLock';
 import { JoinInfo } from '../ui/JoinInfo';
 import { Logo } from '../ui/Logo';
 import { Notice } from '../ui/Notice';
@@ -24,6 +25,7 @@ export function Display() {
   const credentials: Credentials | null =
     roomCode && token ? { role: 'display', roomCode, token } : null;
   const room = useRoom(credentials);
+  useWakeLock();
 
   if (room.status === 'missing' || room.status === 'ended') {
     return (

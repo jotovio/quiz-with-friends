@@ -33,7 +33,7 @@ export function PlayerSticker({
         {isMe && <span className="sr-only"> (você)</span>}
       </span>
       <span
-        className={`text-[clamp(15px,1.1vw,20px)] ${player.connected ? 'text-crayon-green' : 'text-[#A35E00]'}`}
+        className={`text-[clamp(15px,1.1vw,20px)] ${player.connected ? 'text-ink-green' : 'text-[#A35E00]'}`}
       >
         {player.connected ? 'conectado' : 'reconectando...'}
       </span>
