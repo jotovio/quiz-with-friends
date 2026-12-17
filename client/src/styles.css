@@ -105,14 +105,58 @@
     display: inline-block;
     text-shadow: 0.04em 0.04em 0 var(--color-ink);
   }
+
+  /*
+   * Animações discretas. Usam `transform` e `opacity` para não brigar com a
+   * propriedade `rotate`, que dá a inclinação de papel colado.
+   */
+  .anim-slap {
+    animation: slap 320ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+  }
+  .anim-write {
+    animation: write 450ms ease-out both;
+  }
+  .anim-pop {
+    animation: pop 360ms cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+  }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+/*
+ * Nenhuma animação começa com o conteúdo escondido: se o navegador pausar a
+ * animação (aba em segundo plano, economia de bateria), o texto continua legível.
+ */
+
+/* Adesivo "batido" na página. */
+@keyframes slap {
+  from {
+    opacity: 0.35;
+    transform: scale(1.3);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Pergunta chegando, como um papel sendo colado. */
+@keyframes write {
+  from {
+    opacity: 0.4;
+    transform: translateY(10px) rotate(-1.5deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0.4;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }

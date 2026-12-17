@@ -6,9 +6,9 @@ mesmo Wi-Fi, respondem ao mesmo tempo e, no fim, votam na resposta mais engraça
 
 Nada fica salvo: quando o servidor é fechado, a partida inteira é apagada.
 
-> Estado atual: **Etapa 2 (sala e lobby)**. Já dá para criar a sala, entrar pelo celular com
-> nome e avatar, ver o lobby atualizar ao vivo no console, nos celulares e na TV, e começar a
-> partida. As telas de perguntas, revelação e votação chegam nas próximas etapas.
+> Estado atual: **Etapa 3 (respostas)**. Já dá para criar a sala, entrar pelo celular, ver o
+> lobby ao vivo, começar a partida e responder a todas as perguntas, com o console e a TV
+> acompanhando quem já respondeu. A revelação e a votação chegam na próxima etapa.
 
 ## Requisitos
 
@@ -31,6 +31,8 @@ do jogo. Depois:
    avatar e aparecem no lobby na hora.
 3. Para usar uma TV, clique em **Abrir tela da TV** e arraste a janela para ela.
 4. Com pelo menos 2 jogadores, clique em **Começar partida**.
+5. Cada um responde pelo celular. A pergunta avança sozinha quando todos respondem, ou quando
+   você clica em **Próxima pergunta**. Na última, o botão vira **Encerrar respostas**.
 
 Para encerrar tudo, pressione `Ctrl+C` no terminal.
 
