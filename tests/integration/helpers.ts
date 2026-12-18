@@ -14,7 +14,7 @@ export type TestSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 export async function startServer(port: number): Promise<ChildProcess> {
   const child = spawn(
     process.execPath,
-    ['--import', 'tsx', 'server/index.ts', '--no-open', '--port', String(port)],
+    ['--import', 'tsx', 'server/index.ts', '--no-open', '--port', String(port), '--intro-ms', '0'],
     { stdio: 'ignore' },
   );
   const deadline = Date.now() + 15_000;

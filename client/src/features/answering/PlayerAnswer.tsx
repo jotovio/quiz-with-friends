@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type ComponentProps, type FormEvent } from 'react';
 import { LIMITS } from '../../../../shared/game/limits';
 import type { GameView } from '../../../../shared/game/views';
 import { useServerNow } from '../../realtime/clock';
@@ -7,6 +7,7 @@ import { CrayonButton } from '../../ui/CrayonButton';
 import { ErrorText } from '../../ui/Notice';
 import { PaperCard } from '../../ui/PaperCard';
 import { Countdown } from '../timer/Countdown';
+import { morphClass, QuestionIntro } from '../transitions/QuestionIntro';
 import { AnsweredRow } from './AnsweredRow';
 import { ProgressSegments } from './ProgressSegments';
 import { QuestionCard } from './QuestionCard';
@@ -35,6 +36,20 @@ function saveDraft(roomCode: string, index: number, text: string): void {
 }
 
 const charCount = (text: string) => [...text].length;
+
+type AnswerFieldProps = ComponentProps<'textarea'> & { opened: boolean };
+
+/**
+ * Campo da resposta. Fica bloqueado durante a abertura da pergunta e ganha o foco
+ * assim que ela abre, para a pessoa já sair digitando.
+ */
+function AnswerField({ opened, ...props }: AnswerFieldProps) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (opened) ref.current?.focus({ preventScroll: true });
+  }, [opened]);
+  return <textarea ref={ref} rows={4} disabled={!opened} {...props} />;
+}
 
 /** Tela do celular durante as respostas: escrever, enviar e esperar os outros. */
 export function PlayerAnswer({ view }: { view: GameView }) {
@@ -69,7 +84,8 @@ export function PlayerAnswer({ view }: { view: GameView }) {
   const now = useServerNow(250, deadline !== null);
   const timeUp = deadline !== null && now >= deadline;
 
-  if (!question || !view.answerProgress) return null;
+  const progress = view.answerProgress;
+  if (!question || !progress) return null;
 
   const tooLong = charCount(text) > LIMITS.answerMaxLength;
   const showForm = sent === null || editing;
@@ -99,115 +115,134 @@ export function PlayerAnswer({ view }: { view: GameView }) {
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-2">
-        <span className="font-hand text-[28px] leading-none">
-          Pergunta {index + 1} de {view.totalQuestions}
-        </span>
-        <ProgressSegments current={index} total={view.totalQuestions} />
-      </div>
-
-      {deadline !== null && (
-        <Countdown key={index} opensAt={question.opensAt} deadline={deadline} size="phone" />
-      )}
-
-      {missedPrevious && (
-        <p
-          role="status"
-          className="m-0 rounded-2xl border-2 border-dashed border-ink-soft bg-white px-4 py-2 text-lg"
-        >
-          A pergunta anterior foi encerrada antes de você enviar. Vamos para a próxima!
-        </p>
-      )}
-
-      <div className="mt-3">
-        <QuestionCard text={question.text} animationKey={index} />
-      </div>
-
-      {showForm && timeUp ? (
-        <PaperCard color="white" tilt={-1} tape="rgb(217 58 43 / 0.6)">
-          <div className="flex flex-col gap-2" role="status">
-            <p className="anim-pop m-0 font-hand text-[34px] leading-tight text-crayon-red">
-              Tempo esgotado!
-            </p>
-            <p className="m-0 text-xl text-ink-soft">
-              {sent !== null
-                ? 'Valeu a resposta que você já tinha enviado.'
-                : 'Esta pergunta ficou sem a sua resposta. Fique pronto para a próxima!'}
-            </p>
-          </div>
-        </PaperCard>
-      ) : showForm ? (
-        <form onSubmit={handleSubmit} className="flex flex-col gap-3" noValidate>
-          <label htmlFor={fieldId} className="text-xl">
-            Sua resposta
-          </label>
-          <textarea
-            id={fieldId}
-            value={text}
-            rows={4}
-            autoFocus
-            enterKeyHint="send"
-            aria-describedby={counterId}
-            aria-invalid={tooLong || error !== null}
-            onChange={(event) => {
-              setText(event.target.value);
-              saveDraft(view.roomCode, index, event.target.value);
-              setError(null);
-            }}
-            className="w-full resize-none rounded-[12px_16px_10px_14px] border-3 border-ink bg-white bg-[repeating-linear-gradient(#fff_0_31px,#E3ECF6_31px_32px)] bg-local px-4 py-1 text-2xl leading-8"
-          />
-          <span
-            id={counterId}
-            className={`self-end text-base ${tooLong ? 'text-crayon-red' : 'text-ink-soft'}`}
-          >
-            {charCount(text)}/{LIMITS.answerMaxLength}
-          </span>
-          {error && <ErrorText>{error}</ErrorText>}
-          <CrayonButton type="submit" variant="green" className="w-full" disabled={sending}>
-            {sending ? 'Enviando...' : sent !== null ? 'Trocar resposta' : 'Enviar resposta'}
-          </CrayonButton>
-          {editing && (
-            <button
-              type="button"
-              onClick={() => setEditing(false)}
-              className="min-h-11 text-xl underline decoration-dashed underline-offset-4"
+    <QuestionIntro
+      key={index}
+      startedAt={view.phaseStartedAt}
+      opensAt={question.opensAt}
+      numberScale={1.8}
+      className="flex flex-col gap-5"
+    >
+      {(intro) => (
+        <>
+          <div className="flex flex-col gap-2">
+            <span
+              ref={intro.numberRef}
+              className={`self-start font-hand text-[28px] leading-none ${morphClass(intro.playing)}`}
             >
-              Manter a resposta enviada
-            </button>
-          )}
-        </form>
-      ) : (
-        <PaperCard color="white" tilt={1} tape="rgb(61 174 107 / 0.7)">
-          <div className="flex flex-col gap-3">
-            <p className="anim-pop m-0 font-hand text-[34px] leading-tight text-ink-green">
-              Resposta enviada!
-            </p>
-            <p className="m-0 text-xl break-words">“{sent}”</p>
-            <p className="m-0 text-xl text-ink-soft">Aguardando os outros jogadores...</p>
-            {view.settings.allowEditAnswer && (
-              <button
-                type="button"
-                onClick={() => {
-                  setText(sent ?? '');
-                  setEditing(true);
-                }}
-                className="min-h-11 self-start text-xl underline decoration-dashed underline-offset-4"
-              >
-                Trocar minha resposta
-              </button>
-            )}
+              Pergunta {index + 1} de {view.totalQuestions}
+            </span>
+            <div ref={intro.progressRef} className={morphClass(intro.playing)}>
+              <ProgressSegments current={index} total={view.totalQuestions} />
+            </div>
           </div>
-        </PaperCard>
-      )}
+          <div className={`flex flex-col gap-5 ${intro.fadeClass}`}>
+            {deadline !== null && (
+              <Countdown key={index} opensAt={question.opensAt} deadline={deadline} size="phone" />
+            )}
 
-      <div className="rounded-2xl border-2 border-dashed border-ink-soft/60 bg-white/70 px-4 py-3">
-        <p className="m-0 mb-2 text-xl">
-          {view.answerProgress.doneIds.length} de {view.answerProgress.expectedIds.length} já
-          responderam
-        </p>
-        <AnsweredRow players={view.players} progress={view.answerProgress} size="40px" />
-      </div>
-    </div>
+            {missedPrevious && (
+              <p
+                role="status"
+                className="m-0 rounded-2xl border-2 border-dashed border-ink-soft bg-white px-4 py-2 text-lg"
+              >
+                A pergunta anterior foi encerrada antes de você enviar. Vamos para a próxima!
+              </p>
+            )}
+
+            <div className="mt-3">
+              <QuestionCard text={question.text} animationKey={index} />
+            </div>
+
+            {showForm && timeUp ? (
+              <PaperCard color="white" tilt={-1} tape="rgb(217 58 43 / 0.6)">
+                <div className="flex flex-col gap-2" role="status">
+                  <p className="anim-pop m-0 font-hand text-[34px] leading-tight text-crayon-red">
+                    Tempo esgotado!
+                  </p>
+                  <p className="m-0 text-xl text-ink-soft">
+                    {sent !== null
+                      ? 'Valeu a resposta que você já tinha enviado.'
+                      : 'Esta pergunta ficou sem a sua resposta. Fique pronto para a próxima!'}
+                  </p>
+                </div>
+              </PaperCard>
+            ) : showForm ? (
+              <form onSubmit={handleSubmit} className="flex flex-col gap-3" noValidate>
+                <label htmlFor={fieldId} className="text-xl">
+                  Sua resposta
+                </label>
+                <AnswerField
+                  id={fieldId}
+                  value={text}
+                  opened={intro.opened}
+                  enterKeyHint="send"
+                  aria-describedby={counterId}
+                  aria-invalid={tooLong || error !== null}
+                  onChange={(event) => {
+                    setText(event.target.value);
+                    saveDraft(view.roomCode, index, event.target.value);
+                    setError(null);
+                  }}
+                  className="w-full resize-none rounded-[12px_16px_10px_14px] border-3 border-ink bg-white bg-[repeating-linear-gradient(#fff_0_31px,#E3ECF6_31px_32px)] bg-local px-4 py-1 text-2xl leading-8"
+                />
+                <span
+                  id={counterId}
+                  className={`self-end text-base ${tooLong ? 'text-crayon-red' : 'text-ink-soft'}`}
+                >
+                  {charCount(text)}/{LIMITS.answerMaxLength}
+                </span>
+                {error && <ErrorText>{error}</ErrorText>}
+                <CrayonButton
+                  type="submit"
+                  variant="green"
+                  className="w-full"
+                  disabled={sending || !intro.opened}
+                >
+                  {sending ? 'Enviando...' : sent !== null ? 'Trocar resposta' : 'Enviar resposta'}
+                </CrayonButton>
+                {editing && (
+                  <button
+                    type="button"
+                    onClick={() => setEditing(false)}
+                    className="min-h-11 text-xl underline decoration-dashed underline-offset-4"
+                  >
+                    Manter a resposta enviada
+                  </button>
+                )}
+              </form>
+            ) : (
+              <PaperCard color="white" tilt={1} tape="rgb(61 174 107 / 0.7)">
+                <div className="flex flex-col gap-3">
+                  <p className="anim-pop m-0 font-hand text-[34px] leading-tight text-ink-green">
+                    Resposta enviada!
+                  </p>
+                  <p className="m-0 text-xl break-words">“{sent}”</p>
+                  <p className="m-0 text-xl text-ink-soft">Aguardando os outros jogadores...</p>
+                  {view.settings.allowEditAnswer && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setText(sent ?? '');
+                        setEditing(true);
+                      }}
+                      className="min-h-11 self-start text-xl underline decoration-dashed underline-offset-4"
+                    >
+                      Trocar minha resposta
+                    </button>
+                  )}
+                </div>
+              </PaperCard>
+            )}
+
+            <div className="rounded-2xl border-2 border-dashed border-ink-soft/60 bg-white/70 px-4 py-3">
+              <p className="m-0 mb-2 text-xl">
+                {progress.doneIds.length} de {progress.expectedIds.length} já responderam
+              </p>
+              <AnsweredRow players={view.players} progress={progress} size="40px" />
+            </div>
+          </div>
+        </>
+      )}
+    </QuestionIntro>
   );
 }

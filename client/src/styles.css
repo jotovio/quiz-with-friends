@@ -234,3 +234,92 @@
     animation: none;
   }
 }
+
+/*
+ * Abertura de cada pergunta (veja QuestionIntro.tsx). A duração e o atraso vêm do
+ * horário do servidor: um atraso negativo faz a animação começar do ponto certo
+ * em quem recarregou a página no meio dela.
+ *   0% a 22%: Cobrir (a folha nova entra da esquerda);
+ *   22% a 50%: parada com o número grande no meio;
+ *   50% a 88%: Transformar (número e barra vão para o cabeçalho);
+ *   62% a 100%: o resto da tela aparece.
+ */
+.paper-sheet {
+  background-color: var(--color-paper);
+  background-image: repeating-linear-gradient(
+    var(--color-paper) 0 calc(var(--line-gap) - 2px),
+    var(--color-paper-line) calc(var(--line-gap) - 2px) var(--line-gap)
+  );
+  box-shadow: 18px 0 30px -18px rgb(43 42 51 / 0.45);
+}
+
+.intro-cover,
+.intro-morph,
+.intro-fade {
+  animation-duration: var(--intro-ms);
+  animation-delay: var(--intro-delay);
+  animation-fill-mode: both;
+}
+
+.intro-cover {
+  animation-name: intro-cover;
+}
+
+.intro-morph {
+  animation-name: intro-morph;
+  transform-origin: center;
+  will-change: transform;
+}
+
+.intro-fade {
+  animation-name: intro-fade;
+}
+
+@keyframes intro-cover {
+  0% {
+    transform: translateX(-100%);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  22%,
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes intro-morph {
+  0%,
+  50% {
+    transform: translate(var(--from-x, 0), var(--from-y, 0))
+      scale(var(--from-sx, 1), var(--from-sy, 1));
+    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  88%,
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes intro-fade {
+  0%,
+  62% {
+    opacity: 0;
+    transform: translateY(18px);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-cover,
+  .intro-morph,
+  .intro-fade {
+    animation: none;
+  }
+
+  .paper-sheet {
+    box-shadow: none;
+  }
+}
