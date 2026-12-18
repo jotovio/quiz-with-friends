@@ -10,7 +10,7 @@ import {
   playersWhoVoted,
   voteTargets,
 } from './rules';
-import { cleanText, nameKey, textLength } from './text';
+import { cleanMultilineText, cleanText, nameKey, textLength } from './text';
 import type {
   Actor,
   Command,
@@ -75,9 +75,10 @@ function validateText(
   input: unknown,
   maxLength: number,
   what: string,
+  multiline = false,
 ): { text: string } | { error: GameError } {
   if (typeof input !== 'string') return { error: error('invalid_input', `${what} inválido.`) };
-  const text = cleanText(input);
+  const text = multiline ? cleanMultilineText(input) : cleanText(input);
   if (text.length === 0) return { error: error('invalid_input', `${what} não pode ficar vazio.`) };
   if (textLength(text) > maxLength) {
     return { error: error('invalid_input', `${what} pode ter no máximo ${maxLength} caracteres.`) };
@@ -135,7 +136,7 @@ export function createGame(input: CreateGameInput): Result<GameState> {
   const questions: Question[] = [];
   const ids = new Set<string>();
   for (const question of input.questions) {
-    const text = validateText(question.text, LIMITS.questionMaxLength, 'A pergunta');
+    const text = validateText(question.text, LIMITS.questionMaxLength, 'A pergunta', true);
     if ('error' in text) return { ok: false, error: text.error };
     if (ids.has(question.id)) {
       return { ok: false, error: error('invalid_input', 'Perguntas com identificador repetido.') };
@@ -237,7 +238,7 @@ function run(draft: GameState, actor: Actor, command: Command, now: number): Gam
       if (draft.questions.some((question) => question.id === command.questionId)) {
         return error('invalid_input', 'Essa pergunta já existe.');
       }
-      const text = validateText(command.text, LIMITS.questionMaxLength, 'A pergunta');
+      const text = validateText(command.text, LIMITS.questionMaxLength, 'A pergunta', true);
       if ('error' in text) return text.error;
       draft.questions.push({ id: command.questionId, text: text.text });
       return null;
@@ -247,7 +248,7 @@ function run(draft: GameState, actor: Actor, command: Command, now: number): Gam
       if (draft.phase !== 'lobby') return WRONG_PHASE;
       const question = draft.questions.find((item) => item.id === command.questionId);
       if (!question) return error('not_found', 'Pergunta não encontrada.');
-      const text = validateText(command.text, LIMITS.questionMaxLength, 'A pergunta');
+      const text = validateText(command.text, LIMITS.questionMaxLength, 'A pergunta', true);
       if ('error' in text) return text.error;
       question.text = text.text;
       return null;

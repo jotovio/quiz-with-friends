@@ -22,7 +22,7 @@ export function QuestionCard({
       <div className="flex flex-col gap-4">
         <h2
           key={animationKey}
-          className="anim-write m-0 leading-[1.15] text-balance"
+          className="anim-write m-0 leading-[1.15] whitespace-pre-line text-balance"
           style={{ fontSize: size }}
         >
           {text}

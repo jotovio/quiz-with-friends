@@ -7,6 +7,18 @@
 2. Baixe o projeto e, dentro da pasta, rode `npm install` uma vez.
 3. Ligue o computador e os celulares **no mesmo Wi-Fi**.
 
+## Guardar e reaproveitar uma sala
+
+Na tela **Criar uma sala**, o botão **Exportar sala** salva um arquivo `.quizpack` com o nome da
+sala, as opções e as perguntas. Assim dá para preparar tudo com antecedência ou repetir a mesma
+brincadeira em outra festa. O lobby também tem esse botão, para guardar as perguntas que você
+ajustou depois de criar a sala.
+
+Para usar o arquivo, clique em **Importar sala** e escolha o arquivo. O jogo mostra um resumo
+antes de mudar qualquer coisa e avisa se o que está no editor vai ser substituído. A sala não é
+criada sozinha: revise e clique em **Criar sala** quando quiser. Arquivos danificados ou que não
+foram feitos pelo jogo são recusados, e o editor fica como estava.
+
 ## Hospedando uma partida
 
 ```bash

@@ -82,7 +82,7 @@ export function RevealStage({ view, controls }: RevealStageProps) {
       <PaperCard color="postit" tilt={-0.8} tape="rgb(59 125 216 / 0.6)">
         <h2
           key={reveal.index}
-          className="anim-write m-0 text-[clamp(28px,3.2vw,64px)] leading-tight text-balance"
+          className="anim-write m-0 text-[clamp(28px,3.2vw,64px)] leading-tight whitespace-pre-line text-balance"
         >
           {reveal.question}
         </h2>

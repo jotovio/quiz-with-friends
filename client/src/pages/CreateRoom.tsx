@@ -1,6 +1,8 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { LIMITS } from '../../../shared/game/limits';
+import type { RoomConfig } from '../../../shared/quizpack/quizpack';
+import { ExportRoomDialog, ImportRoomDialog } from '../features/quizpack/RoomConfigDialogs';
 import { api } from '../session/api';
 import { hostStorage } from '../session/storage';
 import { CrayonButton } from '../ui/CrayonButton';
@@ -37,6 +39,28 @@ function loadDraft(): Draft {
   }
 }
 
+function toConfig(draft: Draft): RoomConfig {
+  return {
+    name: draft.roomName,
+    hostName: draft.hostName,
+    settings: {
+      maxPlayers: draft.maxPlayers,
+      autoAdvance: draft.autoAdvance,
+      allowEditAnswer: draft.allowEditAnswer,
+    },
+    questions: draft.questions,
+  };
+}
+
+function fromConfig(config: RoomConfig): Draft {
+  return {
+    roomName: config.name,
+    hostName: config.hostName,
+    ...config.settings,
+    questions: config.questions.length > 0 ? [...config.questions] : [''],
+  };
+}
+
 const inputClass =
   'min-h-13 w-full rounded-[12px_16px_10px_14px] border-3 border-ink bg-white px-4 text-[22px] text-ink';
 
@@ -47,6 +71,8 @@ export function CreateRoom() {
   const [error, setError] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
   const [sending, setSending] = useState(false);
+  const [dialog, setDialog] = useState<'export' | 'import' | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -57,6 +83,7 @@ export function CreateRoom() {
   }, [draft]);
 
   const filled = draft.questions.map((text) => text.trim()).filter(Boolean);
+  const hasData = filled.length > 0 || draft.roomName.trim() !== '' || draft.hostName.trim() !== '';
   const update = (patch: Partial<Draft>) => setDraft((current) => ({ ...current, ...patch }));
   const setQuestion = (index: number, text: string) =>
     update({ questions: draft.questions.map((item, i) => (i === index ? text : item)) });
@@ -117,7 +144,60 @@ export function CreateRoom() {
       <Link to="/" aria-label="Voltar ao início" className="self-start no-underline">
         <Logo size="clamp(30px, 6vw, 52px)" />
       </Link>
-      <h1 className="m-0 text-[clamp(36px,5vw,56px)] leading-tight">Criar uma sala</h1>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="m-0 text-[clamp(36px,5vw,56px)] leading-tight">Criar uma sala</h1>
+        <div className="flex flex-wrap gap-3">
+          <CrayonButton
+            variant="white"
+            onClick={() => {
+              setNotice(null);
+              setDialog('import');
+            }}
+          >
+            Importar sala
+          </CrayonButton>
+          <CrayonButton
+            variant="white"
+            onClick={() => {
+              setNotice(null);
+              setDialog('export');
+            }}
+          >
+            Exportar sala
+          </CrayonButton>
+        </div>
+      </div>
+      <p role="status" className="m-0 text-xl text-ink-green empty:hidden">
+        {notice}
+      </p>
+
+      <ExportRoomDialog
+        open={dialog === 'export'}
+        config={toConfig(draft)}
+        onClose={() => setDialog(null)}
+        onExported={(fileName) => {
+          setDialog(null);
+          setNotice(
+            `Configuração exportada no arquivo “${fileName}”. Procure na pasta de downloads.`,
+          );
+        }}
+      />
+      <ImportRoomDialog
+        open={dialog === 'import'}
+        hasData={hasData}
+        onClose={() => setDialog(null)}
+        onImport={(config) => {
+          // Troca tudo de uma vez: ou o editor recebe a configuração inteira, ou nada muda.
+          setDraft(fromConfig(config));
+          setError(null);
+          setConflict(false);
+          setDialog(null);
+          const count = config.questions.length;
+          setNotice(
+            `Configuração importada com ${count} ${count === 1 ? 'pergunta' : 'perguntas'}. Revise e crie a sala quando quiser.`,
+          );
+        }}
+      />
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-10" noValidate>
         <PaperCard color="postit" tilt={-0.8}>
