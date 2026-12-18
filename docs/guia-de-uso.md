@@ -70,6 +70,15 @@ Ao criar a sala, escolha o **Tempo para responder**: sem limite, uma das opçõe
 - O botão de som liga e desliga, e no computador há também o controle de volume. A escolha fica
   guardada no aparelho.
 
+## Pódio
+
+Depois da última votação, **Ver o pódio** começa uma apresentação de uns 20 segundos na TV. As
+luzes baixam e os holofotes procuram os vencedores. Aparece o 3º lugar, depois o 2º, e depois de
+um rufar de tambor o campeão, com festa e papel picado. Empatados sobem juntos no mesmo degrau.
+
+No fim, a TV mostra o pódio ao lado do ranking completo, e cada celular mostra o resultado de cada
+um. Se quiser pular a apresentação, use **Ver ranking completo** no console.
+
 ## Pontuação
 
 - Cada voto recebido vale **10 pontos**.

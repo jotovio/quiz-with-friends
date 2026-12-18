@@ -1,9 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { remainingMs } from '../../../shared/clock';
+import { PODIUM_CUES } from '../../../shared/game/podium';
 import type { GameView } from '../../../shared/game/views';
 import { serverNow } from '../realtime/clock';
 import { audio } from './AudioManager';
 import { countdownSlot } from './rules';
+import type { SoundName } from './sounds';
 
 export { isRoomSpeaker } from './rules';
 
@@ -21,6 +23,9 @@ export function useRoomSounds(view: GameView | null, speaker: boolean): void {
   const roomCode = view?.roomCode ?? '';
   const startedAt = view?.phaseStartedAt ?? 0;
   const deadline = answering?.deadline ?? null;
+  const podiumStart = view?.phase === 'podium' ? view.phaseStartedAt : null;
+  const hasSecond = view?.ranking?.some((entry) => entry.position === 2) ?? false;
+  const hasThird = view?.ranking?.some((entry) => entry.position === 3) ?? false;
 
   // Desde quando este aparelho é o alto-falante. Se a TV fecha (ou recarrega), o console
   // assume dali em diante, sem repetir o que a TV já tinha tocado.
@@ -66,4 +71,39 @@ export function useRoomSounds(view: GameView | null, speaker: boolean): void {
       audio.stop('contagem');
     };
   }, [speaker, deadline]);
+
+  // Trilha do pódio, no mesmo roteiro da animação. Cada momento toca uma vez; quem entra
+  // depois (recarregou a página) só ouve o que ainda falta.
+  useEffect(() => {
+    if (!speaker || podiumStart === null) return;
+    const cues: Array<[number, SoundName, string]> = [
+      [PODIUM_CUES.sweep, 'spotlight', 'holofotes'],
+      ...(hasThird
+        ? [[PODIUM_CUES.third, 'placeReveal', 'terceiro'] as [number, SoundName, string]]
+        : []),
+      ...(hasSecond
+        ? [[PODIUM_CUES.second, 'placeReveal', 'segundo'] as [number, SoundName, string]]
+        : []),
+      [PODIUM_CUES.drumRoll, 'drumRoll', 'rufar'],
+      [PODIUM_CUES.champion, 'victory', 'campeao'],
+    ];
+    const since = speakerSince.current ?? Infinity;
+    const timers = cues.map(([offset, sound, name]) => {
+      const at = podiumStart + offset;
+      const key = `podio:${roomCode}:${podiumStart}:${name}`;
+      const wait = at - serverNow();
+      if (wait < -300 || at < since) {
+        audio.markPlayed(key, true);
+        return null;
+      }
+      return setTimeout(
+        () => audio.play(sound, { key, persistKey: true, channel: `podio-${name}` }),
+        Math.max(0, wait),
+      );
+    });
+    return () => {
+      for (const timer of timers) if (timer) clearTimeout(timer);
+      for (const [, , name] of cues) audio.stop(`podio-${name}`);
+    };
+  }, [speaker, podiumStart, roomCode, hasSecond, hasThird]);
 }

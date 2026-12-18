@@ -4,9 +4,7 @@ import type { GameView } from '../../../shared/game/views';
 import { normalizeRoomCode } from '../../../shared/room-code';
 import { QuestionStage } from '../features/answering/QuestionStage';
 import { RevealStage } from '../features/reveal/RevealStage';
-import { Podium } from '../features/results/Podium';
-import { RankingList } from '../features/results/RankingList';
-import { ScoringNote } from '../features/results/ScoringNote';
+import { ResultsStage } from '../features/results/ResultsStage';
 import { useRoomSounds } from '../audio/useRoomSounds';
 import { useRoom } from '../session/useRoom';
 import { SoundControl } from '../ui/SoundControl';
@@ -53,7 +51,7 @@ export function Display() {
         </p>
       )}
       <DisplayContent view={view} />
-      <div className="fixed right-4 bottom-4 opacity-80 focus-within:opacity-100 hover:opacity-100">
+      <div className="fixed right-4 bottom-4 z-50 opacity-80 focus-within:opacity-100 hover:opacity-100">
         <SoundControl />
       </div>
     </main>
@@ -65,27 +63,9 @@ function DisplayContent({ view }: { view: GameView }) {
   if (view.phase === 'revealing' || view.phase === 'voting' || view.phase === 'vote_closed') {
     return <RevealStage view={view} />;
   }
-  if (view.phase === 'podium') {
-    return (
-      <>
-        <h1 className="m-0 text-center text-[clamp(40px,5vw,96px)]">Pódio</h1>
-        <Podium ranking={view.ranking ?? []} />
-      </>
-    );
-  }
+  if (view.phase === 'podium') return <ResultsStage view={view} live />;
   if (view.phase === 'ranking' || view.phase === 'finished') {
-    return (
-      <section
-        aria-labelledby="ranking-tv"
-        className="mx-auto flex w-full max-w-5xl flex-col gap-6"
-      >
-        <h1 id="ranking-tv" className="m-0 text-[clamp(40px,5vw,96px)]">
-          Ranking final
-        </h1>
-        <RankingList ranking={view.ranking ?? []} size="clamp(22px, 2.4vw, 46px)" />
-        <ScoringNote className="text-[clamp(18px,1.6vw,30px)]" />
-      </section>
-    );
+    return <ResultsStage view={view} live={false} />;
   }
 
   if (view.phase === 'lobby') {
