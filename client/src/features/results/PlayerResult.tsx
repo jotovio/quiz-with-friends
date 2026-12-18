@@ -67,7 +67,7 @@ export function PlayerResult({ view }: { view: GameView }) {
         {best ? (
           <PaperCard color="sky" tilt={1} tape={null}>
             <div className="flex flex-col gap-1">
-              <span className="text-lg text-ink-soft">{best.question}</span>
+              <span className="text-lg whitespace-pre-line text-ink-soft">{best.question}</span>
               <span className="text-2xl leading-tight break-words">“{best.text}”</span>
               <span className="text-lg text-ink-green">{votes(best.votes)}</span>
             </div>

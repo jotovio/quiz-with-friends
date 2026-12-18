@@ -58,7 +58,7 @@ export function PlayerReveal({ view }: { view: GameView }) {
         <ProgressSegments current={reveal.index} total={view.totalQuestions} />
       </div>
 
-      <p className="m-0 rounded-2xl border-2 border-ink bg-white px-4 py-3 text-xl leading-snug">
+      <p className="m-0 rounded-2xl border-2 border-ink bg-white px-4 py-3 text-xl leading-snug whitespace-pre-line">
         {reveal.question}
       </p>
 

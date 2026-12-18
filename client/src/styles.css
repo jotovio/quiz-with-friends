@@ -192,3 +192,25 @@
     display: none;
   }
 }
+
+/* Janelas de exportar e importar: o fundo escurece de leve e a folha entra com um pulinho. */
+.paper-dialog::backdrop {
+  background: rgb(43 42 51 / 0.45);
+}
+
+.paper-dialog[open] {
+  animation: dialog-in 180ms ease-out;
+}
+
+@keyframes dialog-in {
+  from {
+    transform: translateY(12px) rotate(-0.6deg);
+    opacity: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paper-dialog[open] {
+    animation: none;
+  }
+}

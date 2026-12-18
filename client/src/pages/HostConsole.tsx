@@ -8,6 +8,7 @@ import { Podium } from '../features/results/Podium';
 import { RankingList } from '../features/results/RankingList';
 import { ScoringNote } from '../features/results/ScoringNote';
 import { LobbyQuestions } from '../features/lobby/LobbyQuestions';
+import { ExportRoomDialog } from '../features/quizpack/RoomConfigDialogs';
 import { useConnection } from '../realtime/useConnection';
 import { api } from '../session/api';
 import { hostStorage } from '../session/storage';
@@ -306,6 +307,8 @@ function HostLobby({
   const onKick = (playerId: string) => onCommand({ command: { type: 'kick_player', playerId } });
   const players = view.players.filter((player) => player.status === 'active');
   const canStart = players.length >= LIMITS.minPlayers;
+  const [exporting, setExporting] = useState(false);
+  const [exported, setExported] = useState<string | null>(null);
 
   return (
     <>
@@ -355,6 +358,41 @@ function HostLobby({
       </div>
 
       {view.questions && <LobbyQuestions questions={view.questions} onCommand={onCommand} />}
+
+      {view.questions && (
+        <div className="flex flex-wrap items-center gap-4">
+          <CrayonButton
+            variant="white"
+            onClick={() => {
+              setExported(null);
+              setExporting(true);
+            }}
+          >
+            Exportar sala
+          </CrayonButton>
+          <p role="status" className="m-0 text-xl text-ink-green empty:hidden">
+            {exported && `Configuração exportada no arquivo “${exported}”.`}
+          </p>
+          <ExportRoomDialog
+            open={exporting}
+            config={{
+              name: view.roomName,
+              hostName: view.hostName,
+              settings: {
+                maxPlayers: view.settings.maxPlayers,
+                autoAdvance: view.settings.autoAdvance,
+                allowEditAnswer: view.settings.allowEditAnswer,
+              },
+              questions: view.questions.map((question) => question.text),
+            }}
+            onClose={() => setExporting(false)}
+            onExported={(fileName) => {
+              setExporting(false);
+              setExported(fileName);
+            }}
+          />
+        </div>
+      )}
     </>
   );
 }

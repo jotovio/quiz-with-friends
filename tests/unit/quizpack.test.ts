@@ -1,0 +1,174 @@
+import { describe, expect, it } from 'vitest';
+import {
+  buildQuizpack,
+  parseQuizpack,
+  QUIZPACK_MAX_BYTES,
+  quizpackFileName,
+  type RoomConfig,
+} from '../../shared/quizpack/quizpack';
+
+/** JSON solto, para os testes adulterarem o arquivo à vontade. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type JsonDocument = Record<string, any>;
+
+const NOW = new Date('2026-12-18T10:00:00.000Z');
+
+const CONFIG: RoomConfig = {
+  name: 'Churrasco do sábado',
+  hostName: 'João',
+  settings: { maxPlayers: 8, autoAdvance: false, allowEditAnswer: true },
+  questions: [
+    'Qual seria o pior nome para um cachorro?',
+    '  Espaços  no começo, no meio   e no fim  ',
+    'Complete a frase:\n"Eu nunca..."\n\nResponda rápido!',
+    'Acentuação: ação, pão, você, crème brûlée, ñ, ü — e emoji 🐶🎉',
+    'Pontuação estranha?!... (sim) [não] {talvez} <b>negrito?</b> & "aspas" \'simples\'',
+    'Tabulação\taqui',
+  ],
+};
+
+function exported(config: RoomConfig = CONFIG): string {
+  const result = buildQuizpack(config, { now: NOW, appVersion: '1.1.0' });
+  if (!result.ok) throw new Error(result.error);
+  return result.json;
+}
+
+/** Arquivo exportado com uma alteração, para simular arquivos adulterados. */
+function tampered(change: (document: JsonDocument) => void): string {
+  const document = JSON.parse(exported()) as JsonDocument;
+  change(document);
+  return JSON.stringify(document);
+}
+
+function rejectionOf(text: string): string {
+  const result = parseQuizpack(text);
+  if (result.ok) throw new Error('O arquivo deveria ter sido recusado.');
+  return result.error;
+}
+
+describe('exportar e importar (.quizpack)', () => {
+  it('a ida e volta devolve tudo idêntico: textos, ordem e configurações', () => {
+    const result = parseQuizpack(exported());
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.config).toEqual(CONFIG);
+    expect(result.info).toEqual({ exportedAt: NOW.toISOString(), appVersion: '1.1.0' });
+  });
+
+  it('o arquivo tem o formato e a versão, e não tem jogadores, respostas nem votos', () => {
+    const document = JSON.parse(exported()) as JsonDocument;
+    expect(document.format).toBe('quizpack');
+    expect(document.version).toBe(1);
+    expect(document.room.questions[2]).toEqual({ order: 3, text: CONFIG.questions[2] });
+    expect(exported()).not.toMatch(/"(players|answers|votes|scores|\w*token)"/i);
+  });
+
+  it('perguntas em branco do editor ficam de fora, sem mexer nas outras', () => {
+    const result = parseQuizpack(
+      exported({ ...CONFIG, questions: ['Primeira?', '   ', 'Segunda?'] }),
+    );
+    expect(result.ok && result.config.questions).toEqual(['Primeira?', 'Segunda?']);
+  });
+
+  it('aceita sala sem nome e sem perguntas (rascunho no começo)', () => {
+    const result = parseQuizpack(exported({ ...CONFIG, name: '', hostName: '', questions: [] }));
+    expect(result.ok).toBe(true);
+  });
+
+  it('o nome do arquivo não importa: o conteúdo é que vale', () => {
+    // O mesmo conteúdo, "renomeado", é aceito; a função nem recebe o nome do arquivo.
+    expect(parseQuizpack(exported()).ok).toBe(true);
+    expect(quizpackFileName('Churrasco do Sábado!!')).toBe('churrasco-do-sabado.quizpack');
+    expect(quizpackFileName('')).toBe('sala.quizpack');
+  });
+
+  it('aceita o arquivo com a marca BOM que alguns editores colocam no começo', () => {
+    expect(parseQuizpack(`\uFEFF${exported()}`).ok).toBe(true);
+  });
+});
+
+describe('arquivos inválidos são recusados com uma mensagem clara', () => {
+  it('JSON malformado ou vazio', () => {
+    expect(rejectionOf('{"format": "quizpack",')).toMatch(/corrompido/);
+    expect(rejectionOf('')).toMatch(/corrompido/);
+    expect(rejectionOf('[]')).toMatch(/não é uma configuração/);
+    expect(rejectionOf('"texto"')).toMatch(/não é uma configuração/);
+  });
+
+  it('outro formato ou versão desconhecida', () => {
+    expect(rejectionOf(tampered((d) => (d.format = 'kahoot')))).toMatch(/não é uma configuração/);
+    expect(rejectionOf(tampered((d) => (d.version = 2)))).toMatch(/versão mais nova/);
+    expect(rejectionOf(tampered((d) => (d.version = '1')))).toMatch(/versão do arquivo é inválida/);
+    expect(rejectionOf(tampered((d) => (d.version = 0)))).toMatch(/versão do arquivo é inválida/);
+  });
+
+  it('propriedades inesperadas em qualquer nível', () => {
+    expect(rejectionOf(tampered((d) => (d.extra = 1)))).toMatch(/não reconhece \(extra\)/);
+    expect(rejectionOf(tampered((d) => (d.room.players = [])))).toMatch(/players/);
+    expect(rejectionOf(tampered((d) => (d.room.settings.pontosEmDobro = true)))).toMatch(
+      /pontosEmDobro/,
+    );
+    expect(rejectionOf(tampered((d) => (d.room.questions[0].answer = 'x')))).toMatch(/answer/);
+  });
+
+  it('chaves que poderiam alterar objetos do JavaScript', () => {
+    const base = exported();
+    for (const key of ['__proto__', 'constructor', 'prototype']) {
+      const attack = base.replace('"room": {', `"room": { "${key}": { "isAdmin": true },`);
+      expect(rejectionOf(attack)).toMatch(/não permitido/);
+    }
+    expect(({} as Record<string, unknown>).isAdmin).toBeUndefined();
+  });
+
+  it('campos obrigatórios ausentes e tipos errados', () => {
+    expect(rejectionOf(tampered((d) => delete d.room.settings.maxPlayers))).toMatch(/Falta/);
+    expect(rejectionOf(tampered((d) => (d.room.settings.autoAdvance = 'sim')))).toMatch(
+      /sim ou não/,
+    );
+    expect(rejectionOf(tampered((d) => (d.room.settings.maxPlayers = 12.5)))).toMatch(/inteiro/);
+    expect(rejectionOf(tampered((d) => (d.room.questions[0].text = 42)))).toMatch(/Pergunta 1/);
+    expect(rejectionOf(tampered((d) => (d.metadata.exportedAt = 'ontem')))).toMatch(/Data/);
+  });
+
+  it('valores fora dos limites do jogo', () => {
+    expect(rejectionOf(tampered((d) => (d.room.settings.maxPlayers = 500)))).toMatch(/no máximo/);
+    expect(rejectionOf(tampered((d) => (d.room.settings.maxPlayers = 1)))).toMatch(/pelo menos/);
+    expect(rejectionOf(tampered((d) => (d.room.questions[1].text = 'x'.repeat(201))))).toMatch(
+      /Pergunta 2: .*200 caracteres/,
+    );
+    expect(rejectionOf(tampered((d) => (d.room.questions[0].text = '   ')))).toMatch(/vazio/);
+    expect(rejectionOf(tampered((d) => (d.room.name = 'x'.repeat(41))))).toMatch(/40 caracteres/);
+    expect(
+      rejectionOf(
+        tampered((d) => {
+          d.room.questions = Array.from({ length: 51 }, (_, i) => ({ order: i + 1, text: 'Q?' }));
+        }),
+      ),
+    ).toMatch(/mais de 50 perguntas/);
+  });
+
+  it('ordem com lacunas ou repetida', () => {
+    expect(rejectionOf(tampered((d) => (d.room.questions[1].order = 5)))).toMatch(/fora de ordem/);
+    expect(rejectionOf(tampered((d) => (d.room.questions[1].order = 1)))).toMatch(/fora de ordem/);
+  });
+
+  it('caracteres de controle escondidos', () => {
+    expect(rejectionOf(tampered((d) => (d.room.questions[0].text = 'Oi\u0000?')))).toMatch(
+      /caracteres inválidos/,
+    );
+    expect(rejectionOf(tampered((d) => (d.room.name = 'Sala\nnova')))).toMatch(
+      /caracteres inválidos/,
+    );
+  });
+
+  it('arquivo grande demais é recusado antes de ser interpretado', () => {
+    const huge = `{"format":"quizpack","padding":"${'x'.repeat(QUIZPACK_MAX_BYTES)}"}`;
+    expect(rejectionOf(huge)).toMatch(/grande demais/);
+  });
+
+  it('HTML e scripts nas perguntas são só texto: voltam iguais, sem nada ser executado', () => {
+    const text = '<img src=x onerror="alert(1)"><script>alert(2)</script>';
+    const result = parseQuizpack(exported({ ...CONFIG, questions: [text] }));
+    expect(result.ok && result.config.questions[0]).toBe(text);
+  });
+});

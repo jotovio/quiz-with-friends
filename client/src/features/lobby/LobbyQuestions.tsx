@@ -53,9 +53,10 @@ export function LobbyQuestions({ questions, onCommand }: LobbyQuestionsProps) {
                 <label className="sr-only" htmlFor={`editar-${question.id}`}>
                   Texto da pergunta {index + 1}
                 </label>
-                <input
+                <textarea
                   id={`editar-${question.id}`}
-                  className={inputClass}
+                  className={`${inputClass} py-2 leading-snug`}
+                  rows={2}
                   value={draft}
                   maxLength={LIMITS.questionMaxLength}
                   onChange={(event) => setDraft(event.target.value)}
@@ -70,7 +71,7 @@ export function LobbyQuestions({ questions, onCommand }: LobbyQuestionsProps) {
               </form>
             ) : (
               <div className="flex flex-wrap items-center gap-2">
-                <span className="min-w-0 flex-1">
+                <span className="min-w-0 flex-1 whitespace-pre-line">
                   {index + 1}. {question.text}
                 </span>
                 <button
@@ -138,9 +139,10 @@ export function LobbyQuestions({ questions, onCommand }: LobbyQuestionsProps) {
           <label className="sr-only" htmlFor="nova-pergunta">
             Nova pergunta
           </label>
-          <input
+          <textarea
             id="nova-pergunta"
-            className={inputClass}
+            rows={2}
+            className={`${inputClass} py-2 leading-snug`}
             placeholder="Escreva uma pergunta nova"
             value={newText}
             maxLength={LIMITS.questionMaxLength}

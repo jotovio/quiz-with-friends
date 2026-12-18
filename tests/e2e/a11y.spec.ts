@@ -29,6 +29,14 @@ test('as telas principais passam na verificação de acessibilidade', async ({ b
   await home.goto('/');
   await expectAccessible(home, 'início no celular');
 
+  const editor = await phone(browser);
+  await editor.goto('/criar');
+  await editor.getByRole('button', { name: 'Exportar sala' }).click();
+  await expectAccessible(editor, 'janela de exportar no celular');
+  await editor.getByRole('button', { name: 'Cancelar' }).click();
+  await editor.getByRole('button', { name: 'Importar sala' }).click();
+  await expectAccessible(editor, 'janela de importar no celular');
+
   const { host, roomCode } = await createRoom(browser, [Q1]);
   await expectAccessible(host, 'console no lobby');
 
