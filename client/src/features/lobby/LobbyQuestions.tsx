@@ -14,7 +14,7 @@ const inputClass =
 const smallButton =
   'min-h-11 rounded-xl border-2 border-ink bg-white px-3 text-lg disabled:opacity-40';
 
-/** Perguntas da partida, que o administrador ainda pode mudar enquanto todos esperam no lobby. */
+/** Editor das perguntas da partida, usado enquanto todos esperam no lobby. */
 export function LobbyQuestions({ questions, onCommand }: LobbyQuestionsProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
@@ -35,11 +35,12 @@ export function LobbyQuestions({ questions, onCommand }: LobbyQuestionsProps) {
   }
 
   return (
-    <details className="max-w-4xl text-xl">
-      <summary className="min-h-11 cursor-pointer">
-        Ver e editar as {questions.length} perguntas desta partida
-      </summary>
-      <ol className="mt-4 flex list-none flex-col gap-3 p-0">
+    <div className="flex flex-col gap-3 text-xl">
+      <p className="m-0 text-ink-soft">
+        {questions.length} {questions.length === 1 ? 'pergunta' : 'perguntas'}. As mudanças valem na
+        hora para a partida.
+      </p>
+      <ol className="m-0 flex list-none flex-col gap-3 p-0">
         {questions.map((question, index) => (
           <li
             key={question.id}
@@ -153,6 +154,6 @@ export function LobbyQuestions({ questions, onCommand }: LobbyQuestionsProps) {
           </button>
         </form>
       )}
-    </details>
+    </div>
   );
 }
