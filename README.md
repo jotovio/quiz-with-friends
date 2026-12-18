@@ -6,9 +6,22 @@ mesmo Wi-Fi, respondem ao mesmo tempo e, no fim, votam na resposta mais engraça
 
 Nada fica salvo: quando o servidor é fechado, a partida inteira é apagada.
 
-> Versão **1.0.0**. A partida funciona do começo ao fim e foi testada com a sala cheia (20
+> Versão **1.1.0**. A partida funciona do começo ao fim e foi testada com a sala cheia (20
 > jogadores), quedas de conexão, páginas recarregadas em todas as fases e verificação de
 > acessibilidade. Guia completo em [`docs/guia-de-uso.md`](docs/guia-de-uso.md).
+
+### Novidades da 1.1.0
+
+- **Exportar e importar a sala** em arquivo `.quizpack`, para preparar as perguntas antes da festa.
+- **Quebras de linha** nas perguntas.
+- **Tempo para responder**: sem limite, de 15 s a 2 min ou personalizado. O computador do jogo é
+  quem fecha a pergunta quando o tempo acaba.
+- **Abertura animada de cada pergunta**, com as transições Cobrir e Transformar, igual em todas
+  as telas.
+- **Sons sintetizados**: abertura, contagem dos últimos segundos na TV, resposta enviada e voto.
+  Têm controle de volume e mudo.
+- **Pódio com luzes e holofotes**: 3º lugar, 2º, rufar de tambor e o campeão com festa. No fim, o
+  ranking completo e o resultado de cada um.
 
 ## Requisitos
 

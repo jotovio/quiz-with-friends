@@ -31,6 +31,8 @@ test('as telas principais passam na verificação de acessibilidade', async ({ b
 
   const editor = await phone(browser);
   await editor.goto('/criar');
+  await editor.getByLabel('Tempo para responder').selectOption('Personalizado');
+  await expectAccessible(editor, 'editor com tempo personalizado no celular');
   await editor.getByRole('button', { name: 'Exportar sala' }).click();
   await expectAccessible(editor, 'janela de exportar no celular');
   await editor.getByRole('button', { name: 'Cancelar' }).click();
@@ -53,7 +55,10 @@ test('as telas principais passam na verificação de acessibilidade', async ({ b
 
   await host.getByRole('button', { name: 'Começar partida' }).click();
   await expect(ana.getByRole('heading', { name: Q1 })).toBeVisible();
+  // Medido depois da abertura da pergunta, com a tela já completa.
+  await expect(ana.getByLabel('Sua resposta')).toBeEnabled();
   await expectAccessible(ana, 'resposta no celular');
+  await expectAccessible(tv, 'pergunta na TV');
   await ana.getByLabel('Sua resposta').fill('Imposto de Renda');
   await ana.getByRole('button', { name: 'Enviar resposta' }).click();
   await expectAccessible(tv, 'pergunta na TV');
