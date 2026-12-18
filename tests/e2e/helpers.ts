@@ -27,6 +27,10 @@ export async function createRoom(
   await host.goto('/criar');
   await host.getByLabel('Nome da sala').fill('Churrasco do sábado');
   await host.getByLabel('Seu nome').fill('João');
+  // Começa desmarcado; os testes de partida usam o avanço automático.
+  const autoAdvance = host.getByLabel('Avançar sozinho quando todos responderem');
+  await expect(autoAdvance).not.toBeChecked();
+  await autoAdvance.check();
   for (const [index, question] of questions.entries()) {
     if (index > 0) await host.getByRole('button', { name: '+ Adicionar pergunta' }).click();
     await host.getByLabel(`Pergunta ${index + 1}`, { exact: true }).fill(question);

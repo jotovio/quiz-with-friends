@@ -77,13 +77,13 @@ export function useRoomSounds(view: GameView | null, speaker: boolean): void {
   useEffect(() => {
     if (!speaker || podiumStart === null) return;
     const cues: Array<[number, SoundName, string]> = [
-      [PODIUM_CUES.sweep, 'spotlight', 'holofotes'],
       ...(hasThird
         ? [[PODIUM_CUES.third, 'placeReveal', 'terceiro'] as [number, SoundName, string]]
         : []),
       ...(hasSecond
         ? [[PODIUM_CUES.second, 'placeReveal', 'segundo'] as [number, SoundName, string]]
         : []),
+      [PODIUM_CUES.drumRoll, 'spotlight', 'holofotes'],
       [PODIUM_CUES.drumRoll, 'drumRoll', 'rufar'],
       [PODIUM_CUES.champion, 'victory', 'campeao'],
     ];

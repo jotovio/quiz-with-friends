@@ -72,9 +72,10 @@ Ao criar a sala, escolha o **Tempo para responder**: sem limite, uma das opçõe
 
 ## Pódio
 
-Depois da última votação, **Ver o pódio** começa uma apresentação de uns 20 segundos na TV. As
-luzes baixam e os holofotes procuram os vencedores. Aparece o 3º lugar, depois o 2º, e depois de
-um rufar de tambor o campeão, com festa e papel picado. Empatados sobem juntos no mesmo degrau.
+Depois da última votação, **Ver o pódio** começa uma apresentação de uns 17 segundos na TV.
+Aparece o 3º lugar e depois o 2º. Na vez do campeão, a tela escurece, dois círculos de luz passeiam
+durante o rufar do tambor e se juntam no 1º lugar, que aparece com festa e papel picado. Empatados
+sobem juntos no mesmo degrau.
 
 No fim, a TV mostra o pódio ao lado do ranking completo, e cada celular mostra o resultado de cada
 um. Se quiser pular a apresentação, use **Ver ranking completo** no console.

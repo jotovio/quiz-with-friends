@@ -27,7 +27,7 @@ const EMPTY_DRAFT: Draft = {
   roomName: '',
   hostName: '',
   maxPlayers: LIMITS.defaultMaxPlayers,
-  autoAdvance: true,
+  autoAdvance: false,
   allowEditAnswer: false,
   answerTimeLimitSec: null,
   questions: [''],

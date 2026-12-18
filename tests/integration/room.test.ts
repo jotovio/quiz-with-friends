@@ -21,6 +21,7 @@ async function createRoom(host: Device): Promise<RoomCreated> {
     roomName: 'Churrasco do sábado',
     hostName: 'João',
     questions: ['Pior nome para um cachorro?', 'Pior presente de Natal?'],
+    settings: { autoAdvance: true },
     replace: true,
   });
   if (!result.ok) throw new Error(result.error.message);

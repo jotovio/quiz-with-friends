@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createGame } from '../../../shared/game/machine';
+import { createGame, DEFAULT_SETTINGS } from '../../../shared/game/machine';
 import { LIMITS } from '../../../shared/game/limits';
 import { act, guest, host, join, newGame, NOW, player, reject, system } from './helpers';
 
@@ -172,5 +172,19 @@ describe('permissões', () => {
     ).toBe('forbidden');
     state = act(state, system, { type: 'set_connection', playerId: 'a', connected: false });
     expect(state.players[0]?.connected).toBe(false);
+  });
+});
+
+describe('padrões da sala', () => {
+  it('o avanço automático começa desligado: o administrador decide se liga', () => {
+    expect(DEFAULT_SETTINGS.autoAdvance).toBe(false);
+    const created = createGame({
+      roomCode: 'K7RX4P',
+      roomName: 'Sala',
+      hostName: 'João',
+      questions: [{ id: 'q1', text: 'Pergunta?' }],
+      now: 0,
+    });
+    expect(created.ok && created.value.settings.autoAdvance).toBe(false);
   });
 });
