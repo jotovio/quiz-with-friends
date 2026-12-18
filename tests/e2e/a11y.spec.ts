@@ -44,6 +44,12 @@ test('as telas principais passam na verificação de acessibilidade', async ({ b
   await expectAccessible(ana, 'entrada no celular');
   await joinAs(ana, roomCode, 'Ana', 'Roxo', 'Coroa');
   await expectAccessible(ana, 'lobby no celular');
+  await ana.getByRole('button', { name: 'Desenhar no quadro enquanto espera' }).click();
+  await expectAccessible(ana, 'quadro de desenho no celular');
+  await ana.getByRole('button', { name: 'Voltar à sala' }).click();
+  await host.getByRole('button', { name: 'Editar perguntas' }).click();
+  await expectAccessible(host, 'editor de perguntas do administrador');
+  await host.getByRole('button', { name: 'Pronto' }).click();
 
   const bia = await phone(browser);
   await joinAs(bia, roomCode, 'Bia', 'Verde', 'Óculos');
