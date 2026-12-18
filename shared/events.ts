@@ -4,6 +4,7 @@
  * fiquem tipados e o compilador aponte qualquer divergência.
  */
 import type { z } from 'zod';
+import type { Stroke, StrokePoints, StrokeStart } from './board';
 import type { GameError, Phase } from './game/types';
 import type { GameView } from './game/views';
 import type {
@@ -68,6 +69,16 @@ export interface ServerToClientEvents {
   'room:update': (update: RoomUpdate) => void;
   /** A sessão deste aparelho acabou: foi removido, a sala fechou ou a credencial não vale mais. */
   'session:ended': (reason: SessionEndReason) => void;
+  /** Quadro inteiro da sala de espera (ao entrar, reconectar ou quando ele é limpo). */
+  'board:snapshot': (strokes: Stroke[]) => void;
+  /** Alguém começou um traço. */
+  'board:stroke': (stroke: Stroke) => void;
+  /** Mais pontos de um traço; `from` é a posição do primeiro ponto novo. */
+  'board:points': (update: { id: string; from: number; points: number[] }) => void;
+  /** Um traço terminou. */
+  'board:end': (id: string) => void;
+  /** Traços apagados pelo próprio autor. */
+  'board:erased': (ids: string[]) => void;
 }
 
 export interface ClientToServerEvents {
@@ -85,6 +96,16 @@ export interface ClientToServerEvents {
     command: PlayerCommandRequest,
     ack: (result: Ack<{ version: number }>) => void,
   ) => void;
+  /** Quadro da sala de espera: começar, continuar, terminar e apagar traços. */
+  'board:start': (input: StrokeStart, ack: (result: Ack<{ seq: number }>) => void) => void;
+  'board:points': (input: StrokePoints) => void;
+  'board:end': (input: { id: string }) => void;
+  'board:erase': (
+    input: { ids: string[] },
+    ack: (result: Ack<{ erased: string[] }>) => void,
+  ) => void;
+  /** Pede o quadro inteiro de novo. */
+  'board:sync': (ack: (strokes: Stroke[]) => void) => void;
   /** Liga este aparelho a uma sessão existente (depois de conectar ou reconectar). */
   'session:resume': (
     credentials: Credentials,

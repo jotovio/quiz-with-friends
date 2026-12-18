@@ -1,4 +1,6 @@
 import { PODIUM_CUES } from '../../../shared/game/podium';
+import { BoardBackdrop } from '../features/board/BoardBackdrop';
+import { DrawingMode } from '../features/board/DrawingMode';
 import { useServerNow } from '../realtime/clock';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
@@ -126,6 +128,7 @@ function PlayerLobby({ view, shell }: { view: GameView; shell: ShellProps }) {
   const navigate = useNavigate();
   const [editing, setEditing] = useState<AvatarChoice | null>(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
+  const [drawing, setDrawing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const me = view.players.find((player) => player.id === view.me?.playerId);
@@ -173,6 +176,8 @@ function PlayerLobby({ view, shell }: { view: GameView; shell: ShellProps }) {
 
   return (
     <PhoneShell {...shell} footer={leaveControls}>
+      <BoardBackdrop />
+      {drawing && <DrawingMode playerId={me.id} onClose={() => setDrawing(false)} />}
       <div>
         <h1 className="m-0 text-[clamp(32px,9vw,44px)] leading-tight">{view.roomName}</h1>
         <p role="status" className="m-0 text-xl text-ink-soft">
@@ -211,6 +216,27 @@ function PlayerLobby({ view, shell }: { view: GameView; shell: ShellProps }) {
           </div>
         </PaperCard>
       )}
+
+      <button
+        type="button"
+        onClick={() => setDrawing(true)}
+        className="inline-flex min-h-12 items-center gap-3 self-start rounded-full border-2 border-dashed border-ink bg-white/80 px-5 text-xl"
+      >
+        <svg
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M4 20l4-1 11-11-3-3L5 16l-1 4zM14 6l3 3" />
+        </svg>
+        Desenhar no quadro enquanto espera
+      </button>
 
       <section aria-labelledby="outros" className="flex flex-col gap-3">
         <h2 id="outros" className="m-0 text-[28px]">

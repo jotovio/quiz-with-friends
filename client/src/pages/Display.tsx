@@ -4,6 +4,7 @@ import type { GameView } from '../../../shared/game/views';
 import { normalizeRoomCode } from '../../../shared/room-code';
 import { QuestionStage } from '../features/answering/QuestionStage';
 import { RevealStage } from '../features/reveal/RevealStage';
+import { BoardBackdrop } from '../features/board/BoardBackdrop';
 import { ResultsStage } from '../features/results/ResultsStage';
 import { useRoomSounds } from '../audio/useRoomSounds';
 import { useRoom } from '../session/useRoom';
@@ -72,6 +73,7 @@ function DisplayContent({ view }: { view: GameView }) {
     const players = view.players.filter((player) => player.status === 'active');
     return (
       <>
+        <BoardBackdrop />
         <header className="flex flex-col items-center gap-[clamp(8px,1vw,20px)] text-center">
           <Logo size="clamp(44px, 6.2vw, 132px)" as="h1" className="justify-center" />
           <p className="m-0 font-hand text-[clamp(30px,3.2vw,68px)] leading-tight text-ink">

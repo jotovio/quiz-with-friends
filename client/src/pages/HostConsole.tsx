@@ -6,6 +6,7 @@ import type { GameView } from '../../../shared/game/views';
 import { QuestionStage } from '../features/answering/QuestionStage';
 import { RevealStage } from '../features/reveal/RevealStage';
 import { ResultsStage } from '../features/results/ResultsStage';
+import { BoardBackdrop } from '../features/board/BoardBackdrop';
 import { AdminBar } from '../features/host/AdminBar';
 import { api } from '../session/api';
 import { hostStorage } from '../session/storage';
@@ -270,6 +271,7 @@ function HostLobby({
 
   return (
     <>
+      <BoardBackdrop />
       <div className="grid grid-cols-1 items-center gap-[clamp(32px,4vw,72px)] xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <section aria-labelledby="como-entrar" className="flex flex-col items-center gap-5">
           <h2 id="como-entrar" className="m-0 text-center text-[clamp(26px,2.4vw,42px)]">

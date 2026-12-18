@@ -19,6 +19,12 @@ import type {
   ServerToClientEvents,
   SessionEndReason,
 } from '../../shared/events';
+import {
+  eraseSchema,
+  strokeEndSchema,
+  strokePointsSchema,
+  strokeStartSchema,
+} from '../../shared/board';
 import { DeadlineScheduler } from '../room/deadline-scheduler';
 import type { RoomManager, Session } from '../room/room-manager';
 import { clientAddress, isLocalAddress } from './local-address';
@@ -27,6 +33,8 @@ import { RateLimiter } from './rate-limit';
 interface SocketData {
   session: Session | null;
   limiter: RateLimiter;
+  /** Limite próprio do quadro: desenhar manda bem mais mensagens que o resto do jogo. */
+  boardLimiter: RateLimiter;
 }
 
 export type GameServer = Server<ClientToServerEvents, ServerToClientEvents, object, SocketData>;
@@ -87,8 +95,12 @@ export function attachRealtime(io: GameServer, options: RealtimeOptions) {
 
   const deadlines = new DeadlineScheduler(manager, broadcast);
 
+  /** Sala do Socket.IO com todos os aparelhos autenticados (para o quadro). */
+  const ROOM = 'sala';
+
   function endSession(socket: GameSocket, reason: SessionEndReason): void {
     socket.data.session = null;
+    void socket.leave(ROOM);
     socket.emit('session:ended', reason);
   }
 
@@ -112,12 +124,35 @@ export function attachRealtime(io: GameServer, options: RealtimeOptions) {
     if (socket.data.session) manager.detach(socket.id);
     socket.data.session = session;
     manager.attach(session, socket.id);
+    void socket.join(ROOM);
+    // Quem entra ou volta recebe o quadro como ele está agora.
+    if (manager.state?.phase === 'lobby')
+      socket.emit('board:snapshot', manager.board?.snapshot() ?? []);
     broadcast();
+  }
+
+  /** Só jogadores ativos desenham, e só enquanto a sala espera a partida começar. */
+  function drawer(socket: GameSocket): string | null {
+    const session = socket.data.session;
+    const state = manager.state;
+    if (session?.role !== 'player' || !session.playerId || state?.phase !== 'lobby') return null;
+    const player = state.players.find((item) => item.id === session.playerId);
+    return player?.status === 'active' ? player.id : null;
+  }
+
+  /** A partida começou: o quadro da espera é apagado e todos ficam sabendo. */
+  function clearBoardIfPlaying(): void {
+    const board = manager.board;
+    if (board && manager.state?.phase !== 'lobby' && !board.isEmpty) {
+      board.clear();
+      io.to(ROOM).emit('board:snapshot', []);
+    }
   }
 
   io.on('connection', (socket: GameSocket) => {
     socket.data.session = null;
     socket.data.limiter = new RateLimiter();
+    socket.data.boardLimiter = new RateLimiter(120, 60);
 
     const address = clientAddress(
       socket.handshake.address,
@@ -126,8 +161,11 @@ export function attachRealtime(io: GameServer, options: RealtimeOptions) {
     );
     const isLocal = options.allowRemoteHost === true || isLocalAddress(address);
 
-    socket.use((_event, next) => {
-      if (socket.data.limiter.tryTake()) next();
+    socket.use(([event], next) => {
+      const limiter = String(event).startsWith('board:')
+        ? socket.data.boardLimiter
+        : socket.data.limiter;
+      if (limiter.tryTake()) next();
       else next(new Error(TOO_FAST.message));
     });
 
@@ -187,8 +225,72 @@ export function attachRealtime(io: GameServer, options: RealtimeOptions) {
       );
       if (!result.ok) return ack(result);
       endRemovedPlayers('kicked');
+      clearBoardIfPlaying();
       broadcast();
       ack({ ok: true, version: result.value.version });
+    });
+
+    socket.on('board:start', (input, rawAck) => {
+      const ack = safeAck<{ seq: number }>(rawAck);
+      const author = drawer(socket);
+      const data = parse(strokeStartSchema, input);
+      if (!author || !data || !manager.board) return ack({ ok: false, error: FORBIDDEN });
+      const result = manager.board.start(author, data);
+      if (!result.ok) {
+        return ack({
+          ok: false,
+          error: {
+            code: 'invalid_input',
+            message:
+              result.reason === 'full'
+                ? 'O quadro está cheio. Apague alguns traços para desenhar mais.'
+                : 'Traço inválido.',
+          },
+        });
+      }
+      if (!result.duplicate) socket.to(ROOM).emit('board:stroke', result.stroke);
+      ack({ ok: true, seq: result.stroke.seq });
+    });
+
+    socket.on('board:points', (input) => {
+      const author = drawer(socket);
+      const data = parse(strokePointsSchema, input);
+      if (!author || !data || !manager.board) return;
+      const result = manager.board.append(author, data);
+      if (!result) return;
+      if (result.points.length > 0) {
+        socket.to(ROOM).emit('board:points', {
+          id: data.id,
+          from: result.from,
+          points: result.points,
+        });
+      }
+      // Chegou ao limite do traço: todos, inclusive o autor, ficam sabendo que acabou.
+      if (result.done) io.to(ROOM).emit('board:end', data.id);
+    });
+
+    socket.on('board:end', (input) => {
+      const author = drawer(socket);
+      const data = parse(strokeEndSchema, input);
+      if (!author || !data || !manager.board) return;
+      if (manager.board.end(author, data.id)) socket.to(ROOM).emit('board:end', data.id);
+    });
+
+    socket.on('board:erase', (input, rawAck) => {
+      const ack = safeAck<{ erased: string[] }>(rawAck);
+      const author = drawer(socket);
+      const data = parse(eraseSchema, input);
+      if (!author || !data || !manager.board) return ack({ ok: false, error: FORBIDDEN });
+      // O servidor só apaga traços do próprio autor; os de outras pessoas ficam.
+      const erased = manager.board.erase(author, data.ids);
+      if (erased.length > 0) io.to(ROOM).emit('board:erased', erased);
+      ack({ ok: true, erased });
+    });
+
+    socket.on('board:sync', (rawAck) => {
+      if (typeof rawAck !== 'function') return;
+      const inLobby = socket.data.session && manager.state?.phase === 'lobby';
+      rawAck(inLobby ? (manager.board?.snapshot() ?? []) : []);
     });
 
     socket.on('player:join', (input, rawAck) => {
@@ -219,6 +321,10 @@ export function attachRealtime(io: GameServer, options: RealtimeOptions) {
     });
 
     socket.on('disconnect', () => {
+      const playerId = socket.data.session?.playerId;
+      if (playerId && manager.board) {
+        for (const id of manager.board.finishAllBy(playerId)) io.to(ROOM).emit('board:end', id);
+      }
       if (manager.detach(socket.id)) broadcast();
     });
   });
