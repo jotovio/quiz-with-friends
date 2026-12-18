@@ -1,3 +1,4 @@
+import { MISSED_LABELS } from './MissingAnswers';
 import { useState } from 'react';
 import type { GameView } from '../../../../shared/game/views';
 import { Avatar } from '../../avatars/Avatar';
@@ -77,6 +78,12 @@ export function PlayerReveal({ view }: { view: GameView }) {
             Você votou em: <span className="break-words">“{votedText}”</span>
           </p>
         </PaperCard>
+      )}
+
+      {reveal.missingIds.includes(me.playerId) && (
+        <p className="m-0 rounded-2xl border-2 border-dashed border-ink-soft bg-white px-4 py-2 text-lg">
+          {`Você ficou sem resposta nesta pergunta (${MISSED_LABELS[reveal.missingReasons[me.playerId] ?? 'closed'].toLowerCase()}).`}
+        </p>
       )}
 
       {reveal.answers.length === 0 ? (

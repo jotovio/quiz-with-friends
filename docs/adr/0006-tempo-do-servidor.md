@@ -28,3 +28,19 @@ servidor.
 **TV aberta.** O servidor conta as conexões da tela separada da TV e envia `displayOnline` a todos.
 Quando ela está aberta, os sons da sala tocam só nela; quando não está, o console do administrador
 faz esse papel.
+
+## Tempo para responder (etapa C)
+
+`settings.answerTimeLimitSec` é `null` (sem limite) ou um inteiro de 10 a 600. Ao abrir cada
+pergunta, a partida guarda `answerWindow = { opensAt, deadline }`: `opensAt` é o fim da abertura
+da pergunta (`QUESTION_INTRO_MS`) e `deadline` soma o limite a ele.
+
+- Respostas são aceitas até `deadline + 500 ms` (`ANSWER_GRACE_MS`), para não perder quem enviou no
+  último instante com a rede lenta. Depois disso, o erro é `time_up`.
+- O `DeadlineScheduler` do servidor arma um único alarme para a pergunta aberta. Ao disparar, envia
+  `expire_question` com o índice da pergunta. O comando é do papel `system` e não faz nada se a
+  pergunta já mudou ou se o prazo ainda não passou, então repetir ou chegar atrasado é inofensivo.
+- Ao fechar, cada jogador sem resposta ganha `missedReason`: `timeout`, `disconnected` (estava
+  sem conexão naquele momento) ou `closed` (o administrador fechou antes).
+- O formato `.quizpack` foi para a versão 2 com o campo novo. Arquivos da versão 1 são migrados
+  para "sem limite".

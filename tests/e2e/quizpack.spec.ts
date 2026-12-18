@@ -60,7 +60,7 @@ test('exportar a sala e importar de novo devolve tudo igual, mesmo com o arquivo
     room: { questions: { order: number; text: string }[] };
   };
   expect(document.format).toBe('quizpack');
-  expect(document.version).toBe(1);
+  expect(document.version).toBe(2);
   expect(document.room.questions.map((question) => question.text)).toEqual(questions);
 
   // Outro computador, com algo já escrito no editor, importa o arquivo renomeado para backup.json.

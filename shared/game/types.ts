@@ -22,6 +22,8 @@ export interface GameSettings {
   autoAdvance: boolean;
   /** Permite trocar a resposta enquanto a pergunta ainda está aberta. */
   allowEditAnswer: boolean;
+  /** Tempo para responder cada pergunta, em segundos; null é sem limite. */
+  answerTimeLimitSec: number | null;
 }
 
 export interface Question {
@@ -42,12 +44,28 @@ export interface Player {
   joinedAt: number;
 }
 
+/**
+ * Por que um jogador ficou sem resposta:
+ * timeout: o tempo acabou; disconnected: estava sem conexão quando a pergunta fechou;
+ * closed: o administrador fechou a pergunta antes de ele responder.
+ */
+export type MissedReason = 'timeout' | 'disconnected' | 'closed';
+
 export interface Answer {
   playerId: string;
   /** null quando o jogador não respondeu a tempo. */
   text: string | null;
   status: 'submitted' | 'missed';
+  missedReason?: MissedReason;
   at: number;
+}
+
+/** Tempo da pergunta em andamento, pelo relógio do servidor. */
+export interface AnswerWindow {
+  /** Quando a pergunta libera as respostas (depois da transição de abertura). */
+  opensAt: number;
+  /** Quando o tempo acaba; null quando não há limite. */
+  deadline: number | null;
 }
 
 export interface GameState {
@@ -72,6 +90,8 @@ export interface GameState {
    * no mesmo ponto, inclusive quem recarrega a página no meio.
    */
   phaseStartedAt: number;
+  /** Janela de respostas da pergunta atual; null fora da fase de respostas. */
+  answerWindow: AnswerWindow | null;
   /** Cresce a cada mudança; serve para descartar comandos e eventos antigos. */
   version: number;
   createdAt: number;
@@ -108,7 +128,10 @@ export type PlayerCommand =
 
 export type GuestCommand = { type: 'join'; playerId: string; name: string; avatar: AvatarChoice };
 
-export type SystemCommand = { type: 'set_connection'; playerId: string; connected: boolean };
+export type SystemCommand =
+  | { type: 'set_connection'; playerId: string; connected: boolean }
+  /** O tempo da pergunta indicada acabou. Repetir não tem efeito. */
+  | { type: 'expire_question'; questionIndex: number };
 
 export type Command = HostCommand | PlayerCommand | GuestCommand | SystemCommand;
 
@@ -126,7 +149,8 @@ export type GameErrorCode =
   | 'too_many_questions'
   | 'already_answered'
   | 'already_voted'
-  | 'cannot_vote';
+  | 'cannot_vote'
+  | 'time_up';
 
 export interface GameError {
   code: GameErrorCode;

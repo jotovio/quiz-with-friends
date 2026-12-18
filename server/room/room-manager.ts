@@ -238,6 +238,13 @@ export class RoomManager {
     return result;
   }
 
+  /** Fecha a pergunta indicada se o tempo dela acabou. Repetir não tem efeito. */
+  expireQuestion(questionIndex: number): Result<GameState> {
+    const room = this.room;
+    if (!room) return fail('not_found', ROOM_NOT_FOUND);
+    return this.apply(room, { role: 'system' }, { type: 'expire_question', questionIndex });
+  }
+
   /**
    * Remove os tokens de quem não está mais na partida (expulso ou saiu).
    * Devolve os ids desses jogadores, para o servidor avisar os aparelhos deles.

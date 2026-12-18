@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LIMITS } from '../../../shared/game/limits';
+import { formatTimeLimit } from '../../../shared/game/timing';
 import type { GameView } from '../../../shared/game/views';
 import { QuestionStage } from '../features/answering/QuestionStage';
 import { RevealStage } from '../features/reveal/RevealStage';
@@ -128,7 +129,7 @@ function HostScreen({ view, displayToken }: { view: GameView; displayToken: stri
           <PaperCard color="postit" tilt={-1}>
             <div className="flex flex-col gap-3">
               <h2 className="anim-slap m-0 text-[clamp(32px,3.6vw,64px)] leading-tight">
-                Todas as respostas chegaram!
+                Respostas encerradas!
               </h2>
               <p className="m-0 text-[clamp(20px,1.9vw,34px)] leading-snug">
                 Agora as respostas aparecem na TV, uma pergunta por vez. Depois de ler, abra a
@@ -351,7 +352,7 @@ function HostLobby({
           )}
           <p className="m-0 text-xl text-ink-soft">
             {canStart
-              ? `${view.totalQuestions} perguntas prontas. Quando todos chegarem, comece a partida.`
+              ? `${view.totalQuestions} perguntas prontas (tempo para responder: ${formatTimeLimit(view.settings.answerTimeLimitSec).toLowerCase()}). Quando todos chegarem, comece a partida.`
               : `Faltam jogadores: o mínimo é ${LIMITS.minPlayers}.`}
           </p>
         </section>
@@ -382,6 +383,7 @@ function HostLobby({
                 maxPlayers: view.settings.maxPlayers,
                 autoAdvance: view.settings.autoAdvance,
                 allowEditAnswer: view.settings.allowEditAnswer,
+                answerTimeLimitSec: view.settings.answerTimeLimitSec,
               },
               questions: view.questions.map((question) => question.text),
             }}

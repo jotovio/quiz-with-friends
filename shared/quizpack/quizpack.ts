@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { APP_NAME } from '../config';
 import { LIMITS } from '../game/limits';
 import { textLength } from '../game/text';
+import { ANSWER_TIME_MAX_SEC, ANSWER_TIME_MIN_SEC } from '../game/timing';
 
 /*
  * Formato .quizpack: a configuração de uma sala (perguntas e opções) salva num
@@ -19,7 +20,7 @@ import { textLength } from '../game/text';
  */
 
 export const QUIZPACK_FORMAT = 'quizpack';
-export const QUIZPACK_VERSION = 1;
+export const QUIZPACK_VERSION = 2;
 export const QUIZPACK_MAX_BYTES = 256 * 1024;
 export const QUIZPACK_EXTENSION = '.quizpack';
 
@@ -31,6 +32,8 @@ export interface RoomConfig {
     maxPlayers: number;
     autoAdvance: boolean;
     allowEditAnswer: boolean;
+    /** Segundos para responder cada pergunta; null é sem limite. */
+    answerTimeLimitSec: number | null;
   };
   /** Textos das perguntas, na ordem, exatamente como foram digitados. */
   questions: string[];
@@ -75,10 +78,10 @@ const questionSchema = z
   })
   .strict();
 
-export const quizpackV1Schema = z
+export const quizpackSchema = z
   .object({
     format: z.literal(QUIZPACK_FORMAT),
-    version: z.literal(1),
+    version: z.literal(QUIZPACK_VERSION),
     metadata: z
       .object({
         application: z.literal(APP_NAME),
@@ -115,6 +118,18 @@ export const quizpackV1Schema = z
             allowEditAnswer: z.boolean({
               error: 'A opção de trocar a resposta precisa ser sim ou não.',
             }),
+            answerTimeLimitSec: z
+              .number({ error: 'O tempo para responder precisa ser um número de segundos.' })
+              .int('O tempo para responder precisa ser um número inteiro de segundos.')
+              .min(
+                ANSWER_TIME_MIN_SEC,
+                `O tempo para responder precisa ser de pelo menos ${ANSWER_TIME_MIN_SEC} segundos.`,
+              )
+              .max(
+                ANSWER_TIME_MAX_SEC,
+                `O tempo para responder pode ser de no máximo ${ANSWER_TIME_MAX_SEC} segundos.`,
+              )
+              .nullable(),
           })
           .strict(),
         questions: z
@@ -136,11 +151,27 @@ export const quizpackV1Schema = z
   })
   .strict();
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 /**
  * Migrações entre versões do formato: cada função recebe um arquivo da versão N
- * e devolve o mesmo conteúdo na versão N + 1. Ainda não há nenhuma (estamos na 1).
+ * e devolve o mesmo conteúdo na versão N + 1, sem alterar o original. Se a estrutura
+ * estiver estranha, a migração não mexe nela e o esquema recusa o arquivo depois.
  */
-const MIGRATIONS: Record<number, (input: Record<string, unknown>) => Record<string, unknown>> = {};
+const MIGRATIONS: Record<number, (input: Record<string, unknown>) => Record<string, unknown>> = {
+  // Versão 2: entrou o tempo para responder. Arquivos antigos ficam sem limite.
+  1: (input) => {
+    const room = input.room;
+    if (!isRecord(room) || !isRecord(room.settings)) return { ...input, version: 2 };
+    return {
+      ...input,
+      version: 2,
+      room: { ...room, settings: { ...room.settings, answerTimeLimitSec: null } },
+    };
+  },
+};
 
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
@@ -152,6 +183,7 @@ const FIELD_NAMES: Record<string, string> = {
   metadata: 'informações do arquivo',
   room: 'sala',
   settings: 'configurações',
+  answerTimeLimitSec: 'tempo para responder',
   questions: 'perguntas',
 };
 
@@ -239,7 +271,7 @@ export function parseQuizpack(text: string): QuizpackResult {
     current = migrate(current);
   }
 
-  const parsed = quizpackV1Schema.safeParse(current);
+  const parsed = quizpackSchema.safeParse(current);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     return { ok: false, error: issue ? describeIssue(issue, current) : 'O arquivo é inválido.' };
@@ -281,6 +313,7 @@ export function buildQuizpack(
         maxPlayers: config.settings.maxPlayers,
         autoAdvance: config.settings.autoAdvance,
         allowEditAnswer: config.settings.allowEditAnswer,
+        answerTimeLimitSec: config.settings.answerTimeLimitSec,
       },
       questions: config.questions
         .filter((text) => text.trim().length > 0)
@@ -288,7 +321,7 @@ export function buildQuizpack(
     },
   };
 
-  const checked = quizpackV1Schema.safeParse(document);
+  const checked = quizpackSchema.safeParse(document);
   if (!checked.success) {
     const issue = checked.error.issues[0];
     return {

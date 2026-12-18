@@ -10,6 +10,12 @@ import {
   playersWhoVoted,
   voteTargets,
 } from './rules';
+import {
+  ANSWER_GRACE_MS,
+  EARLY_ANSWER_TOLERANCE_MS,
+  isValidAnswerTimeLimit,
+  QUESTION_INTRO_MS,
+} from './timing';
 import { cleanMultilineText, cleanText, nameKey, textLength } from './text';
 import type {
   Actor,
@@ -18,6 +24,7 @@ import type {
   GameErrorCode,
   GameSettings,
   GameState,
+  MissedReason,
   Phase,
   Question,
   Result,
@@ -33,6 +40,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   maxPlayers: LIMITS.defaultMaxPlayers,
   autoAdvance: true,
   allowEditAnswer: false,
+  answerTimeLimitSec: null,
 };
 
 const HOST_COMMANDS: ReadonlySet<Command['type']> = new Set([
@@ -104,6 +112,9 @@ function validateSettings(settings: GameSettings, currentPlayers = 0): GameError
   if (typeof autoAdvance !== 'boolean' || typeof allowEditAnswer !== 'boolean') {
     return error('invalid_input', 'Configuração inválida.');
   }
+  if (!isValidAnswerTimeLimit(settings.answerTimeLimitSec)) {
+    return error('invalid_input', 'Tempo para responder inválido.');
+  }
   return null;
 }
 
@@ -164,6 +175,7 @@ export function createGame(input: CreateGameInput): Result<GameState> {
       answers: {},
       votes: {},
       phaseStartedAt: input.now,
+      answerWindow: null,
       version: 1,
       createdAt: input.now,
       updatedAt: input.now,
@@ -176,7 +188,9 @@ function checkPermission(state: GameState, actor: Actor, command: Command): Game
 
   if (HOST_COMMANDS.has(command.type)) return actor.role === 'host' ? null : denied;
   if (command.type === 'join') return actor.role === 'guest' ? null : denied;
-  if (command.type === 'set_connection') return actor.role === 'system' ? null : denied;
+  if (command.type === 'set_connection' || command.type === 'expire_question') {
+    return actor.role === 'system' ? null : denied;
+  }
   if (PLAYER_COMMANDS.has(command.type)) {
     if (actor.role !== 'player') return denied;
     const player = findPlayer(state, actor.playerId);
@@ -186,21 +200,40 @@ function checkPermission(state: GameState, actor: Actor, command: Command): Game
   return denied;
 }
 
-/** Fecha a pergunta atual: quem não respondeu fica registrado como "sem resposta". */
-function closeQuestion(draft: GameState, now: number): void {
+/** Abre a janela de respostas da pergunta atual: a contagem começa depois da abertura. */
+function openQuestion(draft: GameState, now: number): void {
+  const opensAt = now + QUESTION_INTRO_MS;
+  const limit = draft.settings.answerTimeLimitSec;
+  draft.answerWindow = { opensAt, deadline: limit === null ? null : opensAt + limit * 1_000 };
+}
+
+/**
+ * Fecha a pergunta atual: quem não respondeu fica registrado como "sem resposta", com o
+ * motivo (tempo esgotado, sem conexão ou pergunta fechada pelo administrador).
+ */
+function closeQuestion(draft: GameState, now: number, cause: 'timeout' | 'closed'): void {
   const question = currentQuestion(draft);
   if (question) {
     const answers = (draft.answers[question.id] ??= {});
     for (const player of activePlayers(draft)) {
-      answers[player.id] ??= { playerId: player.id, text: null, status: 'missed', at: now };
+      const missedReason: MissedReason = player.connected ? cause : 'disconnected';
+      answers[player.id] ??= {
+        playerId: player.id,
+        text: null,
+        status: 'missed',
+        missedReason,
+        at: now,
+      };
     }
   }
 
   if (isLastQuestion(draft)) {
     draft.phase = 'answers_closed';
+    draft.answerWindow = null;
   } else {
     draft.questionIndex += 1;
     draft.viewIndex = draft.questionIndex;
+    openQuestion(draft, now);
   }
 }
 
@@ -212,7 +245,7 @@ function checkAutoProgress(draft: GameState, now: number): void {
   if (draft.phase === 'answering' && draft.settings.autoAdvance) {
     const everyoneAnswered =
       playersWhoAnswered(draft, question.id).length === activePlayers(draft).length;
-    if (everyoneAnswered) closeQuestion(draft, now);
+    if (everyoneAnswered) closeQuestion(draft, now, 'closed');
     return;
   }
 
@@ -315,12 +348,28 @@ function run(draft: GameState, actor: Actor, command: Command, now: number): Gam
       draft.viewIndex = 0;
       draft.answers = Object.fromEntries(draft.questions.map((question) => [question.id, {}]));
       draft.votes = Object.fromEntries(draft.questions.map((question) => [question.id, {}]));
+      openQuestion(draft, now);
       return null;
     }
 
     case 'close_question': {
       if (draft.phase !== 'answering') return WRONG_PHASE;
-      closeQuestion(draft, now);
+      closeQuestion(draft, now, 'closed');
+      return null;
+    }
+
+    case 'expire_question': {
+      // Só vale para a pergunta que ainda está aberta e cujo prazo (com a tolerância) passou.
+      const deadline = draft.answerWindow?.deadline ?? null;
+      if (
+        draft.phase !== 'answering' ||
+        draft.questionIndex !== command.questionIndex ||
+        deadline === null ||
+        now < deadline + ANSWER_GRACE_MS
+      ) {
+        return WRONG_PHASE;
+      }
+      closeQuestion(draft, now, 'timeout');
       return null;
     }
 
@@ -394,6 +443,7 @@ function run(draft: GameState, actor: Actor, command: Command, now: number): Gam
       draft.viewIndex = 0;
       draft.answers = {};
       draft.votes = {};
+      draft.answerWindow = null;
       return null;
     }
 
@@ -452,6 +502,13 @@ function run(draft: GameState, actor: Actor, command: Command, now: number): Gam
       if (draft.phase !== 'answering') return WRONG_PHASE;
       const question = currentQuestion(draft);
       if (!question || !actorId) return WRONG_PHASE;
+      const window = draft.answerWindow;
+      if (window && now < window.opensAt - EARLY_ANSWER_TOLERANCE_MS) {
+        return error('wrong_phase', 'A pergunta ainda não abriu.');
+      }
+      if (window?.deadline != null && now > window.deadline + ANSWER_GRACE_MS) {
+        return error('time_up', 'O tempo acabou! Sua resposta não foi enviada.');
+      }
       const text = validateText(command.text, LIMITS.answerMaxLength, 'A resposta');
       if ('error' in text) return text.error;
       const answers = (draft.answers[question.id] ??= {});

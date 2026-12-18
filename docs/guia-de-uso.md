@@ -40,6 +40,19 @@ O terminal mostra o endereço na rede local e um QR Code, e o navegador abre soz
 | Outra rodada      | **Jogar de novo** (as mesmas pessoas voltam ao lobby; dá para editar as perguntas)          |
 | Terminar          | **Encerrar sala**, ou `Ctrl+C` no terminal                                                  |
 
+## Tempo para responder
+
+Ao criar a sala, escolha o **Tempo para responder**: sem limite, uma das opções prontas (15 s a
+2 min) ou um tempo personalizado entre 10 e 600 segundos.
+
+- A contagem aparece na TV e nos celulares. Nos últimos 10 segundos ela fica vermelha.
+- Quem manda no tempo é o computador do jogo. Recarregar a página ou perder a conexão não
+  reinicia a contagem.
+- Quando o tempo acaba, a pergunta fecha sozinha e o jogo segue para a próxima.
+- Você ainda pode encerrar a pergunta antes, pelo botão do console.
+- Na revelação, quem ficou sem resposta aparece separado por motivo: **Tempo esgotado**, **Sem
+  conexão** ou **Não respondeu** (a pergunta foi encerrada antes).
+
 ## Pontuação
 
 - Cada voto recebido vale **10 pontos**.

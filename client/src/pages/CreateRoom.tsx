@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { LIMITS } from '../../../shared/game/limits';
 import type { RoomConfig } from '../../../shared/quizpack/quizpack';
 import { ExportRoomDialog, ImportRoomDialog } from '../features/quizpack/RoomConfigDialogs';
+import { TimeLimitField } from '../features/timer/TimeLimitField';
 import { api } from '../session/api';
 import { hostStorage } from '../session/storage';
 import { CrayonButton } from '../ui/CrayonButton';
@@ -16,6 +17,8 @@ interface Draft {
   maxPlayers: number;
   autoAdvance: boolean;
   allowEditAnswer: boolean;
+  /** Segundos para responder; null é sem limite. */
+  answerTimeLimitSec: number | null;
   questions: string[];
 }
 
@@ -26,6 +29,7 @@ const EMPTY_DRAFT: Draft = {
   maxPlayers: LIMITS.defaultMaxPlayers,
   autoAdvance: true,
   allowEditAnswer: false,
+  answerTimeLimitSec: null,
   questions: [''],
 };
 
@@ -47,6 +51,7 @@ function toConfig(draft: Draft): RoomConfig {
       maxPlayers: draft.maxPlayers,
       autoAdvance: draft.autoAdvance,
       allowEditAnswer: draft.allowEditAnswer,
+      answerTimeLimitSec: draft.answerTimeLimitSec,
     },
     questions: draft.questions,
   };
@@ -73,6 +78,9 @@ export function CreateRoom() {
   const [sending, setSending] = useState(false);
   const [dialog, setDialog] = useState<'export' | 'import' | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [timeValid, setTimeValid] = useState(true);
+  // Muda quando um arquivo é importado, para o campo de tempo recomeçar com o valor novo.
+  const [importCount, setImportCount] = useState(0);
 
   useEffect(() => {
     try {
@@ -105,6 +113,7 @@ export function CreateRoom() {
     if (!draft.roomName.trim()) return setError('Dê um nome para a sala.');
     if (!draft.hostName.trim()) return setError('Diga o seu nome.');
     if (filled.length === 0) return setError('Escreva pelo menos uma pergunta.');
+    if (!timeValid) return setError('Confira o tempo para responder.');
 
     setSending(true);
     const result = await api.createRoom({
@@ -115,6 +124,7 @@ export function CreateRoom() {
         maxPlayers: draft.maxPlayers,
         autoAdvance: draft.autoAdvance,
         allowEditAnswer: draft.allowEditAnswer,
+        answerTimeLimitSec: draft.answerTimeLimitSec,
       },
       replace,
     });
@@ -189,6 +199,8 @@ export function CreateRoom() {
         onImport={(config) => {
           // Troca tudo de uma vez: ou o editor recebe a configuração inteira, ou nada muda.
           setDraft(fromConfig(config));
+          setImportCount((count) => count + 1);
+          setTimeValid(true);
           setError(null);
           setConflict(false);
           setDialog(null);
@@ -245,7 +257,14 @@ export function CreateRoom() {
                 }
               />
             </label>
-            <div className="flex flex-col justify-end gap-3 text-xl">
+            <TimeLimitField
+              key={importCount}
+              value={draft.answerTimeLimitSec}
+              onChange={(answerTimeLimitSec) => update({ answerTimeLimitSec })}
+              onValidityChange={setTimeValid}
+              inputClass={inputClass}
+            />
+            <div className="flex flex-col justify-end gap-3 text-xl sm:col-span-2">
               <label className="flex min-h-11 items-center gap-3">
                 <input
                   type="checkbox"

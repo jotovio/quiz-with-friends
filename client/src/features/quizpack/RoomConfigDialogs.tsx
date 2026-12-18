@@ -1,5 +1,6 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import { APP_VERSION } from '../../../../shared/config';
+import { formatTimeLimit } from '../../../../shared/game/timing';
 import {
   buildQuizpack,
   parseQuizpack,
@@ -45,6 +46,8 @@ function ConfigSummary({ config, exportedAt }: { config: RoomConfig; exportedAt?
         <dd className="m-0 break-words">{config.hostName.trim() || 'Sem nome'}</dd>
         <dt className="text-ink-soft">Jogadores</dt>
         <dd className="m-0">até {config.settings.maxPlayers}</dd>
+        <dt className="text-ink-soft">Tempo</dt>
+        <dd className="m-0">{formatTimeLimit(config.settings.answerTimeLimitSec)}</dd>
         <dt className="text-ink-soft">Opções</dt>
         <dd className="m-0">
           {config.settings.autoAdvance ? 'avança sozinho' : 'avanço manual'};{' '}

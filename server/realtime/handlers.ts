@@ -19,6 +19,7 @@ import type {
   ServerToClientEvents,
   SessionEndReason,
 } from '../../shared/events';
+import { DeadlineScheduler } from '../room/deadline-scheduler';
 import type { RoomManager, Session } from '../room/room-manager';
 import { clientAddress, isLocalAddress } from './local-address';
 import { RateLimiter } from './rate-limit';
@@ -78,10 +79,13 @@ export function attachRealtime(io: GameServer, options: RealtimeOptions) {
     });
   }
 
-  /** Manda a cada aparelho a visão do seu papel. */
+  /** Manda a cada aparelho a visão do seu papel e confere o alarme do fim do tempo. */
   function broadcast(): void {
     for (const socket of io.of('/').sockets.values()) sendView(socket);
+    deadlines.update();
   }
+
+  const deadlines = new DeadlineScheduler(manager, broadcast);
 
   function endSession(socket: GameSocket, reason: SessionEndReason): void {
     socket.data.session = null;
@@ -167,6 +171,7 @@ export function attachRealtime(io: GameServer, options: RealtimeOptions) {
       if (socket.data.session?.role !== 'host') return ack({ ok: false, error: FORBIDDEN });
       endEveryone();
       manager.closeRoom();
+      deadlines.disarm();
       ack({ ok: true });
     });
 
@@ -223,7 +228,10 @@ export function attachRealtime(io: GameServer, options: RealtimeOptions) {
     /** Fecha a sala abandonada ou terminada há muito tempo e avisa todos. */
     sweep(): void {
       const hadRoom = manager.state !== null;
-      if (manager.sweep() && hadRoom) endEveryone();
+      if (manager.sweep() && hadRoom) {
+        endEveryone();
+        deadlines.disarm();
+      }
     },
   };
 }

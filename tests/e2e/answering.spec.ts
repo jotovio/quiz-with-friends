@@ -79,8 +79,8 @@ test('rodada de respostas: celulares, console e TV em sincronia', async ({ brows
   for (const page of [ana, bia, caio]) {
     await expect(page.getByRole('heading', { name: 'Respostas encerradas!' })).toBeVisible();
   }
-  await expect(tv.getByRole('heading', { name: 'Todas as respostas chegaram!' })).toBeVisible();
-  await expect(host.getByRole('heading', { name: 'Todas as respostas chegaram!' })).toBeVisible();
+  await expect(tv.getByRole('heading', { name: 'Respostas encerradas!' })).toBeVisible();
+  await expect(host.getByRole('heading', { name: 'Respostas encerradas!' })).toBeVisible();
   await caio.waitForTimeout(700);
   await caio.screenshot({ path: `${SCREENS}/10-celular-encerrado.png`, fullPage: true });
 });
