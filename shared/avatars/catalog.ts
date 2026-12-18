@@ -2,7 +2,12 @@
  * Catálogo de avatares. Para adicionar um personagem, cor ou acessório novo,
  * basta incluir uma entrada aqui e desenhar a peça no cliente.
  */
-export const AVATAR_BASES = [{ id: 'redondo', label: 'Redondo' }] as const;
+export const AVATAR_BASES = [
+  { id: 'redondo', label: 'Redondo' },
+  { id: 'gatinho', label: 'Gatinho' },
+  { id: 'ursinho', label: 'Ursinho' },
+  { id: 'fantasminha', label: 'Fantasminha' },
+] as const;
 
 export const AVATAR_COLORS = [
   { id: 'laranja', label: 'Laranja', hex: '#F59E2B' },
@@ -11,6 +16,9 @@ export const AVATAR_COLORS = [
   { id: 'roxo', label: 'Roxo', hex: '#8A5CD1' },
   { id: 'vermelho', label: 'Vermelho', hex: '#E8483B' },
   { id: 'rosa', label: 'Rosa', hex: '#EC6FA9' },
+  { id: 'amarelo', label: 'Amarelo', hex: '#F7C631' },
+  { id: 'turquesa', label: 'Turquesa', hex: '#2BB5A8' },
+  { id: 'marrom', label: 'Marrom', hex: '#A0703F' },
 ] as const;
 
 export const AVATAR_ACCESSORIES = [
@@ -19,6 +27,10 @@ export const AVATAR_ACCESSORIES = [
   { id: 'oculos', label: 'Óculos' },
   { id: 'coroa', label: 'Coroa' },
   { id: 'laco', label: 'Laço' },
+  { id: 'bone', label: 'Boné' },
+  { id: 'fone', label: 'Fone' },
+  { id: 'flor', label: 'Flor' },
+  { id: 'bigode', label: 'Bigode' },
 ] as const;
 
 export type AvatarBaseId = (typeof AVATAR_BASES)[number]['id'];
