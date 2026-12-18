@@ -1,5 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { io, type Socket } from 'socket.io-client';
+import type { Stroke } from '../../shared/board';
 import type {
   Ack,
   ClientToServerEvents,
@@ -38,6 +39,9 @@ export class Device {
   /** Maior mensagem de atualização recebida, em bytes de JSON. */
   maxUpdateBytes = 0;
   updates = 0;
+  /** Quadro como este aparelho o vê, montado só com o que o servidor mandou. */
+  strokes = new Map<string, Stroke>();
+  snapshots = 0;
   private waiters: Array<() => void> = [];
 
   constructor(port: number) {
@@ -46,6 +50,29 @@ export class Device {
       this.last = update;
       this.updates += 1;
       this.maxUpdateBytes = Math.max(this.maxUpdateBytes, JSON.stringify(update).length);
+      this.flush();
+    });
+    this.socket.on('board:snapshot', (strokes) => {
+      this.snapshots += 1;
+      this.strokes = new Map(strokes.map((stroke) => [stroke.id, stroke]));
+      this.flush();
+    });
+    this.socket.on('board:stroke', (stroke) => {
+      this.strokes.set(stroke.id, stroke);
+      this.flush();
+    });
+    this.socket.on('board:points', ({ id, from, points }) => {
+      const stroke = this.strokes.get(id);
+      if (stroke && stroke.points.length / 2 === from) stroke.points.push(...points);
+      this.flush();
+    });
+    this.socket.on('board:end', (id) => {
+      const stroke = this.strokes.get(id);
+      if (stroke) stroke.done = true;
+      this.flush();
+    });
+    this.socket.on('board:erased', (ids) => {
+      for (const id of ids) this.strokes.delete(id);
       this.flush();
     });
     this.socket.on('session:ended', (reason) => {

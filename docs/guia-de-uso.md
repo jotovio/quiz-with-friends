@@ -7,6 +7,18 @@
 2. Baixe o projeto e, dentro da pasta, rode `npm install` uma vez.
 3. Ligue o computador e os celulares **no mesmo Wi-Fi**.
 
+## Quadro de desenho na sala de espera
+
+Enquanto esperam a partida começar, os jogadores podem tocar em **Desenhar no quadro enquanto
+espera**. A folha do celular vira um quadro compartilhado:
+
+- todo mundo desenha no mesmo quadro, ao mesmo tempo, e pode rabiscar por cima do desenho dos
+  outros;
+- a borracha, o **Desfazer** e o **Apagar meus traços** só apagam o que você mesmo desenhou;
+- quem não está desenhando, a TV e o console veem os desenhos aparecendo ao vivo, clarinhos, no
+  fundo da tela;
+- o quadro é apagado quando a partida começa.
+
 ## Menu do administrador
 
 No console, os controles ficam num menu fixo no pé da tela, mesmo quando você rola a página:

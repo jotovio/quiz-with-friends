@@ -13,6 +13,7 @@ import type {
   Result,
 } from '../../shared/game/types';
 import type { Credentials, PlayerJoined, RoomCreated, RoomSummary } from '../../shared/events';
+import { Board } from './board';
 import { ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, normalizeRoomCode } from '../../shared/room-code';
 
 /*
@@ -44,6 +45,8 @@ interface Room {
   /** Última vez em que o administrador estava conectado. */
   hostSeenAt: number;
   finishedAt: number | null;
+  /** Quadro de desenho da sala de espera. */
+  board: Board;
 }
 
 export interface RoomManagerOptions {
@@ -108,6 +111,11 @@ export class RoomManager {
     return (this.room?.displaySockets.size ?? 0) > 0;
   }
 
+  /** Quadro da sala de espera (null sem sala). */
+  get board(): Board | null {
+    return this.room?.board ?? null;
+  }
+
   get displayToken(): string | null {
     return this.room?.displayToken ?? null;
   }
@@ -139,6 +147,7 @@ export class RoomManager {
       playerSockets: new Map(),
       hostSeenAt: now,
       finishedAt: null,
+      board: new Board(),
     };
 
     return {
