@@ -38,7 +38,7 @@ export function Countdown({ opensAt, deadline, size }: CountdownProps) {
       aria-label={over ? 'Tempo esgotado' : `Tempo restante: ${left} segundos`}
       data-testid="contagem"
       data-seconds={left}
-      className={`flex items-center gap-3 ${big ? 'min-w-[clamp(220px,22vw,420px)]' : 'w-full'}`}
+      className="flex w-full items-center gap-3"
     >
       <span
         aria-hidden="true"

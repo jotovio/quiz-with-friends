@@ -39,7 +39,7 @@ import type {
 
 export const DEFAULT_SETTINGS: GameSettings = {
   maxPlayers: LIMITS.defaultMaxPlayers,
-  autoAdvance: true,
+  autoAdvance: false,
   allowEditAnswer: false,
   answerTimeLimitSec: null,
 };

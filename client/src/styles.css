@@ -250,7 +250,6 @@
     var(--color-paper) 0 calc(var(--line-gap) - 2px),
     var(--color-paper-line) calc(var(--line-gap) - 2px) var(--line-gap)
   );
-  box-shadow: 18px 0 30px -18px rgb(43 42 51 / 0.45);
 }
 
 .intro-cover,
@@ -268,7 +267,6 @@
 .intro-morph {
   animation-name: intro-morph;
   transform-origin: center;
-  will-change: transform;
 }
 
 .intro-fade {
@@ -318,20 +316,17 @@
   .intro-fade {
     animation: none;
   }
-
-  .paper-sheet {
-    box-shadow: none;
-  }
 }
 
 /*
  * Apresentação do pódio (veja Podium.tsx e shared/game/podium.ts). As porcentagens
- * seguem o roteiro de 19,5 s: 7,7% luzes baixas; 28,2% 3º lugar; 43,6% 2º lugar;
- * 56,4% rufar; 71,8% holofotes se juntam; 74,4% campeão; 92,3% luzes voltam.
- * O atraso negativo faz quem recarregou entrar no ponto certo.
+ * seguem o roteiro de 17 s: 50% rufar (a tela escurece e os dois círculos de luz
+ * acendem); 67,6% os círculos se juntam no 1º lugar; 70,6% campeão; 91,2% as luzes
+ * voltam. O 3º e o 2º lugar aparecem antes, sem luzes. O atraso negativo faz quem
+ * recarregou entrar no ponto certo.
  */
 .podium-dim,
-.podium-beam {
+.podium-light {
   animation-duration: var(--show-ms);
   animation-delay: var(--show-delay);
   animation-fill-mode: both;
@@ -343,36 +338,42 @@
   animation-name: podium-dim;
 }
 
-.podium-beam {
+/* Círculo de luz com borda difusa, centrado no palco e movido só com transform. */
+.podium-light {
+  --light-size: clamp(220px, 24vw, 480px);
   position: absolute;
-  top: -10vh;
-  bottom: 0;
+  top: 50%;
   left: 50%;
-  width: clamp(200px, 22vw, 480px);
-  margin-left: calc(clamp(200px, 22vw, 480px) / -2);
+  width: var(--light-size);
+  height: var(--light-size);
+  margin: calc(var(--light-size) / -2) 0 0 calc(var(--light-size) / -2);
+  border-radius: 50%;
   pointer-events: none;
-  background:
-    radial-gradient(ellipse 50% 12% at 50% 88%, rgb(255 246 205 / 0.75), transparent 70%),
-    linear-gradient(to bottom, rgb(255 246 205 / 0.05), rgb(255 246 205 / 0.42) 85%);
-  clip-path: polygon(44% 0, 56% 0, 100% 92%, 0 92%);
+  background: radial-gradient(
+    circle,
+    rgb(255 248 220 / 0.85) 0%,
+    rgb(255 248 220 / 0.5) 38%,
+    rgb(255 248 220 / 0.14) 58%,
+    transparent 70%
+  );
   mix-blend-mode: screen;
-  will-change: transform, opacity;
 }
 
-.podium-beam-a {
-  animation-name: podium-beam-a;
+.podium-light-a {
+  animation-name: podium-light-a;
 }
 
-.podium-beam-b {
-  animation-name: podium-beam-b;
+.podium-light-b {
+  animation-name: podium-light-b;
 }
 
 @keyframes podium-dim {
-  0% {
+  0%,
+  48% {
     opacity: 0;
   }
-  7.7%,
-  92.3% {
+  52%,
+  91.2% {
     opacity: 1;
   }
   100% {
@@ -380,108 +381,81 @@
   }
 }
 
-@keyframes podium-beam-a {
+@keyframes podium-light-a {
   0%,
-  7.7% {
+  50% {
     opacity: 0;
-    transform: translateX(calc(var(--sweep) * -1)) rotate(8deg);
+    transform: translate(calc(var(--sweep) * -1), calc(var(--sweep-y) * -0.6));
   }
-  10% {
+  53% {
     opacity: 1;
   }
-  15% {
-    transform: translateX(var(--sweep)) rotate(-8deg);
+  56% {
+    transform: translate(var(--sweep), calc(var(--sweep-y) * -1));
   }
-  21% {
-    transform: translateX(calc(var(--sweep) * -0.6)) rotate(6deg);
+  60% {
+    transform: translate(calc(var(--sweep) * -0.4), var(--sweep-y));
   }
-  26.5%,
-  41% {
-    transform: translateX(var(--x3)) rotate(-3deg);
+  64% {
+    transform: translate(calc(var(--sweep) * 0.9), calc(var(--sweep-y) * 0.2));
   }
-  44%,
-  55% {
-    transform: translateX(var(--x2)) rotate(3deg);
-  }
-  59% {
-    transform: translateX(var(--sweep)) rotate(-10deg);
-  }
-  62.5% {
-    transform: translateX(calc(var(--sweep) * -1)) rotate(10deg);
-  }
-  66% {
-    transform: translateX(var(--sweep)) rotate(-10deg);
-  }
-  69% {
-    transform: translateX(calc(var(--sweep) * -0.8)) rotate(10deg);
-  }
-  71.8%,
+  67.6%,
   90% {
     opacity: 1;
-    transform: translateX(var(--x1)) rotate(-4deg);
+    transform: translate(var(--x1), var(--y1));
   }
   96%,
   100% {
     opacity: 0;
-    transform: translateX(var(--x1)) rotate(-4deg);
+    transform: translate(var(--x1), var(--y1));
   }
 }
 
-@keyframes podium-beam-b {
+@keyframes podium-light-b {
   0%,
-  7.7% {
+  50% {
     opacity: 0;
-    transform: translateX(var(--sweep)) rotate(-8deg);
+    transform: translate(var(--sweep), var(--sweep-y));
   }
-  10% {
+  53% {
     opacity: 1;
   }
-  15% {
-    transform: translateX(calc(var(--sweep) * -1)) rotate(8deg);
+  56% {
+    transform: translate(calc(var(--sweep) * -1), calc(var(--sweep-y) * 0.4));
   }
-  21% {
-    transform: translateX(calc(var(--sweep) * 0.6)) rotate(-6deg);
+  60% {
+    transform: translate(calc(var(--sweep) * 0.5), calc(var(--sweep-y) * -1));
   }
-  26.5%,
-  41% {
-    transform: translateX(var(--x3)) rotate(5deg);
+  64% {
+    transform: translate(calc(var(--sweep) * -0.8), calc(var(--sweep-y) * -0.2));
   }
-  44%,
-  55% {
-    transform: translateX(var(--x2)) rotate(-5deg);
-  }
-  59% {
-    transform: translateX(calc(var(--sweep) * -1)) rotate(10deg);
-  }
-  62.5% {
-    transform: translateX(var(--sweep)) rotate(-10deg);
-  }
-  66% {
-    transform: translateX(calc(var(--sweep) * -1)) rotate(10deg);
-  }
-  69% {
-    transform: translateX(calc(var(--sweep) * 0.8)) rotate(-10deg);
-  }
-  71.8%,
+  67.6%,
   90% {
     opacity: 1;
-    transform: translateX(var(--x1)) rotate(4deg);
+    transform: translate(var(--x1), var(--y1));
   }
   96%,
   100% {
     opacity: 0;
-    transform: translateX(var(--x1)) rotate(4deg);
+    transform: translate(var(--x1), var(--y1));
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  /* Sem holofotes se mexendo: a tela só escurece um pouco durante a apresentação. */
-  .podium-beam {
+  /* Sem luzes se mexendo: a tela só escurece um pouco na vez do campeão. */
+  .podium-light {
     display: none;
   }
+}
 
-  .podium-dim {
-    animation: none;
-    opacity: 0.5;
+/*
+ * Textos cortados com reticências (nomes de jogadores, por exemplo) escondem o que passa
+ * da caixa. Nas letras com perna (g, j, p, q, y, J, Q), a perna fica abaixo da linha e
+ * era cortada. Este respiro vertical dá espaço para ela sem mudar a altura do layout.
+ */
+@layer utilities {
+  .truncate {
+    padding-block: 0.16em;
+    margin-block: -0.16em;
   }
 }

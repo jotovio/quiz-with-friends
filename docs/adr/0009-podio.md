@@ -35,3 +35,11 @@ a partir de `phaseStartedAt`:
   nos mesmos momentos.
 - **Pular.** O administrador pode ir direto ao ranking a qualquer momento; a fase do ranking mostra
   o pódio iluminado ao lado do ranking.
+
+## Revisão (dezembro de 2026)
+
+Os holofotes em forma de feixe foram trocados por **dois círculos de luz** com borda difusa, que
+aparecem **só na vez do campeão**. O 3º lugar aparece aos 2 s e o 2º aos 5 s, sem luzes. Aos 8,5 s
+a tela escurece, os círculos acendem e passeiam durante o rufar. Aos 11,5 s eles se juntam no 1º
+lugar, e o campeão aparece aos 12 s. O fim vem aos 17 s. Os círculos ficam atrás dos nomes, para não
+apagar o texto do vencedor.

@@ -64,48 +64,66 @@ test('pódio: luzes, holofotes, 3º, 2º, rufar e campeão em sincronia, sem rec
   const t0 = Date.now();
   const at = (ms: number) => tv.waitForTimeout(Math.max(0, ms - (Date.now() - t0)));
 
-  // Luzes baixas e holofotes passeando: ninguém revelado ainda. Os celulares olham para a TV.
-  await at(3_200);
+  const opacity = (selector: string) =>
+    tv.locator(selector).evaluate((element) => Number(getComputedStyle(element).opacity));
+
+  // Começo: ninguém revelado ainda, sem holofotes. Os celulares olham para a TV.
+  await at(1_200);
   expect(await revealed(tv)).toEqual([]);
-  const dim = await tv
-    .locator('.podium-dim')
-    .evaluate((element) => getComputedStyle(element).opacity);
-  expect(Number(dim)).toBeGreaterThan(0.8);
   await expect(ana.getByRole('heading', { name: 'Olhe para a TV!' })).toBeVisible();
-  await tv.screenshot({ path: `${SCREENS}/70-tv-podio-holofotes.png` });
 
-  // 3º lugar.
-  await at(6_200);
+  // 3º lugar: revelação simples, sem holofotes e sem escurecer.
+  await at(2_700);
   expect(await revealed(tv)).toEqual(['3']);
-  await tv.screenshot({ path: `${SCREENS}/71-tv-podio-terceiro.png` });
+  expect(await opacity('.podium-light-a')).toBe(0);
+  expect(await opacity('.podium-dim')).toBeLessThan(0.05);
+  await expect(tv.locator('.podium-beam')).toHaveCount(0);
+  await tv.screenshot({ path: `${SCREENS}/70-tv-podio-terceiro.png` });
 
-  // 2º lugar; a TV recarrega e continua de onde estava.
-  await at(9_300);
+  // 2º lugar, também sem holofotes; a TV recarrega e continua de onde estava.
+  await at(5_700);
   expect((await revealed(tv)).sort()).toEqual(['2', '3']);
+  expect(await opacity('.podium-light-b')).toBe(0);
   await tv.reload();
   await expect(tv.locator('[data-podium="show"]')).toBeVisible();
   await enableSound(tv);
   expect((await revealed(tv)).sort()).toEqual(['2', '3']);
 
-  // Rufar de tambor; o campeão ainda escondido.
-  await at(13_000);
+  // Vez do campeão: a tela escurece e os dois círculos de luz passeiam durante o rufar.
+  await at(9_800);
   expect(await revealed(tv)).not.toContain('1');
-  await tv.screenshot({ path: `${SCREENS}/72-tv-podio-rufar.png` });
+  expect(await opacity('.podium-dim')).toBeGreaterThan(0.8);
+  expect(await opacity('.podium-light-a')).toBeGreaterThan(0.8);
+  expect(await opacity('.podium-light-b')).toBeGreaterThan(0.8);
+  await tv.screenshot({ path: `${SCREENS}/71-tv-podio-rufar.png` });
 
-  // Campeã no momento certo, com papel picado.
+  // Campeã no momento certo, com papel picado, e os dois círculos juntos em cima dela.
   await expect(tv.getByText('Campeão!')).toBeVisible({ timeout: 5_000 });
   const championAt = Date.now() - t0;
-  expect(championAt).toBeGreaterThan(14_000);
-  expect(championAt).toBeLessThan(15_800);
+  expect(championAt).toBeGreaterThan(11_500);
+  expect(championAt).toBeLessThan(13_300);
   await expect(tv.locator('.confetti')).toBeAttached();
+  const centers = await tv.evaluate(() => {
+    const center = (selector: string) => {
+      const box = document.querySelector(selector)!.getBoundingClientRect();
+      return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+    };
+    return {
+      a: center('.podium-light-a'),
+      b: center('.podium-light-b'),
+      first: center('[data-place="1"]'),
+    };
+  });
+  expect(Math.abs(centers.a.x - centers.b.x)).toBeLessThan(4);
+  expect(Math.abs(centers.a.x - centers.first.x)).toBeLessThan(40);
   await tv.waitForTimeout(700);
-  await tv.screenshot({ path: `${SCREENS}/73-tv-podio-campea.png` });
+  await tv.screenshot({ path: `${SCREENS}/72-tv-podio-campea.png` });
 
   // A trilha toca uma vez cada parte, mesmo depois de recarregar.
   const sounds = await soundLog(tv);
-  expect(sounds.filter((sound) => sound === 'drumRoll')).toHaveLength(1);
-  expect(sounds.filter((sound) => sound === 'victory')).toHaveLength(1);
-  expect(sounds).not.toContain('spotlight');
+  for (const sound of ['spotlight', 'drumRoll', 'victory']) {
+    expect(sounds.filter((item) => item === sound)).toHaveLength(1);
+  }
 
   // Fim: pódio iluminado ao lado do ranking; cada celular mostra o próprio resultado.
   await expect(tv.getByRole('heading', { name: 'Ranking final' })).toBeVisible({

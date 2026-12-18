@@ -91,7 +91,7 @@ test('exportar a sala e importar de novo devolve tudo igual, mesmo com o arquivo
   await expect(
     target.getByLabel('Deixar trocar a resposta antes de fechar a pergunta'),
   ).toBeChecked();
-  await expect(target.getByLabel('Avançar sozinho quando todos responderem')).toBeChecked();
+  await expect(target.getByLabel('Avançar sozinho quando todos responderem')).not.toBeChecked();
   for (const [index, question] of questions.entries()) {
     await expect(target.getByLabel(`Pergunta ${index + 1}`, { exact: true })).toHaveValue(question);
   }

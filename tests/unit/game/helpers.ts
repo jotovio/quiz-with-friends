@@ -27,7 +27,8 @@ export function newGame(
       id: `q${index + 1}`,
       text: `Pergunta ${index + 1}?`,
     })),
-    settings,
+    // Os testes partem do avanço automático ligado (o padrão da sala é desligado).
+    settings: { autoAdvance: true, ...settings },
     questionIntroMs,
     now: NOW,
   });

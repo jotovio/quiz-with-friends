@@ -10,7 +10,6 @@ import { PaperCard } from '../../ui/PaperCard';
 import { Countdown } from '../timer/Countdown';
 import { morphClass, QuestionIntro } from '../transitions/QuestionIntro';
 import { AnsweredRow } from './AnsweredRow';
-import { ProgressSegments } from './ProgressSegments';
 import { QuestionCard } from './QuestionCard';
 
 /*
@@ -133,9 +132,6 @@ export function PlayerAnswer({ view }: { view: GameView }) {
             >
               Pergunta {index + 1} de {view.totalQuestions}
             </span>
-            <div ref={intro.progressRef} className={morphClass(intro.playing)}>
-              <ProgressSegments current={index} total={view.totalQuestions} />
-            </div>
           </div>
           <div className={`flex flex-col gap-5 ${intro.fadeClass}`}>
             {deadline !== null && (

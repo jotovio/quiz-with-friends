@@ -39,7 +39,7 @@ describe('sala cheia', () => {
       roomName: 'Festa grande',
       hostName: 'João',
       questions: QUESTIONS,
-      settings: { maxPlayers: PLAYERS },
+      settings: { maxPlayers: PLAYERS, autoAdvance: true },
       replace: true,
     });
     if (!room.ok) throw new Error(room.error.message);

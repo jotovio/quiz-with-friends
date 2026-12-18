@@ -3,7 +3,6 @@ import type { GameView } from '../../../../shared/game/views';
 import { Countdown } from '../timer/Countdown';
 import { morphClass, QuestionIntro } from '../transitions/QuestionIntro';
 import { AnsweredRow } from './AnsweredRow';
-import { ProgressSegments } from './ProgressSegments';
 import { QuestionCard } from './QuestionCard';
 
 interface QuestionStageProps {
@@ -84,23 +83,13 @@ function StageContent({ view, controls }: QuestionStageProps) {
               Pergunta <span className="text-crayon-red">{pad(question.index + 1)}</span>/
               {pad(view.totalQuestions)}
             </span>
-            <div
-              ref={intro.progressRef}
-              className={`min-w-[200px] flex-1 ${morphClass(intro.playing)}`}
-            >
-              <ProgressSegments
-                current={question.index}
-                total={view.totalQuestions}
-                height="clamp(12px, 1.2vw, 24px)"
-              />
-            </div>
             {question.deadline !== null && (
-              <div className={intro.fadeClass}>
+              <div className={`min-w-[220px] flex-1 ${intro.fadeClass}`}>
                 <Countdown opensAt={question.opensAt} deadline={question.deadline} size="tv" />
               </div>
             )}
             <span
-              className={`rotate-2 rounded-full border-2 border-ink bg-white px-4 py-1 text-[clamp(18px,1.6vw,30px)] ${intro.fadeClass}`}
+              className={`ml-auto rotate-2 rounded-full border-2 border-ink bg-white px-4 py-1 text-[clamp(18px,1.6vw,30px)] ${intro.fadeClass}`}
             >
               Sala {view.roomCode}
             </span>

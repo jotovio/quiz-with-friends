@@ -41,11 +41,11 @@ interface PodiumProps {
 }
 
 /**
- * Pódio dos três primeiros. Na apresentação, a tela escurece, dois holofotes passeiam,
- * param no 3º e no 2º lugar, agitam durante o rufar e se juntam no campeão, que aparece
- * com papel picado. Empatados sobem juntos no mesmo degrau, e o holofote ilumina o degrau
- * inteiro. Tudo segue o horário do servidor; com movimento reduzido, as revelações
- * acontecem nos mesmos momentos, mas sem luzes se mexendo.
+ * Pódio dos três primeiros. Na apresentação, o 3º e o 2º lugar aparecem de forma simples.
+ * Para o campeão, a tela escurece, dois círculos de luz passeiam durante o rufar e se
+ * juntam no 1º lugar, que aparece com papel picado. Empatados sobem juntos no mesmo degrau.
+ * Tudo segue o horário do servidor; com movimento reduzido, as revelações acontecem nos
+ * mesmos momentos, mas sem luzes se mexendo.
  */
 export function Podium({ ranking, startedAt, live = true }: PodiumProps) {
   // Medido ao montar: as animações CSS começam do ponto certo (atraso negativo).
@@ -64,20 +64,20 @@ export function Podium({ ranking, startedAt, live = true }: PodiumProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const stepRefs = useRef<Partial<Record<Place, HTMLLIElement | null>>>({});
 
-  // Onde fica cada degrau, para os holofotes saberem para onde ir.
+  // Onde fica o 1º lugar, para os dois círculos de luz saberem onde se juntar.
   useLayoutEffect(() => {
     const stage = stageRef.current;
     if (!showing || !stage) return;
     const measure = () => {
       const area = stage.getBoundingClientRect();
-      const center = area.left + area.width / 2;
-      for (const position of [1, 2, 3] as const) {
-        const step = stepRefs.current[position];
-        const box = step?.getBoundingClientRect();
-        const x = box ? box.left + box.width / 2 - center : 0;
-        stage.style.setProperty(`--x${position}`, `${x}px`);
-      }
-      stage.style.setProperty('--sweep', `${area.width * 0.38}px`);
+      const centerX = area.left + area.width / 2;
+      const centerY = area.top + area.height / 2;
+      // Mira o avatar e o nome do campeão (a parte de cima do degrau).
+      const spot = stepRefs.current[1]?.firstElementChild?.getBoundingClientRect();
+      stage.style.setProperty('--x1', `${spot ? spot.left + spot.width / 2 - centerX : 0}px`);
+      stage.style.setProperty('--y1', `${spot ? spot.top + spot.height * 0.55 - centerY : 0}px`);
+      stage.style.setProperty('--sweep', `${area.width * 0.36}px`);
+      stage.style.setProperty('--sweep-y', `${area.height * 0.28}px`);
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -104,8 +104,8 @@ export function Podium({ ranking, startedAt, live = true }: PodiumProps) {
       {showing && (
         <>
           <div aria-hidden="true" className="podium-dim pointer-events-none fixed inset-0 z-10" />
-          <div aria-hidden="true" className="podium-beam podium-beam-a z-30" />
-          <div aria-hidden="true" className="podium-beam podium-beam-b z-30" />
+          <div aria-hidden="true" className="podium-light podium-light-a z-[15]" />
+          <div aria-hidden="true" className="podium-light podium-light-b z-[15]" />
         </>
       )}
       {burst && (
