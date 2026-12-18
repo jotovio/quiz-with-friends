@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useServerInfo } from '../realtime/useServerInfo';
 import { CodeTiles } from './CodeTiles';
 import { RoomQr } from './RoomQr';
@@ -10,24 +11,51 @@ export function useJoinUrl(roomCode: string): { url: string; onLan: boolean } {
   return { url: `${base}/entrar/${roomCode}`, onLan: Boolean(lan) };
 }
 
-/** Bloco "como entrar": QR Code, código e endereço. Usado no console e na TV. */
+function Step({ number, children }: { number: number; children: ReactNode }) {
+  return (
+    <li className="flex items-start gap-[0.6em]">
+      <span
+        aria-hidden="true"
+        className="flex size-[1.6em] shrink-0 items-center justify-center rounded-full border-2 border-ink bg-crayon-yellow font-hand text-[0.85em] leading-none"
+      >
+        {number}
+      </span>
+      <span className="min-w-0 pt-[0.1em] leading-snug">{children}</span>
+    </li>
+  );
+}
+
+/**
+ * Bloco "como entrar", usado no lobby da TV e do console: o QR Code em destaque e, alinhados
+ * com ele, os três passos para entrar. Em telas largas, QR e passos ficam lado a lado,
+ * centralizados no meio; em telas estreitas, um embaixo do outro.
+ */
 export function JoinInfo({ roomCode }: { roomCode: string }) {
   const { url, onLan } = useJoinUrl(roomCode);
   const isLocalhost = /localhost|127\.0\.0\.1/.test(url);
 
   return (
-    <div className="flex flex-wrap items-center gap-[clamp(20px,3vw,48px)]">
-      <RoomQr url={url} />
-      <div className="flex min-w-0 flex-col gap-3">
-        <span className="text-[clamp(20px,1.8vw,32px)]">Código da sala</span>
-        <CodeTiles code={roomCode} />
-        <span className="text-[clamp(16px,1.3vw,24px)] break-all text-ink-soft">{url}</span>
-        {!onLan && isLocalhost && (
-          <span className="max-w-sm text-lg text-[#A35E00]">
-            Não encontrei a rede local. Confira se o computador está conectado ao Wi-Fi.
+    <div className="flex flex-col items-center gap-[clamp(20px,3vw,56px)] md:flex-row md:items-center md:justify-center">
+      <RoomQr url={url} size="clamp(220px, 21vw, 400px)" />
+      <ol
+        aria-label="Como entrar na sala"
+        className="m-0 flex w-full max-w-[22em] min-w-0 list-none flex-col gap-[0.9em] p-0 text-[clamp(19px,1.55vw,32px)] md:w-auto md:flex-1"
+      >
+        <Step number={1}>Aponte a câmera para o QR Code.</Step>
+        <Step number={2}>
+          <span className="flex flex-col gap-[0.4em]">
+            Ou digite o código no site.
+            <CodeTiles code={roomCode} size="clamp(24px, 2.3vw, 50px)" wrap={false} />
+            <span className="text-[0.7em] break-all text-ink-soft">{url}</span>
           </span>
+        </Step>
+        <Step number={3}>Todos precisam estar no mesmo Wi-Fi.</Step>
+        {!onLan && isLocalhost && (
+          <li className="text-[0.7em] text-[#A35E00]">
+            Não encontrei a rede local. Confira se o computador está conectado ao Wi-Fi.
+          </li>
         )}
-      </div>
+      </ol>
     </div>
   );
 }

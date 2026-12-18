@@ -270,19 +270,15 @@ function HostLobby({
 
   return (
     <>
-      <div className="grid grid-cols-1 items-start gap-[clamp(32px,4vw,72px)] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        <section aria-labelledby="como-entrar" className="flex flex-col gap-5">
-          <h2 id="como-entrar" className="m-0 text-[clamp(26px,2.4vw,42px)]">
+      <div className="grid grid-cols-1 items-center gap-[clamp(32px,4vw,72px)] xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <section aria-labelledby="como-entrar" className="flex flex-col items-center gap-5">
+          <h2 id="como-entrar" className="m-0 text-center text-[clamp(26px,2.4vw,42px)]">
             Entrem pelo celular
           </h2>
-          <p className="m-0 max-w-2xl text-[clamp(20px,1.9vw,34px)] leading-snug">
-            Aponte a câmera para o QR Code ou digite o código no site. Todos precisam estar no mesmo
-            Wi-Fi.
-          </p>
           <JoinInfo roomCode={view.roomCode} />
         </section>
 
-        <section aria-labelledby="quem-chegou" className="flex flex-col gap-6">
+        <section aria-labelledby="quem-chegou" className="flex flex-col gap-6 self-start">
           <div className="flex flex-wrap items-baseline justify-between gap-3">
             <h2 id="quem-chegou" className="m-0 text-[clamp(28px,2.8vw,52px)]">
               Quem já chegou

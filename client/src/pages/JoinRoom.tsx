@@ -109,10 +109,10 @@ function JoinForm({ room }: { room: RoomSummary }) {
   return (
     <main className="paper-margin mx-auto flex min-h-dvh max-w-lg flex-col gap-5 px-[var(--margin-x)] pt-[max(24px,env(safe-area-inset-top))] pb-[max(24px,env(safe-area-inset-bottom))]">
       <div className="flex items-center justify-between gap-3">
-        <Link to="/" aria-label="Voltar ao início" className="no-underline">
-          <Logo size="clamp(24px, 7vw, 34px)" />
+        <Link to="/" aria-label="Voltar ao início" className="min-w-0 no-underline">
+          <Logo size="clamp(19px, 5.4vw, 32px)" />
         </Link>
-        <span className="rotate-2 rounded-full border-2 border-ink bg-white px-3 py-0.5 text-lg">
+        <span className="shrink-0 rotate-2 rounded-full border-2 border-ink bg-white px-3 py-0.5 text-lg whitespace-nowrap">
           Sala {room.roomCode}
         </span>
       </div>
