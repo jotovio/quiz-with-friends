@@ -5,13 +5,19 @@ interface CodeTilesProps {
   code: string;
   /** Tamanho da letra em CSS. */
   size?: string;
+  /** Deixa as peças quebrarem de linha (padrão) ou mantém o código numa linha só. */
+  wrap?: boolean;
 }
 
 /** Código da sala em "peças" de papel coloridas, fácil de ler de longe. */
-export function CodeTiles({ code, size = 'clamp(32px, 4.2vw, 64px)' }: CodeTilesProps) {
+export function CodeTiles({
+  code,
+  size = 'clamp(32px, 4.2vw, 64px)',
+  wrap = true,
+}: CodeTilesProps) {
   return (
     <div
-      className="flex flex-wrap gap-[0.15em]"
+      className={`flex ${wrap ? 'flex-wrap' : 'flex-nowrap'} gap-[0.15em]`}
       style={{ fontSize: size }}
       aria-label={`Código da sala: ${code.split('').join(' ')}`}
       role="img"

@@ -90,3 +90,41 @@ test('menu do administrador fica fixo no pé da tela, com todos os controles', a
     await host.screenshot({ path: `${SCREENS}/81-menu-admin-${width}.png` });
   }
 });
+
+test('tela de entrada: título e sala centralizados, QR Code grande e passos alinhados', async ({
+  browser,
+}) => {
+  const { host, roomCode } = await createRoom(browser, ['Pergunta?']);
+  const tv = await openTv(host);
+  for (const [width, height] of [
+    [1920, 1080],
+    [1280, 720],
+    [1024, 768],
+  ] as const) {
+    await tv.setViewportSize({ width, height });
+    const title = await tv.getByRole('heading', { name: 'Quiz With Friends' }).boundingBox();
+    expect(Math.abs(title!.x + title!.width / 2 - width / 2)).toBeLessThan(width * 0.05);
+    const room = await tv.getByText('Churrasco do sábado').boundingBox();
+    expect(room!.y).toBeGreaterThan(title!.y);
+    expect(Math.abs(room!.x + room!.width / 2 - width / 2)).toBeLessThan(width * 0.05);
+
+    const qr = await tv.getByRole('img', { name: /QR Code para entrar/ }).boundingBox();
+    expect(qr!.width).toBeGreaterThanOrEqual(190);
+    const steps = tv.getByRole('list', { name: 'Como entrar na sala' });
+    await expect(steps).toContainText('Aponte a câmera para o QR Code.');
+    await expect(steps).toContainText('Ou digite o código no site.');
+    await expect(steps).toContainText('Todos precisam estar no mesmo Wi-Fi.');
+    // Os três passos começam na mesma coluna.
+    const lefts = await steps
+      .locator('li > span:last-child')
+      .evaluateAll((items) => items.map((item) => Math.round(item.getBoundingClientRect().left)));
+    expect(new Set(lefts).size).toBe(1);
+    await tv.screenshot({ path: `${SCREENS}/82-tv-entrada-${width}.png` });
+  }
+
+  // No celular, o cabeçalho cabe numa linha só.
+  const ana = await phone(browser, 360, 740);
+  await joinAs(ana, roomCode, 'Ana');
+  const pill = await ana.getByText(`Sala ${roomCode}`).boundingBox();
+  expect(pill!.height).toBeLessThan(48);
+});

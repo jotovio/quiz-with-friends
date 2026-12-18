@@ -20,8 +20,8 @@ export function PhoneShell({ roomCode, children, footer, hostOnline, hostName }:
   return (
     <main className="paper-margin mx-auto flex min-h-dvh max-w-lg flex-col gap-5 px-[var(--margin-x)] pt-[max(20px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))]">
       <div className="flex items-center justify-between gap-3">
-        <Logo size="clamp(24px, 7vw, 34px)" />
-        <span className="rotate-2 rounded-full border-2 border-ink bg-white px-3 py-0.5 text-lg">
+        <Logo size="clamp(19px, 5.4vw, 32px)" className="min-w-0" />
+        <span className="shrink-0 rotate-2 rounded-full border-2 border-ink bg-white px-3 py-0.5 text-lg whitespace-nowrap">
           Sala {roomCode}
         </span>
       </div>
