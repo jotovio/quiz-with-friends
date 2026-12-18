@@ -1,5 +1,20 @@
 # Histórico de versões
 
+## 1.2.0 — 2026-12-18
+
+- Quadro de desenho colaborativo na sala de espera, em tempo real, com autoria validada no servidor
+  (cada um só apaga os próprios traços) e o quadro visível no fundo para quem só espera.
+- Título "Quiz With Friends" com as palavras separadas; letras com perna não são mais cortadas.
+- Tela de entrada com título e nome da partida centralizados, QR Code maior e passos alinhados.
+- Menu fixo do administrador no pé da tela, com Editar perguntas, Exportar sala, Abrir tela da TV,
+  Encerrar sala e a ação da fase.
+- Exportar sala só depois de criar a sala, sempre com o estado atual; Importar sala mais discreto.
+- Tela de perguntas sem as barrinhas de progresso: só o número, o enunciado e a barra de tempo.
+- Pódio com dois círculos de luz só na vez do campeão.
+- Avanço automático começa desmarcado.
+- Novos personagens (Gatinho, Ursinho, Fantasminha), cores (Amarelo, Turquesa, Marrom) e acessórios
+  (Boné, Fone, Flor, Bigode).
+
 ## 1.1.0 — 2026-12-18
 
 - Exportar e importar a configuração da sala (`.quizpack`, formato versão 2), com validação estrita,

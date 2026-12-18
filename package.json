@@ -1,6 +1,6 @@
 {
   "name": "quiz-with-friends",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "description": "Jogo multiplayer de perguntas e votação entre amigos, hospedado na rede local.",
   "type": "module",

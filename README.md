@@ -6,9 +6,18 @@ mesmo Wi-Fi, respondem ao mesmo tempo e, no fim, votam na resposta mais engraça
 
 Nada fica salvo: quando o servidor é fechado, a partida inteira é apagada.
 
-> Versão **1.1.0**. A partida funciona do começo ao fim e foi testada com a sala cheia (20
+> Versão **1.2.0**. A partida funciona do começo ao fim e foi testada com a sala cheia (20
 > jogadores), quedas de conexão, páginas recarregadas em todas as fases e verificação de
 > acessibilidade. Guia completo em [`docs/guia-de-uso.md`](docs/guia-de-uso.md).
+
+### Novidades da 1.2.0
+
+- **Quadro de desenho na sala de espera**: quem quiser desenha junto com os outros, ao vivo, e
+  só consegue apagar os próprios traços. Os outros veem os desenhos no fundo da tela.
+- **Menu fixo do administrador** no pé da tela, com o botão **Editar perguntas** em destaque.
+- **Tela de entrada** reorganizada, com o QR Code maior.
+- **Mais personagens, cores e acessórios**.
+- **Pódio** com dois círculos de luz na vez do campeão.
 
 ### Novidades da 1.1.0
 
