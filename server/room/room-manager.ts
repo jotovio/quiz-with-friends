@@ -37,6 +37,8 @@ interface Room {
   playerTokens: Map<string, string>;
   /** Conexões abertas do administrador (pode haver mais de uma aba). */
   hostSockets: Set<string>;
+  /** Conexões abertas da tela separada da TV. */
+  displaySockets: Set<string>;
   /** id do jogador → conexões abertas dele */
   playerSockets: Map<string, Set<string>>;
   /** Última vez em que o administrador estava conectado. */
@@ -97,6 +99,11 @@ export class RoomManager {
     return (this.room?.hostSockets.size ?? 0) > 0;
   }
 
+  /** A tela separada da TV está aberta em algum aparelho. */
+  get displayOnline(): boolean {
+    return (this.room?.displaySockets.size ?? 0) > 0;
+  }
+
   get displayToken(): string | null {
     return this.room?.displayToken ?? null;
   }
@@ -123,6 +130,7 @@ export class RoomManager {
       displayToken: this.newToken(),
       playerTokens: new Map(),
       hostSockets: new Set(),
+      displaySockets: new Set(),
       playerSockets: new Map(),
       hostSeenAt: now,
       finishedAt: null,
@@ -261,6 +269,11 @@ export class RoomManager {
       room.hostSeenAt = this.now();
       return true;
     }
+    if (session.role === 'display') {
+      const before = room.displaySockets.size;
+      room.displaySockets.add(socketId);
+      return before === 0;
+    }
     if (session.role === 'player' && session.playerId) {
       const sockets = room.playerSockets.get(session.playerId) ?? new Set<string>();
       sockets.add(socketId);
@@ -279,6 +292,7 @@ export class RoomManager {
       room.hostSeenAt = this.now();
       return true;
     }
+    if (room.displaySockets.delete(socketId)) return room.displaySockets.size === 0;
     for (const [playerId, sockets] of room.playerSockets) {
       if (sockets.delete(socketId) && sockets.size === 0) {
         return this.setConnected(room, playerId, false);

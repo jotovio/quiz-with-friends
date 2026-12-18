@@ -28,6 +28,18 @@ function setup() {
 }
 
 describe('gerenciador da sala', () => {
+  it('sabe quando a tela separada da TV está aberta', () => {
+    const { manager } = setup();
+    expect(manager.displayOnline).toBe(false);
+    expect(manager.attach({ role: 'display', playerId: null }, 'tv1')).toBe(true);
+    expect(manager.attach({ role: 'display', playerId: null }, 'tv2')).toBe(false);
+    expect(manager.displayOnline).toBe(true);
+    expect(manager.detach('tv1')).toBe(false);
+    expect(manager.displayOnline).toBe(true);
+    expect(manager.detach('tv2')).toBe(true);
+    expect(manager.displayOnline).toBe(false);
+  });
+
   it('recusa uma segunda sala, a não ser que seja para substituir', () => {
     const { manager } = setup();
     const again = manager.createRoom({ roomName: 'Outra', hostName: 'João', questions: ['Q?'] });

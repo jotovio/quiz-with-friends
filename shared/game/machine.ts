@@ -163,6 +163,7 @@ export function createGame(input: CreateGameInput): Result<GameState> {
       viewIndex: 0,
       answers: {},
       votes: {},
+      phaseStartedAt: input.now,
       version: 1,
       createdAt: input.now,
       updatedAt: input.now,
@@ -520,6 +521,9 @@ export function applyCommand(
   const failure = run(draft, actor, command, options.now);
   if (failure) return { ok: false, error: failure };
 
+  if (draft.phase !== state.phase || draft.questionIndex !== state.questionIndex) {
+    draft.phaseStartedAt = options.now;
+  }
   draft.version = state.version + 1;
   draft.updatedAt = options.now;
   return { ok: true, value: draft };

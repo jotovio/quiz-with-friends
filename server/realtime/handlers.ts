@@ -72,6 +72,8 @@ export function attachRealtime(io: GameServer, options: RealtimeOptions) {
     socket.emit('room:update', {
       view: buildView(state, role, session.playerId ?? undefined),
       hostOnline: manager.hostOnline,
+      displayOnline: manager.displayOnline,
+      serverTime: Date.now(),
       displayToken: session.role === 'host' ? manager.displayToken : null,
     });
   }

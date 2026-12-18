@@ -37,6 +37,13 @@ export function act(state: GameState, actor: Actor, command: Command): GameState
   return result.value;
 }
 
+/** Como `act`, mas num horário escolhido (para testar tempos e prazos). */
+export function actAt(state: GameState, actor: Actor, command: Command, now: number): GameState {
+  const result = applyCommand(state, actor, command, { now });
+  if (!result.ok) throw new Error(`${command.type}: ${result.error.message}`);
+  return result.value;
+}
+
 /** Aplica um comando que deve ser recusado e devolve o código do erro. */
 export function reject(state: GameState, actor: Actor, command: Command): GameErrorCode {
   const result = applyCommand(state, actor, command, { now: NOW });
