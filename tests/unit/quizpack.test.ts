@@ -16,7 +16,7 @@ const NOW = new Date('2026-12-18T10:00:00.000Z');
 const CONFIG: RoomConfig = {
   name: 'Churrasco do sábado',
   hostName: 'João',
-  settings: { maxPlayers: 8, autoAdvance: false, allowEditAnswer: true },
+  settings: { maxPlayers: 8, autoAdvance: false, allowEditAnswer: true, answerTimeLimitSec: 45 },
   questions: [
     'Qual seria o pior nome para um cachorro?',
     '  Espaços  no começo, no meio   e no fim  ',
@@ -58,7 +58,8 @@ describe('exportar e importar (.quizpack)', () => {
   it('o arquivo tem o formato e a versão, e não tem jogadores, respostas nem votos', () => {
     const document = JSON.parse(exported()) as JsonDocument;
     expect(document.format).toBe('quizpack');
-    expect(document.version).toBe(1);
+    expect(document.version).toBe(2);
+    expect(document.room.settings.answerTimeLimitSec).toBe(45);
     expect(document.room.questions[2]).toEqual({ order: 3, text: CONFIG.questions[2] });
     expect(exported()).not.toMatch(/"(players|answers|votes|scores|\w*token)"/i);
   });
@@ -82,6 +83,45 @@ describe('exportar e importar (.quizpack)', () => {
     expect(quizpackFileName('')).toBe('sala.quizpack');
   });
 
+  it('arquivos da versão 1 (sem tempo para responder) são migrados para "sem limite"', () => {
+    const v1 = tampered((d) => {
+      d.version = 1;
+      delete d.room.settings.answerTimeLimitSec;
+    });
+    const result = parseQuizpack(v1);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.config.settings.answerTimeLimitSec).toBeNull();
+    expect(result.config.questions).toEqual(CONFIG.questions);
+    // A migração não abre brecha: campo estranho num arquivo antigo continua recusado.
+    const v1Extra = tampered((d) => {
+      d.version = 1;
+      delete d.room.settings.answerTimeLimitSec;
+      d.room.settings.bonus = 99;
+    });
+    expect(rejectionOf(v1Extra)).toMatch(/bonus/);
+  });
+
+  it('aceita "sem limite" de tempo e recusa tempos fora da faixa', () => {
+    expect(
+      parseQuizpack(
+        exported({ ...CONFIG, settings: { ...CONFIG.settings, answerTimeLimitSec: null } }),
+      ).ok,
+    ).toBe(true);
+    expect(rejectionOf(tampered((d) => (d.room.settings.answerTimeLimitSec = 5)))).toMatch(
+      /pelo menos 10/,
+    );
+    expect(rejectionOf(tampered((d) => (d.room.settings.answerTimeLimitSec = 601)))).toMatch(
+      /no máximo 600/,
+    );
+    expect(rejectionOf(tampered((d) => (d.room.settings.answerTimeLimitSec = '30')))).toMatch(
+      /número de segundos/,
+    );
+    expect(rejectionOf(tampered((d) => delete d.room.settings.answerTimeLimitSec))).toMatch(
+      /Falta a informação "tempo para responder"/,
+    );
+  });
+
   it('aceita o arquivo com a marca BOM que alguns editores colocam no começo', () => {
     expect(parseQuizpack(`\uFEFF${exported()}`).ok).toBe(true);
   });
@@ -97,7 +137,7 @@ describe('arquivos inválidos são recusados com uma mensagem clara', () => {
 
   it('outro formato ou versão desconhecida', () => {
     expect(rejectionOf(tampered((d) => (d.format = 'kahoot')))).toMatch(/não é uma configuração/);
-    expect(rejectionOf(tampered((d) => (d.version = 2)))).toMatch(/versão mais nova/);
+    expect(rejectionOf(tampered((d) => (d.version = 3)))).toMatch(/versão mais nova/);
     expect(rejectionOf(tampered((d) => (d.version = '1')))).toMatch(/versão do arquivo é inválida/);
     expect(rejectionOf(tampered((d) => (d.version = 0)))).toMatch(/versão do arquivo é inválida/);
   });

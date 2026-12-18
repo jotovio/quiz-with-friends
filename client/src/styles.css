@@ -214,3 +214,23 @@
     animation: none;
   }
 }
+
+/* Últimos segundos da contagem: um pulinho a cada segundo (some com movimento reduzido). */
+.countdown-urgent {
+  animation: countdown-beat 1s ease-out infinite;
+}
+
+@keyframes countdown-beat {
+  0% {
+    transform: scale(1.18);
+  }
+  40% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .countdown-urgent {
+    animation: none;
+  }
+}

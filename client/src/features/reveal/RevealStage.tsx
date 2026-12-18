@@ -1,3 +1,4 @@
+import { MissingAnswers } from './MissingAnswers';
 import type { ReactNode } from 'react';
 import type { GameView } from '../../../../shared/game/views';
 import { AnsweredRow } from '../answering/AnsweredRow';
@@ -20,9 +21,6 @@ export function RevealStage({ view, controls }: RevealStageProps) {
 
   const byId = new Map(view.players.map((player) => [player.id, player]));
   const reviewing = reveal.index < view.questionIndex;
-  const missing = reveal.missingIds
-    .map((id) => byId.get(id)?.name)
-    .filter((name): name is string => Boolean(name));
 
   let status: ReactNode = null;
   if (!reviewing && view.phase === 'revealing') {
@@ -108,11 +106,11 @@ export function RevealStage({ view, controls }: RevealStageProps) {
         </ul>
       )}
 
-      {missing.length > 0 && (
-        <p className="m-0 text-[clamp(18px,1.5vw,30px)] text-ink-soft">
-          Não responderam: {missing.join(', ')}
-        </p>
-      )}
+      <MissingAnswers
+        reveal={reveal}
+        players={view.players}
+        className="text-[clamp(18px,1.5vw,30px)]"
+      />
 
       <div className="mt-auto flex flex-wrap items-end justify-between gap-6">
         <div className="min-w-0 flex-1">{status}</div>

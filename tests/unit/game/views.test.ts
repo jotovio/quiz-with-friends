@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildView } from '../../../shared/game/views';
-import { act, host, inReveal, newGame, join, player, startedGame } from './helpers';
+import { act, host, inReveal, newGame, join, NOW, player, startedGame } from './helpers';
 
 const json = (value: unknown) => JSON.stringify(value);
 
@@ -33,7 +33,12 @@ describe('sigilo das visões', () => {
   it('durante as respostas, só a pergunta atual aparece para jogadores e tela', () => {
     const state = startedGame(['ana', 'bia'], 3);
     const view = buildView(state, 'display');
-    expect(view.currentQuestion).toEqual({ index: 0, text: 'Pergunta 1?' });
+    expect(view.currentQuestion).toEqual({
+      index: 0,
+      text: 'Pergunta 1?',
+      opensAt: NOW,
+      deadline: null,
+    });
     expect(json(view)).not.toContain('Pergunta 2?');
     expect(json(buildView(state, 'player', 'ana'))).not.toContain('Pergunta 3?');
   });

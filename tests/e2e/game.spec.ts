@@ -75,7 +75,7 @@ test('partida completa: respostas, revelação, votação, pódio, ranking e jog
   // 2ª pergunta: o Caio não respondeu, mas vota. O administrador revê a anterior.
   await host.getByRole('button', { name: 'Próxima pergunta' }).click();
   await expect(tv.getByRole('heading', { name: Q2 })).toBeVisible();
-  await expect(tv.getByText('Não responderam: Caio')).toBeVisible();
+  await expect(tv.getByRole('list', { name: 'Sem resposta' })).toHaveText('Não respondeu: Caio');
   await host.getByRole('button', { name: '← Anterior' }).click();
   await expect(tv.getByText('Revendo uma pergunta anterior')).toBeVisible();
   await expect(tv.getByRole('heading', { name: Q1 })).toBeVisible();

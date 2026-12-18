@@ -10,7 +10,7 @@ import {
   questionAt,
   voteTargets,
 } from './rules';
-import type { GameSettings, GameState, Phase, PlayerStatus, Question } from './types';
+import type { GameSettings, GameState, MissedReason, Phase, PlayerStatus, Question } from './types';
 
 /*
  * Visões por papel. O servidor nunca envia o estado completo: cada aparelho
@@ -50,6 +50,8 @@ export interface RevealView {
   answers: RevealedAnswer[];
   /** Jogadores que não responderam esta pergunta. */
   missingIds: string[];
+  /** Por que cada um ficou sem resposta (tempo, conexão ou pergunta fechada). */
+  missingReasons: Record<string, MissedReason>;
 }
 
 export interface MyView {
@@ -78,8 +80,14 @@ export interface GameView {
   players: PublicPlayer[];
   /** Lista completa de perguntas: só para o administrador. */
   questions: Question[] | null;
-  /** Pergunta sendo respondida agora. */
-  currentQuestion: { index: number; text: string } | null;
+  /** Pergunta sendo respondida agora, com a janela de respostas (relógio do servidor). */
+  currentQuestion: {
+    index: number;
+    text: string;
+    opensAt: number;
+    /** Fim do tempo; null quando não há limite. */
+    deadline: number | null;
+  } | null;
   answerProgress: Progress | null;
   reveal: RevealView | null;
   voteProgress: Progress | null;
@@ -104,16 +112,18 @@ function revealView(state: GameState, index: number): RevealView | null {
 
   const revealed: RevealedAnswer[] = [];
   const missingIds: string[] = [];
+  const missingReasons: Record<string, MissedReason> = {};
   for (const player of activePlayers(state)) {
     const answer = answers[player.id];
     if (answer?.status === 'submitted' && answer.text !== null) {
       revealed.push({ authorId: player.id, text: answer.text });
     } else {
       missingIds.push(player.id);
+      missingReasons[player.id] = answer?.missedReason ?? 'closed';
     }
   }
 
-  return { index, question: question.text, answers: revealed, missingIds };
+  return { index, question: question.text, answers: revealed, missingIds, missingReasons };
 }
 
 const REVEAL_PHASES: ReadonlySet<Phase> = new Set(['revealing', 'voting', 'vote_closed']);
@@ -160,7 +170,14 @@ export function buildView(state: GameState, role: ViewRole, playerId?: string): 
     questionIndex: state.questionIndex,
     players: publicPlayers(state),
     questions: role === 'host' ? state.questions.map((item) => ({ ...item })) : null,
-    currentQuestion: answering ? { index: state.questionIndex, text: question.text } : null,
+    currentQuestion: answering
+      ? {
+          index: state.questionIndex,
+          text: question.text,
+          opensAt: state.answerWindow?.opensAt ?? state.phaseStartedAt,
+          deadline: state.answerWindow?.deadline ?? null,
+        }
+      : null,
     answerProgress: answering
       ? {
           doneIds: playersWhoAnswered(state, question.id),

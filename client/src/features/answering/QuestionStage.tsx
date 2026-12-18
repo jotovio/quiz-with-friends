@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { GameView } from '../../../../shared/game/views';
+import { Countdown } from '../timer/Countdown';
 import { AnsweredRow } from './AnsweredRow';
 import { ProgressSegments } from './ProgressSegments';
 import { QuestionCard } from './QuestionCard';
@@ -35,6 +36,14 @@ export function QuestionStage({ view, controls }: QuestionStageProps) {
             height="clamp(12px, 1.2vw, 24px)"
           />
         </div>
+        {question.deadline !== null && (
+          <Countdown
+            key={question.index}
+            opensAt={question.opensAt}
+            deadline={question.deadline}
+            size="tv"
+          />
+        )}
         <span className="rotate-2 rounded-full border-2 border-ink bg-white px-4 py-1 text-[clamp(18px,1.6vw,30px)]">
           Sala {view.roomCode}
         </span>

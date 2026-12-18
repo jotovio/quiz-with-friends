@@ -26,6 +26,7 @@ const settingsSchema = z
     maxPlayers: z.number().int(),
     autoAdvance: z.boolean(),
     allowEditAnswer: z.boolean(),
+    answerTimeLimitSec: z.number().int().nullable(),
   })
   .partial();
 
@@ -98,6 +99,9 @@ function definedSettings(input: z.infer<typeof settingsSchema>): Partial<GameSet
   if (input.maxPlayers !== undefined) settings.maxPlayers = input.maxPlayers;
   if (input.autoAdvance !== undefined) settings.autoAdvance = input.autoAdvance;
   if (input.allowEditAnswer !== undefined) settings.allowEditAnswer = input.allowEditAnswer;
+  if (input.answerTimeLimitSec !== undefined) {
+    settings.answerTimeLimitSec = input.answerTimeLimitSec;
+  }
   return settings;
 }
 

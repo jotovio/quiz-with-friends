@@ -1,10 +1,12 @@
 import { useId, useState, type FormEvent } from 'react';
 import { LIMITS } from '../../../../shared/game/limits';
 import type { GameView } from '../../../../shared/game/views';
+import { useServerNow } from '../../realtime/clock';
 import { api } from '../../session/api';
 import { CrayonButton } from '../../ui/CrayonButton';
 import { ErrorText } from '../../ui/Notice';
 import { PaperCard } from '../../ui/PaperCard';
+import { Countdown } from '../timer/Countdown';
 import { AnsweredRow } from './AnsweredRow';
 import { ProgressSegments } from './ProgressSegments';
 import { QuestionCard } from './QuestionCard';
@@ -63,6 +65,10 @@ export function PlayerAnswer({ view }: { view: GameView }) {
   }
   if ((sent !== null) !== hadAnswer) setHadAnswer(sent !== null);
 
+  const deadline = question?.deadline ?? null;
+  const now = useServerNow(250, deadline !== null);
+  const timeUp = deadline !== null && now >= deadline;
+
   if (!question || !view.answerProgress) return null;
 
   const tooLong = charCount(text) > LIMITS.answerMaxLength;
@@ -81,7 +87,7 @@ export function PlayerAnswer({ view }: { view: GameView }) {
     if (!result.ok) {
       setSentIndex(null);
       setError(
-        result.error.code === 'wrong_phase'
+        result.error.code === 'wrong_phase' && view.currentQuestion?.index !== index
           ? 'Essa pergunta já foi encerrada.'
           : result.error.message,
       );
@@ -101,6 +107,10 @@ export function PlayerAnswer({ view }: { view: GameView }) {
         <ProgressSegments current={index} total={view.totalQuestions} />
       </div>
 
+      {deadline !== null && (
+        <Countdown key={index} opensAt={question.opensAt} deadline={deadline} size="phone" />
+      )}
+
       {missedPrevious && (
         <p
           role="status"
@@ -114,7 +124,20 @@ export function PlayerAnswer({ view }: { view: GameView }) {
         <QuestionCard text={question.text} animationKey={index} />
       </div>
 
-      {showForm ? (
+      {showForm && timeUp ? (
+        <PaperCard color="white" tilt={-1} tape="rgb(217 58 43 / 0.6)">
+          <div className="flex flex-col gap-2" role="status">
+            <p className="anim-pop m-0 font-hand text-[34px] leading-tight text-crayon-red">
+              Tempo esgotado!
+            </p>
+            <p className="m-0 text-xl text-ink-soft">
+              {sent !== null
+                ? 'Valeu a resposta que você já tinha enviado.'
+                : 'Esta pergunta ficou sem a sua resposta. Fique pronto para a próxima!'}
+            </p>
+          </div>
+        </PaperCard>
+      ) : showForm ? (
         <form onSubmit={handleSubmit} className="flex flex-col gap-3" noValidate>
           <label htmlFor={fieldId} className="text-xl">
             Sua resposta

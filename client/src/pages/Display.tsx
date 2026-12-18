@@ -127,7 +127,7 @@ function DisplayContent({ view }: { view: GameView }) {
         <PaperCard color="postit" tilt={-1.2}>
           <div className="flex flex-col gap-4">
             <h1 className="anim-slap m-0 text-[clamp(40px,5vw,96px)] leading-tight">
-              Todas as respostas chegaram!
+              Respostas encerradas!
             </h1>
             <p className="m-0 text-[clamp(22px,2.2vw,42px)] leading-snug">
               Em instantes, as respostas aparecem aqui.

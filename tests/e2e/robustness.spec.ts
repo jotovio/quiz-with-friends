@@ -31,7 +31,7 @@ test('recarregar a página em cada fase não perde nada', async ({ browser }) =>
 
   // O console recarrega depois das respostas e continua de onde parou.
   await answer(bia, 'Wi-Fi da vizinha');
-  await expect(host.getByRole('heading', { name: 'Todas as respostas chegaram!' })).toBeVisible();
+  await expect(host.getByRole('heading', { name: 'Respostas encerradas!' })).toBeVisible();
   await host.reload();
   await expect(host.getByRole('button', { name: 'Começar a revelação' })).toBeVisible();
   await host.getByRole('button', { name: 'Começar a revelação' }).click();
