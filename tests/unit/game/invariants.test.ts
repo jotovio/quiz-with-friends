@@ -3,6 +3,7 @@ import { AVATAR_COLORS } from '../../../shared/avatars/catalog';
 import { LIMITS } from '../../../shared/game/limits';
 import { applyCommand } from '../../../shared/game/machine';
 import { computeRanking } from '../../../shared/game/ranking';
+import { ANSWER_GRACE_MS } from '../../../shared/game/timing';
 import type { Actor, Command, GameState } from '../../../shared/game/types';
 import { newGame, NOW } from './helpers';
 
@@ -131,4 +132,80 @@ describe('invariantes sob ações aleatórias', () => {
       }
     }
   });
+});
+
+/** Mesmas regras, agora com tempo para responder, abertura das perguntas e o alarme do servidor. */
+function checkTiming(state: GameState, now: number): void {
+  expect(state.phaseStartedAt).toBeLessThanOrEqual(now);
+  if (state.phase !== 'answering') {
+    expect(state.answerWindow).toBeNull();
+    return;
+  }
+  const window = state.answerWindow;
+  expect(window).not.toBeNull();
+  if (!window) return;
+  expect(window.opensAt - state.phaseStartedAt).toBe(state.questionIntroMs);
+  const limit = state.settings.answerTimeLimitSec;
+  expect(window.deadline).toBe(limit === null ? null : window.opensAt + limit * 1_000);
+  // Nenhuma resposta da pergunta aberta chegou depois do prazo com tolerância.
+  const question = state.questions[state.questionIndex];
+  for (const answer of Object.values(state.answers[question?.id ?? ''] ?? {})) {
+    if (answer.status === 'submitted' && window.deadline !== null) {
+      expect(answer.at).toBeLessThanOrEqual(window.deadline + ANSWER_GRACE_MS);
+    }
+  }
+}
+
+describe('invariantes com tempo para responder', () => {
+  const reasons = new Set<string>();
+
+  afterAll(() => {
+    // O teste aleatório passa por todos os motivos de ficar sem resposta.
+    expect([...reasons]).toEqual(expect.arrayContaining(['timeout', 'closed', 'disconnected']));
+  });
+
+  it.each([3, 11, 2024])(
+    'prazos, abertura e alarme nunca quebram as regras (semente %i)',
+    (seed) => {
+      const next = random(seed);
+      let state = newGame(3, { maxPlayers: 4, answerTimeLimitSec: 10 }, 3_000);
+      let now = NOW;
+
+      for (let step = 0; step < 1_500; step += 1) {
+        now += Math.floor(next() * 2_500);
+        const roll = next();
+        let actor: Actor;
+        let command: Command;
+        if (roll < 0.06) {
+          actor = { role: 'system' };
+          command = { type: 'expire_question', questionIndex: Math.floor(next() * 3) };
+        } else if (roll < 0.1) {
+          actor = { role: 'system' };
+          command = {
+            type: 'set_connection',
+            playerId: PLAYERS[Math.floor(next() * PLAYERS.length)]!,
+            connected: next() < 0.5,
+          };
+        } else {
+          ({ actor, command } = randomAction(next));
+        }
+
+        const result = applyCommand(state, actor, command, { now });
+        if (!result.ok) continue;
+        state = result.value;
+        checkInvariants(state);
+        checkTiming(state, now);
+        for (const answers of Object.values(state.answers)) {
+          for (const answer of Object.values(answers)) {
+            if (answer.status === 'missed') {
+              expect(answer.missedReason).toBeDefined();
+              reasons.add(answer.missedReason ?? '');
+            } else {
+              expect(answer.missedReason).toBeUndefined();
+            }
+          }
+        }
+      }
+    },
+  );
 });

@@ -6,4 +6,4 @@ export const DEV_CLIENT_PORT = PUBLIC_PORT;
 export const DEV_SERVER_PORT = 3001;
 
 export const APP_NAME = 'QuizWithFriends';
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.1.0';

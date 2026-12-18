@@ -117,4 +117,15 @@ test('pódio: luzes, holofotes, 3º, 2º, rufar e campeão em sincronia, sem rec
   await expectNoHorizontalScroll(caio);
   await tv.waitForTimeout(600);
   await tv.screenshot({ path: `${SCREENS}/74-tv-podio-final.png` });
+
+  // Num projetor 1280×720 e num notebook, o final cabe sem rolagem lateral.
+  for (const [width, height] of [
+    [1280, 720],
+    [1366, 768],
+  ] as const) {
+    await tv.setViewportSize({ width, height });
+    await expectNoHorizontalScroll(tv);
+  }
+  await tv.screenshot({ path: `${SCREENS}/75-tv-podio-final-1366.png`, fullPage: true });
+  await expectNoHorizontalScroll(host);
 });

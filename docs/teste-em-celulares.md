@@ -32,9 +32,24 @@ errado (modelo do celular, navegador e o que aconteceu).
 - [ ] Desligar o Wi-Fi do celular por 10 segundos e religar durante a votação: o celular volta
       sozinho e ainda dá para votar.
 
+## Novidades da 1.1.0
+
+- [ ] Exportar a sala, fechar tudo, abrir de novo e importar o arquivo: perguntas, quebras de linha e
+      opções voltam iguais.
+- [ ] Com tempo de 15 s: a contagem aparece na TV e no celular, fica vermelha nos últimos 10 s, e a
+      pergunta fecha sozinha quando zera.
+- [ ] Bloquear o celular no meio da contagem e desbloquear: a contagem continua de onde estava.
+- [ ] Cada pergunta abre com a folha cobrindo a anterior e o número indo para o cabeçalho, ao mesmo
+      tempo na TV e nos celulares.
+- [ ] Na TV, tocar em **Ativar som**: a abertura da pergunta, a contagem dos últimos segundos e o
+      pódio tocam só na TV. Com a TV fechada, os sons saem do console.
+- [ ] No celular, enviar resposta e votar fazem um som curto; o botão de som desliga.
+
 ## Resultado
 
-- [ ] O pódio revela o 3º, o 2º e o campeão na TV, e o papel picado aparece.
+- [ ] O pódio escurece a TV, os holofotes revelam o 3º, o 2º e, depois do rufar, o campeão com
+      papel picado.
+- [ ] Recarregar a TV no meio do pódio continua do ponto certo.
 - [ ] Cada celular mostra a colocação certa, os pontos e a resposta mais votada.
 - [ ] "Jogar de novo" leva todos de volta ao lobby sem precisar escanear de novo.
 
