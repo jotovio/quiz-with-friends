@@ -1,3 +1,4 @@
+import { audio } from '../../audio/AudioManager';
 import { MISSED_LABELS } from './MissingAnswers';
 import { useState } from 'react';
 import type { GameView } from '../../../../shared/game/views';
@@ -32,6 +33,7 @@ export function PlayerReveal({ view }: { view: GameView }) {
     const result = await api.playerCommand({ type: 'cast_vote', authorId: selected });
     setSending(false);
     if (!result.ok) setError(result.error.message);
+    else audio.play('voteConfirmed');
   }
 
   let heading = 'Respostas na TV';

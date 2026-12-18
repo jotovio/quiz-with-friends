@@ -7,7 +7,9 @@ import { RevealStage } from '../features/reveal/RevealStage';
 import { Podium } from '../features/results/Podium';
 import { RankingList } from '../features/results/RankingList';
 import { ScoringNote } from '../features/results/ScoringNote';
+import { useRoomSounds } from '../audio/useRoomSounds';
 import { useRoom } from '../session/useRoom';
+import { SoundControl } from '../ui/SoundControl';
 import { useWakeLock } from '../ui/useWakeLock';
 import { JoinInfo } from '../ui/JoinInfo';
 import { Logo } from '../ui/Logo';
@@ -26,6 +28,8 @@ export function Display() {
     roomCode && token ? { role: 'display', roomCode, token } : null;
   const room = useRoom(credentials);
   useWakeLock();
+  // A TV é o alto-falante da sala.
+  useRoomSounds(room.update?.view ?? null, true);
 
   if (room.status === 'missing' || room.status === 'ended') {
     return (
@@ -49,6 +53,9 @@ export function Display() {
         </p>
       )}
       <DisplayContent view={view} />
+      <div className="fixed right-4 bottom-4 opacity-80 focus-within:opacity-100 hover:opacity-100">
+        <SoundControl />
+      </div>
     </main>
   );
 }
