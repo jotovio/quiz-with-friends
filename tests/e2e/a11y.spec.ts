@@ -72,7 +72,7 @@ test('as telas principais passam na verificação de acessibilidade', async ({ b
   await bia.getByRole('button', { name: /Imposto de Renda/ }).click();
   await bia.getByRole('button', { name: 'Confirmar voto' }).click();
   await host.getByRole('button', { name: 'Ver o pódio' }).click();
-  await expect(tv.getByText(/Campeões?!/)).toBeVisible({ timeout: 10_000 });
+  await expect(tv.getByText(/Campeões?!/)).toBeVisible({ timeout: 20_000 });
   await expectAccessible(tv, 'pódio na TV');
 
   await host.getByRole('button', { name: 'Ver ranking completo' }).click();

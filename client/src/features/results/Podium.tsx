@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { PODIUM_CUES, revealedPlaces } from '../../../../shared/game/podium';
 import type { RankingEntry } from '../../../../shared/game/ranking';
 import { Avatar } from '../../avatars/Avatar';
+import { serverNow, useServerNow } from '../../realtime/clock';
 import { Confetti } from './Confetti';
 import { place, points } from './format';
-
-const STEP_MS = 1_600;
 
 const STYLES = {
   1: {
@@ -24,51 +24,116 @@ const STYLES = {
   },
 } as const;
 
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
+type Place = 1 | 2 | 3;
+
+/** O papel picado só cai no momento do campeão (não de novo para quem recarrega depois). */
+const CONFETTI_WINDOW_MS = 4_000;
+
+interface PodiumProps {
+  ranking: RankingEntry[];
+  /** Início da fase do pódio, pelo relógio do servidor. */
+  startedAt: number;
+  /**
+   * true: a apresentação com luzes, holofotes e revelações em sequência.
+   * false: o pódio completo e iluminado, sem apresentação (fase do ranking).
+   */
+  live?: boolean;
 }
 
 /**
- * Pódio dos três primeiros. Revela o 3º, depois o 2º e por último o campeão.
- * Empatados sobem juntos no mesmo degrau. Com "reduzir movimento", aparece tudo de uma vez.
+ * Pódio dos três primeiros. Na apresentação, a tela escurece, dois holofotes passeiam,
+ * param no 3º e no 2º lugar, agitam durante o rufar e se juntam no campeão, que aparece
+ * com papel picado. Empatados sobem juntos no mesmo degrau, e o holofote ilumina o degrau
+ * inteiro. Tudo segue o horário do servidor; com movimento reduzido, as revelações
+ * acontecem nos mesmos momentos, mas sem luzes se mexendo.
  */
-export function Podium({ ranking }: { ranking: RankingEntry[] }) {
-  const [revealed, setRevealed] = useState(() => (prefersReducedMotion() ? 3 : 0));
+export function Podium({ ranking, startedAt, live = true }: PodiumProps) {
+  // Medido ao montar: as animações CSS começam do ponto certo (atraso negativo).
+  const [mountElapsed] = useState(() => (live ? serverNow() - startedAt : Infinity));
+  const now = useServerNow(100, live && mountElapsed < PODIUM_CUES.end);
+  const elapsed = live ? Math.max(mountElapsed, now - startedAt) : Infinity;
+  const showing = live && elapsed < PODIUM_CUES.end;
+  const revealed = revealedPlaces(elapsed);
+  const sinceChampion = elapsed - PODIUM_CUES.champion;
+  const burst =
+    live &&
+    sinceChampion >= 0 &&
+    sinceChampion < CONFETTI_WINDOW_MS &&
+    mountElapsed < PODIUM_CUES.champion + 1_000;
 
-  useEffect(() => {
-    if (revealed >= 3) return;
-    const timer = setTimeout(() => setRevealed((step) => step + 1), STEP_MS);
-    return () => clearTimeout(timer);
-  }, [revealed]);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const stepRefs = useRef<Partial<Record<Place, HTMLLIElement | null>>>({});
+
+  // Onde fica cada degrau, para os holofotes saberem para onde ir.
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    if (!showing || !stage) return;
+    const measure = () => {
+      const area = stage.getBoundingClientRect();
+      const center = area.left + area.width / 2;
+      for (const position of [1, 2, 3] as const) {
+        const step = stepRefs.current[position];
+        const box = step?.getBoundingClientRect();
+        const x = box ? box.left + box.width / 2 - center : 0;
+        stage.style.setProperty(`--x${position}`, `${x}px`);
+      }
+      stage.style.setProperty('--sweep', `${area.width * 0.38}px`);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, [showing]);
 
   const places = ([2, 1, 3] as const)
     .map((position) => ({ position, entries: ranking.filter((e) => e.position === position) }))
     .filter((item) => item.entries.length > 0);
-
-  // Ordem da revelação: 3º lugar no passo 1, 2º no passo 2, 1º no passo 3.
-  const isShown = (position: 1 | 2 | 3) => revealed >= 4 - position;
   const champions = ranking.filter((entry) => entry.position === 1);
+  const style = {
+    '--show-ms': `${PODIUM_CUES.end}ms`,
+    '--show-delay': `${-Math.max(0, mountElapsed)}ms`,
+  } as CSSProperties;
 
   return (
-    <div className="relative flex flex-1 flex-col items-center justify-end gap-6">
-      {isShown(1) && <Confetti />}
+    <div
+      ref={stageRef}
+      className="relative flex flex-1 flex-col items-center justify-end gap-6"
+      style={showing ? style : undefined}
+      data-podium={showing ? 'show' : 'done'}
+    >
+      {showing && (
+        <>
+          <div aria-hidden="true" className="podium-dim pointer-events-none fixed inset-0 z-10" />
+          <div aria-hidden="true" className="podium-beam podium-beam-a z-30" />
+          <div aria-hidden="true" className="podium-beam podium-beam-b z-30" />
+        </>
+      )}
+      {burst && (
+        <div className="pointer-events-none absolute inset-0 z-40">
+          <Confetti pieces={60} />
+        </div>
+      )}
+
       <p role="status" className="sr-only">
         {places
-          .filter((item) => isShown(item.position))
+          .filter((item) => revealed.has(item.position))
           .map((item) => `${place(item.position)}: ${item.entries.map((e) => e.name).join(' e ')}`)
           .join('. ')}
       </p>
 
-      <ol className="m-0 flex w-full max-w-6xl list-none items-end justify-center gap-[clamp(10px,2vw,36px)] p-0">
+      <ol className="relative z-20 m-0 flex w-full max-w-6xl list-none items-end justify-center gap-[clamp(10px,2vw,36px)] p-0">
         {places.map(({ position, entries }) => {
-          const shown = isShown(position);
-          const style = STYLES[position];
+          const shown = revealed.has(position);
+          const look = STYLES[position];
           return (
             <li
               key={position}
+              ref={(element) => {
+                stepRefs.current[position] = element;
+              }}
               aria-hidden={!shown}
+              data-place={position}
+              data-revealed={shown}
               className="flex max-w-[clamp(220px,26vw,460px)] min-w-0 flex-1 basis-0 flex-col items-center"
               style={{ order: position === 1 ? 2 : position === 2 ? 1 : 3 }}
             >
@@ -82,25 +147,27 @@ export function Podium({ ranking }: { ranking: RankingEntry[] }) {
                     )}
                     <div className="anim-slap flex flex-wrap justify-center gap-2">
                       {entries.map((entry) => (
-                        <Avatar key={entry.playerId} avatar={entry.avatar} size={style.avatar} />
+                        <Avatar key={entry.playerId} avatar={entry.avatar} size={look.avatar} />
                       ))}
                     </div>
-                    <span className="text-center text-[clamp(22px,2.4vw,48px)] leading-tight break-words">
-                      {entries.map((entry) => entry.name).join(' e ')}
-                    </span>
-                    <span className="text-[clamp(18px,1.7vw,34px)] text-ink-soft">
-                      {points(entries[0]?.points ?? 0)}
+                    <span className="flex max-w-full flex-col items-center rounded-[14px_18px_12px_16px] border-2 border-ink bg-white px-4 py-1 text-center shadow-sticker">
+                      <span className="text-[clamp(22px,2.4vw,48px)] leading-tight break-words">
+                        {entries.map((entry) => entry.name).join(' e ')}
+                      </span>
+                      <span className="text-[clamp(18px,1.7vw,34px)] text-ink-soft">
+                        {points(entries[0]?.points ?? 0)}
+                      </span>
                     </span>
                   </>
                 ) : (
-                  <span className="font-hand text-[clamp(60px,7vw,140px)] leading-none text-ink-soft/50">
+                  <span className="rounded-full border-2 border-ink bg-white px-5 font-hand text-[clamp(60px,7vw,140px)] leading-none text-ink-soft">
                     ?
                   </span>
                 )}
               </div>
               <div
-                className={`flex w-full items-start justify-center rounded-t-[18px] border-3 border-b-0 border-ink pt-3 ${style.block}`}
-                style={{ height: style.height }}
+                className={`flex w-full items-start justify-center rounded-t-[18px] border-3 border-b-0 border-ink pt-3 ${look.block}`}
+                style={{ height: look.height }}
               >
                 <span className="font-hand text-[clamp(40px,5vw,110px)] leading-none">
                   {position}º

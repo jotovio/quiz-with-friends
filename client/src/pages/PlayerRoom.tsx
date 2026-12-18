@@ -1,3 +1,5 @@
+import { PODIUM_CUES } from '../../../shared/game/podium';
+import { useServerNow } from '../realtime/clock';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import type { AvatarChoice } from '../../../shared/avatars/catalog';
@@ -75,6 +77,9 @@ function PlayerScreen({ view, hostOnline }: { view: GameView; hostOnline: boolea
     case 'vote_closed':
       content = <PlayerReveal view={view} />;
       break;
+    case 'podium':
+      content = <PlayerPodium view={view} />;
+      break;
     case 'ranking':
     case 'finished':
       content = <PlayerResult view={view} />;
@@ -83,6 +88,13 @@ function PlayerScreen({ view, hostOnline }: { view: GameView; hostOnline: boolea
       content = <PlayerWaiting view={view} />;
   }
   return <PhoneShell {...shell}>{content}</PhoneShell>;
+}
+
+/** Durante a apresentação do pódio, todos olham para a TV; depois, cada um vê o seu resultado. */
+function PlayerPodium({ view }: { view: GameView }) {
+  const now = useServerNow(250);
+  if (now - view.phaseStartedAt >= PODIUM_CUES.end) return <PlayerResult view={view} />;
+  return <PlayerWaiting view={view} />;
 }
 
 /** Entre as fases: quando não há nada para fazer no celular, o jogador olha para a TV. */

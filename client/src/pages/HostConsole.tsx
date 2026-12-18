@@ -5,9 +5,7 @@ import { formatTimeLimit } from '../../../shared/game/timing';
 import type { GameView } from '../../../shared/game/views';
 import { QuestionStage } from '../features/answering/QuestionStage';
 import { RevealStage } from '../features/reveal/RevealStage';
-import { Podium } from '../features/results/Podium';
-import { RankingList } from '../features/results/RankingList';
-import { ScoringNote } from '../features/results/ScoringNote';
+import { ResultsStage } from '../features/results/ResultsStage';
 import { LobbyQuestions } from '../features/lobby/LobbyQuestions';
 import { ExportRoomDialog } from '../features/quizpack/RoomConfigDialogs';
 import { useConnection } from '../realtime/useConnection';
@@ -202,25 +200,18 @@ function HostScreen({ view, displayToken }: { view: GameView; displayToken: stri
           compact
           actions={button('Ver ranking completo', 'show_ranking', 'red')}
         >
-          <h1 className="m-0 text-center text-[clamp(36px,4.4vw,80px)]">Pódio</h1>
-          <Podium ranking={view.ranking ?? []} />
+          <ResultsStage view={view} live size="console" />
         </HostFrame>
       );
 
     default:
       return (
         <HostFrame {...frame} actions={button('Jogar de novo', 'restart_game', 'green')}>
-          <section aria-labelledby="ranking-final" className="flex w-full max-w-4xl flex-col gap-5">
-            <h2 id="ranking-final" className="m-0 text-[clamp(32px,3.6vw,64px)]">
-              Ranking final
-            </h2>
-            <RankingList ranking={view.ranking ?? []} />
-            <ScoringNote className="text-xl" />
-            <p className="m-0 text-xl text-ink-soft">
-              “Jogar de novo” volta para o lobby com as mesmas pessoas e perguntas. Dá para trocar
-              as perguntas antes de começar.
-            </p>
-          </section>
+          <ResultsStage view={view} live={false} size="console" />
+          <p className="m-0 text-xl text-ink-soft">
+            “Jogar de novo” volta para o lobby com as mesmas pessoas e perguntas. Dá para trocar as
+            perguntas antes de começar.
+          </p>
         </HostFrame>
       );
   }
