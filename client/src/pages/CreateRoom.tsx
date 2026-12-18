@@ -2,7 +2,7 @@ import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { LIMITS } from '../../../shared/game/limits';
 import type { RoomConfig } from '../../../shared/quizpack/quizpack';
-import { ExportRoomDialog, ImportRoomDialog } from '../features/quizpack/RoomConfigDialogs';
+import { ImportRoomDialog } from '../features/quizpack/RoomConfigDialogs';
 import { TimeLimitField } from '../features/timer/TimeLimitField';
 import { api } from '../session/api';
 import { hostStorage } from '../session/storage';
@@ -43,20 +43,6 @@ function loadDraft(): Draft {
   }
 }
 
-function toConfig(draft: Draft): RoomConfig {
-  return {
-    name: draft.roomName,
-    hostName: draft.hostName,
-    settings: {
-      maxPlayers: draft.maxPlayers,
-      autoAdvance: draft.autoAdvance,
-      allowEditAnswer: draft.allowEditAnswer,
-      answerTimeLimitSec: draft.answerTimeLimitSec,
-    },
-    questions: draft.questions,
-  };
-}
-
 function fromConfig(config: RoomConfig): Draft {
   return {
     roomName: config.name,
@@ -76,7 +62,7 @@ export function CreateRoom() {
   const [error, setError] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
   const [sending, setSending] = useState(false);
-  const [dialog, setDialog] = useState<'export' | 'import' | null>(null);
+  const [dialog, setDialog] = useState<'import' | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [timeValid, setTimeValid] = useState(true);
   // Muda quando um arquivo é importado, para o campo de tempo recomeçar com o valor novo.
@@ -156,42 +142,34 @@ export function CreateRoom() {
       </Link>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="m-0 text-[clamp(36px,5vw,56px)] leading-tight">Criar uma sala</h1>
-        <div className="flex flex-wrap gap-3">
-          <CrayonButton
-            variant="white"
-            onClick={() => {
-              setNotice(null);
-              setDialog('import');
-            }}
+        <button
+          type="button"
+          onClick={() => {
+            setNotice(null);
+            setDialog('import');
+          }}
+          className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-white px-4 text-lg text-ink transition-transform hover:-rotate-1"
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
           >
-            Importar sala
-          </CrayonButton>
-          <CrayonButton
-            variant="white"
-            onClick={() => {
-              setNotice(null);
-              setDialog('export');
-            }}
-          >
-            Exportar sala
-          </CrayonButton>
-        </div>
+            <path d="M12 15V3m0 0L7 8m5-5 5 5M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" />
+          </svg>
+          Importar sala
+        </button>
       </div>
       <p role="status" className="m-0 text-xl text-ink-green empty:hidden">
         {notice}
       </p>
 
-      <ExportRoomDialog
-        open={dialog === 'export'}
-        config={toConfig(draft)}
-        onClose={() => setDialog(null)}
-        onExported={(fileName) => {
-          setDialog(null);
-          setNotice(
-            `Configuração exportada no arquivo “${fileName}”. Procure na pasta de downloads.`,
-          );
-        }}
-      />
       <ImportRoomDialog
         open={dialog === 'import'}
         hasData={hasData}

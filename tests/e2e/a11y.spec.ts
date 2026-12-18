@@ -33,9 +33,6 @@ test('as telas principais passam na verificação de acessibilidade', async ({ b
   await editor.goto('/criar');
   await editor.getByLabel('Tempo para responder').selectOption('Personalizado');
   await expectAccessible(editor, 'editor com tempo personalizado no celular');
-  await editor.getByRole('button', { name: 'Exportar sala' }).click();
-  await expectAccessible(editor, 'janela de exportar no celular');
-  await editor.getByRole('button', { name: 'Cancelar' }).click();
   await editor.getByRole('button', { name: 'Importar sala' }).click();
   await expectAccessible(editor, 'janela de importar no celular');
 

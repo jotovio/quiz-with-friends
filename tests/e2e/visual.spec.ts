@@ -44,3 +44,49 @@ test('título com as palavras separadas, nomes sem cortes e tela de pergunta lim
   }
   await tv.screenshot({ path: `${SCREENS}/80-tv-pergunta-limpa.png` });
 });
+
+test('menu do administrador fica fixo no pé da tela, com todos os controles', async ({
+  browser,
+}) => {
+  const { host, roomCode } = await createRoom(browser, ['Pergunta um?', 'Pergunta dois?']);
+  const ana = await phone(browser);
+  await joinAs(ana, roomCode, 'Ana');
+  const bar = host.getByRole('navigation', { name: 'Controles do administrador' });
+
+  for (const name of [
+    'Editar perguntas',
+    'Exportar sala',
+    'Abrir tela da TV',
+    'Encerrar sala',
+    'Começar partida',
+  ]) {
+    await expect(bar.getByRole('button', { name })).toBeVisible();
+  }
+  await expect(bar.getByText('Conectado ao servidor')).toBeVisible();
+  await expect(
+    bar.getByRole('button', { name: /Ativar som|Som ligado|Som desligado/ }),
+  ).toBeVisible();
+
+  for (const [width, height] of [
+    [1366, 768],
+    [820, 1180],
+    [390, 844],
+  ] as const) {
+    await host.setViewportSize({ width, height });
+    for (const scroll of [0, 10_000]) {
+      await host.evaluate((y) => window.scrollTo(0, y), scroll);
+      const box = await bar.boundingBox();
+      expect(Math.round(box!.y + box!.height)).toBe(height);
+      expect(box!.width).toBeLessThanOrEqual(width);
+    }
+    // Rolando até o fim, o último conteúdo da página fica acima do menu.
+    const lastContent = await host.evaluate(() => {
+      const main = document.querySelector('main')!;
+      const items = [...main.children].filter((child) => child.tagName !== 'NAV');
+      return items.at(-1)!.getBoundingClientRect().bottom;
+    });
+    const top = (await bar.boundingBox())!.y;
+    expect(lastContent).toBeLessThanOrEqual(top + 1);
+    await host.screenshot({ path: `${SCREENS}/81-menu-admin-${width}.png` });
+  }
+});

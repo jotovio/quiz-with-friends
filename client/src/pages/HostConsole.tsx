@@ -1,21 +1,17 @@
 import { useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { LIMITS } from '../../../shared/game/limits';
 import { formatTimeLimit } from '../../../shared/game/timing';
+import type { HostRequest } from '../../../shared/events';
 import type { GameView } from '../../../shared/game/views';
 import { QuestionStage } from '../features/answering/QuestionStage';
 import { RevealStage } from '../features/reveal/RevealStage';
 import { ResultsStage } from '../features/results/ResultsStage';
-import { LobbyQuestions } from '../features/lobby/LobbyQuestions';
-import { ExportRoomDialog } from '../features/quizpack/RoomConfigDialogs';
-import { useConnection } from '../realtime/useConnection';
+import { AdminBar } from '../features/host/AdminBar';
 import { api } from '../session/api';
 import { hostStorage } from '../session/storage';
 import { useRoom } from '../session/useRoom';
 import { useWakeLock } from '../ui/useWakeLock';
 import { isRoomSpeaker, useRoomSounds } from '../audio/useRoomSounds';
-import { ConnectionSticker } from '../ui/ConnectionSticker';
-import { SoundControl } from '../ui/SoundControl';
 import { CrayonButton, CrayonLink } from '../ui/CrayonButton';
 import { JoinInfo } from '../ui/JoinInfo';
 import { Logo } from '../ui/Logo';
@@ -94,7 +90,12 @@ function HostScreen({ view, displayToken }: { view: GameView; displayToken: stri
       {label}
     </CrayonButton>
   );
-  const frame = { view, displayToken, error };
+  const frame = {
+    view,
+    displayToken,
+    error,
+    onCommand: (request: HostRequest) => void command(request),
+  };
   const last = view.questionIndex >= view.totalQuestions - 1;
 
   switch (view.phase) {
@@ -221,6 +222,7 @@ interface HostFrameProps {
   view: GameView;
   displayToken: string | null;
   error: string | null;
+  onCommand: (request: HostRequest) => void;
   children: ReactNode;
   /** Botões principais do rodapé (por exemplo, "Começar partida"). */
   actions?: ReactNode;
@@ -234,67 +236,23 @@ function HostFrame({
   error,
   children,
   actions,
+  onCommand,
   compact = false,
 }: HostFrameProps) {
-  const navigate = useNavigate();
-  const connection = useConnection();
-  const [confirmClose, setConfirmClose] = useState(false);
-  const [closeError, setCloseError] = useState<string | null>(null);
-
-  async function closeRoom() {
-    const result = await api.closeRoom();
-    if (!result.ok) return setCloseError(result.error.message);
-    hostStorage.clear();
-    navigate('/');
-  }
-
-  function openDisplay() {
-    if (!displayToken) return;
-    const url = `/tela?sala=${encodeURIComponent(view.roomCode)}&t=${encodeURIComponent(displayToken)}`;
-    window.open(url, 'qwf-tela', 'noopener');
-  }
-
-  const message = error ?? closeError;
-
   return (
-    <main className="paper-margin mx-auto flex min-h-dvh max-w-[1800px] flex-col gap-8 px-[var(--margin-x)] pt-[clamp(24px,4vw,60px)] pb-6">
+    <main className="paper-margin mx-auto flex min-h-dvh max-w-[1800px] flex-col gap-8 px-[var(--margin-x)] pt-[clamp(24px,4vw,60px)] pb-[calc(var(--admin-bar-h,110px)+28px)]">
       {!compact && (
-        <header className="flex flex-col gap-2">
-          <Logo size="clamp(30px, 4vw, 72px)" />
-          <h1 className="m-0 text-[clamp(34px,4.2vw,72px)] leading-tight">{view.roomName}</h1>
+        <header className="flex flex-col items-center gap-2 text-center">
+          <Logo size="clamp(30px, 4vw, 72px)" className="justify-center" />
+          <h1 className="m-0 text-[clamp(30px,3.4vw,60px)] leading-tight">{view.roomName}</h1>
         </header>
       )}
 
       {children}
 
-      {message && <ErrorText>{message}</ErrorText>}
+      {error && <ErrorText>{error}</ErrorText>}
 
-      <footer className="mt-auto flex flex-wrap items-center justify-between gap-4 border-t-2 border-dashed border-ink-soft/40 pt-5">
-        <div className="flex flex-wrap items-center gap-4">
-          <ConnectionSticker status={connection} />
-          <SoundControl />
-        </div>
-        <div className="flex flex-wrap gap-4">
-          {confirmClose ? (
-            <>
-              <CrayonButton variant="red" onClick={() => void closeRoom()}>
-                Sim, encerrar
-              </CrayonButton>
-              <CrayonButton variant="white" onClick={() => setConfirmClose(false)}>
-                Continuar jogando
-              </CrayonButton>
-            </>
-          ) : (
-            <CrayonButton variant="white" onClick={() => setConfirmClose(true)}>
-              Encerrar sala
-            </CrayonButton>
-          )}
-          <CrayonButton variant="white" onClick={openDisplay} disabled={!displayToken}>
-            Abrir tela da TV
-          </CrayonButton>
-          {actions}
-        </div>
-      </footer>
+      <AdminBar view={view} displayToken={displayToken} actions={actions} onCommand={onCommand} />
     </main>
   );
 }
@@ -309,8 +267,6 @@ function HostLobby({
   const onKick = (playerId: string) => onCommand({ command: { type: 'kick_player', playerId } });
   const players = view.players.filter((player) => player.status === 'active');
   const canStart = players.length >= LIMITS.minPlayers;
-  const [exporting, setExporting] = useState(false);
-  const [exported, setExported] = useState<string | null>(null);
 
   return (
     <>
@@ -358,44 +314,6 @@ function HostLobby({
           </p>
         </section>
       </div>
-
-      {view.questions && <LobbyQuestions questions={view.questions} onCommand={onCommand} />}
-
-      {view.questions && (
-        <div className="flex flex-wrap items-center gap-4">
-          <CrayonButton
-            variant="white"
-            onClick={() => {
-              setExported(null);
-              setExporting(true);
-            }}
-          >
-            Exportar sala
-          </CrayonButton>
-          <p role="status" className="m-0 text-xl text-ink-green empty:hidden">
-            {exported && `Configuração exportada no arquivo “${exported}”.`}
-          </p>
-          <ExportRoomDialog
-            open={exporting}
-            config={{
-              name: view.roomName,
-              hostName: view.hostName,
-              settings: {
-                maxPlayers: view.settings.maxPlayers,
-                autoAdvance: view.settings.autoAdvance,
-                allowEditAnswer: view.settings.allowEditAnswer,
-                answerTimeLimitSec: view.settings.answerTimeLimitSec,
-              },
-              questions: view.questions.map((question) => question.text),
-            }}
-            onClose={() => setExporting(false)}
-            onExported={(fileName) => {
-              setExporting(false);
-              setExported(fileName);
-            }}
-          />
-        </div>
-      )}
     </>
   );
 }

@@ -7,14 +7,25 @@
 2. Baixe o projeto e, dentro da pasta, rode `npm install` uma vez.
 3. Ligue o computador e os celulares **no mesmo Wi-Fi**.
 
+## Menu do administrador
+
+No console, os controles ficam num menu fixo no pé da tela, mesmo quando você rola a página:
+conexão, som, **Editar perguntas** (enquanto a sala espera os jogadores), **Exportar sala**, **Abrir
+tela da TV**, **Encerrar sala** e a ação principal do momento, como **Começar partida**. Em telas
+estreitas, o menu ocupa duas linhas.
+
+Em **Editar perguntas** dá para corrigir, apagar, adicionar e mudar a ordem das perguntas. As
+mudanças valem na hora.
+
 ## Guardar e reaproveitar uma sala
 
-Na tela **Criar uma sala**, o botão **Exportar sala** salva um arquivo `.quizpack` com o nome da
-sala, as opções e as perguntas. Assim dá para preparar tudo com antecedência ou repetir a mesma
-brincadeira em outra festa. O lobby também tem esse botão, para guardar as perguntas que você
-ajustou depois de criar a sala.
+Depois de criar a sala, o botão **Exportar sala**, no menu fixo do pé da tela, salva um arquivo
+`.quizpack` com o nome da sala, as opções e as perguntas, exatamente como estão naquele momento
+(com as edições, as perguntas novas e a ordem atual). Assim dá para preparar tudo com antecedência
+ou repetir a mesma brincadeira em outra festa.
 
-Para usar o arquivo, clique em **Importar sala** e escolha o arquivo. O jogo mostra um resumo
+Para usar o arquivo, clique em **Importar sala**, no topo da tela **Criar uma sala**, e escolha o
+arquivo. O jogo mostra um resumo
 antes de mudar qualquer coisa e avisa se o que está no editor vai ser substituído. A sala não é
 criada sozinha: revise e clique em **Criar sala** quando quiser. Arquivos danificados ou que não
 foram feitos pelo jogo são recusados, e o editor fica como estava.

@@ -33,11 +33,22 @@ test('exportar a sala e importar de novo devolve tudo igual, mesmo com o arquivo
   await source.getByLabel('Seu nome').fill('João');
   await source.getByLabel('Máximo de jogadores').fill('7');
   await source.getByLabel('Deixar trocar a resposta antes de fechar a pergunta').check();
-  const questions = [MULTILINE, SPACED, ACCENTS];
-  for (const [index, question] of questions.entries()) {
+  const typed = [MULTILINE, SPACED, ACCENTS];
+  for (const [index, question] of typed.entries()) {
     if (index > 0) await source.getByRole('button', { name: '+ Adicionar pergunta' }).click();
     await source.getByLabel(`Pergunta ${index + 1}`, { exact: true }).fill(question);
   }
+  // Exportar não existe mais no editor: só depois que a sala é criada.
+  await expect(source.getByRole('button', { name: 'Exportar sala' })).toHaveCount(0);
+  await source.getByRole('button', { name: /Criar sala com/ }).click();
+  const replace = source.getByRole('button', { name: 'Encerrar e criar esta' });
+  await expect(
+    replace.or(source.getByRole('navigation', { name: 'Controles do administrador' })),
+  ).toBeVisible();
+  if (await replace.isVisible()) await replace.click();
+  await expect(source).toHaveURL(/\/host$/);
+  // O servidor só tira os espaços das pontas; o resto do texto fica como foi escrito.
+  const questions = [MULTILINE, SPACED.trim(), ACCENTS];
 
   await source.getByRole('button', { name: 'Exportar sala' }).click();
   const dialog = source.getByRole('dialog', { name: 'Exportar configuração da sala' });
@@ -51,7 +62,7 @@ test('exportar a sala e importar de novo devolve tudo igual, mesmo com o arquivo
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe('churrasco-do-sabado.quizpack');
   await expect(dialog).toBeHidden();
-  await expect(source.getByRole('status')).toHaveText(/Configuração exportada no arquivo/);
+  await expect(source.getByText(/Configuração exportada no arquivo/)).toBeVisible();
 
   const content = await readFile((await download.path())!, 'utf8');
   const document = JSON.parse(content) as {
@@ -154,10 +165,32 @@ test('arquivos inválidos ou maliciosos são recusados e o editor continua intac
   expect(await page.evaluate(() => ({}) as Record<string, unknown>)).not.toHaveProperty('admin');
 });
 
-test('quebras de linha da pergunta aparecem na TV e o lobby exporta a sala', async ({
+test('quebras de linha aparecem na TV e a exportação sai com as perguntas editadas', async ({
   browser,
 }) => {
-  const { host, roomCode } = await createRoom(browser, [MULTILINE]);
+  const { host, roomCode } = await createRoom(browser, [
+    MULTILINE,
+    'Pergunta que vai sumir?',
+    'Terceira?',
+  ]);
+
+  // O administrador edita, apaga, adiciona e reordena pelo botão "Editar perguntas".
+  await host.getByRole('button', { name: 'Editar perguntas' }).click();
+  const editor = host.getByRole('dialog', { name: 'Editar perguntas' });
+  await expect(editor).toBeVisible();
+  await host.screenshot({ path: `${SCREENS}/34-editar-perguntas.png`, animations: 'disabled' });
+  await editor.getByRole('button', { name: 'Apagar a pergunta 2' }).click();
+  await expect(editor.getByText('Pergunta que vai sumir?')).toHaveCount(0);
+  await editor.getByRole('button', { name: 'Editar' }).nth(1).click();
+  await editor.getByLabel('Texto da pergunta 2').fill('Terceira, agora editada?');
+  await editor.getByRole('button', { name: 'Salvar' }).click();
+  await expect(editor.getByText('2. Terceira, agora editada?')).toBeVisible();
+  await editor.getByLabel('Nova pergunta').fill('Novinha?');
+  await editor.getByRole('button', { name: 'Adicionar' }).click();
+  await expect(editor.getByText('3. Novinha?')).toBeVisible();
+  await editor.getByRole('button', { name: 'Subir a pergunta 3' }).click();
+  await expect(editor.getByText('2. Novinha?')).toBeVisible();
+  await editor.getByRole('button', { name: 'Pronto' }).click();
 
   const downloadPromise = host.waitForEvent('download');
   await host.getByRole('button', { name: 'Exportar sala' }).click();
@@ -166,7 +199,11 @@ test('quebras de linha da pergunta aparecem na TV e o lobby exporta a sala', asy
   const document = JSON.parse(await readFile((await download.path())!, 'utf8')) as {
     room: { questions: { text: string }[] };
   };
-  expect(document.room.questions[0]?.text).toBe(MULTILINE);
+  expect(document.room.questions.map((question) => question.text)).toEqual([
+    MULTILINE,
+    'Novinha?',
+    'Terceira, agora editada?',
+  ]);
 
   const ana = await phone(browser);
   const bia = await phone(browser);
