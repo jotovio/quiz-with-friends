@@ -60,6 +60,16 @@ Ao criar a sala, escolha o **Tempo para responder**: sem limite, uma das opçõe
 - Na revelação, quem ficou sem resposta aparece separado por motivo: **Tempo esgotado**, **Sem
   conexão** ou **Não respondeu** (a pergunta foi encerrada antes).
 
+## Som
+
+- Os sons da sala (abertura de cada pergunta, contagem dos últimos segundos e pódio) saem da **tela
+  da TV**. Se ela não estiver aberta, saem do console.
+- Os celulares só tocam os próprios sons: resposta enviada e voto confirmado.
+- Os navegadores só liberam som depois de um toque na página. Na TV, toque uma vez em **Ativar som**,
+  no canto da tela.
+- O botão de som liga e desliga, e no computador há também o controle de volume. A escolha fica
+  guardada no aparelho.
+
 ## Pontuação
 
 - Cada voto recebido vale **10 pontos**.

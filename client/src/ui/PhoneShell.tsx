@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useConnection } from '../realtime/useConnection';
 import { ConnectionSticker } from './ConnectionSticker';
+import { SoundControl } from './SoundControl';
 import { Logo } from './Logo';
 
 interface PhoneShellProps {
@@ -38,6 +39,7 @@ export function PhoneShell({ roomCode, children, footer, hostOnline, hostName }:
 
       <footer className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-2">
         <ConnectionSticker status={connection} />
+        <SoundControl compact />
         {footer}
       </footer>
     </main>

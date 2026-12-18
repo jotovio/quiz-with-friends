@@ -15,7 +15,9 @@ import { api } from '../session/api';
 import { hostStorage } from '../session/storage';
 import { useRoom } from '../session/useRoom';
 import { useWakeLock } from '../ui/useWakeLock';
+import { isRoomSpeaker, useRoomSounds } from '../audio/useRoomSounds';
 import { ConnectionSticker } from '../ui/ConnectionSticker';
+import { SoundControl } from '../ui/SoundControl';
 import { CrayonButton, CrayonLink } from '../ui/CrayonButton';
 import { JoinInfo } from '../ui/JoinInfo';
 import { Logo } from '../ui/Logo';
@@ -28,6 +30,11 @@ const TILTS = [-2, 1.5, -1, 2, -1.5, 1];
 export function HostConsole() {
   const room = useRoom(hostStorage.credentials());
   useWakeLock();
+  // Sem a tela da TV aberta, o console faz o papel de alto-falante da sala.
+  useRoomSounds(
+    room.update?.view ?? null,
+    isRoomSpeaker('host', room.update?.displayOnline ?? false),
+  );
 
   if (room.status === 'missing' || room.status === 'ended') {
     return (
@@ -272,7 +279,10 @@ function HostFrame({
       {message && <ErrorText>{message}</ErrorText>}
 
       <footer className="mt-auto flex flex-wrap items-center justify-between gap-4 border-t-2 border-dashed border-ink-soft/40 pt-5">
-        <ConnectionSticker status={connection} />
+        <div className="flex flex-wrap items-center gap-4">
+          <ConnectionSticker status={connection} />
+          <SoundControl />
+        </div>
         <div className="flex flex-wrap gap-4">
           {confirmClose ? (
             <>

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ComponentProps, type FormEvent } from 'react';
 import { LIMITS } from '../../../../shared/game/limits';
 import type { GameView } from '../../../../shared/game/views';
+import { audio } from '../../audio/AudioManager';
 import { useServerNow } from '../../realtime/clock';
 import { api } from '../../session/api';
 import { CrayonButton } from '../../ui/CrayonButton';
@@ -109,6 +110,7 @@ export function PlayerAnswer({ view }: { view: GameView }) {
       );
       return;
     }
+    audio.play('answerSent');
     saveDraft(view.roomCode, index, '');
     setEditing(false);
     setMissedPrevious(false);
