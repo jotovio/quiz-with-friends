@@ -40,6 +40,13 @@ O terminal mostra o endereço na rede local e um QR Code, e o navegador abre soz
 | Outra rodada      | **Jogar de novo** (as mesmas pessoas voltam ao lobby; dá para editar as perguntas)          |
 | Terminar          | **Encerrar sala**, ou `Ctrl+C` no terminal                                                  |
 
+## Abertura de cada pergunta
+
+Cada pergunta começa com uma abertura de 3 segundos: a folha nova cobre a anterior, o número da
+pergunta aparece grande e depois vai para o cabeçalho. Durante a abertura, o celular ainda não deixa
+responder, e o tempo só começa a contar quando ela termina. Se o aparelho estiver com movimento
+reduzido ativado, nada se mexe, mas a espera é a mesma para todos.
+
 ## Tempo para responder
 
 Ao criar a sala, escolha o **Tempo para responder**: sem limite, uma das opções prontas (15 s a

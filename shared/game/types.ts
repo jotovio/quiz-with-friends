@@ -90,6 +90,8 @@ export interface GameState {
    * no mesmo ponto, inclusive quem recarrega a página no meio.
    */
   phaseStartedAt: number;
+  /** Duração da abertura de cada pergunta (transição), em ms. */
+  questionIntroMs: number;
   /** Janela de respostas da pergunta atual; null fora da fase de respostas. */
   answerWindow: AnswerWindow | null;
   /** Cresce a cada mudança; serve para descartar comandos e eventos antigos. */

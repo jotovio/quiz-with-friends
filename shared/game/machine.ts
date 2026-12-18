@@ -14,6 +14,7 @@ import {
   ANSWER_GRACE_MS,
   EARLY_ANSWER_TOLERANCE_MS,
   isValidAnswerTimeLimit,
+  QUESTION_INTRO_MAX_MS,
   QUESTION_INTRO_MS,
 } from './timing';
 import { cleanMultilineText, cleanText, nameKey, textLength } from './text';
@@ -124,6 +125,8 @@ export interface CreateGameInput {
   hostName: string;
   questions: Question[];
   settings?: Partial<GameSettings>;
+  /** Duração da abertura de cada pergunta; o padrão é QUESTION_INTRO_MS. */
+  questionIntroMs?: number;
   now: number;
 }
 
@@ -175,6 +178,10 @@ export function createGame(input: CreateGameInput): Result<GameState> {
       answers: {},
       votes: {},
       phaseStartedAt: input.now,
+      questionIntroMs: Math.min(
+        QUESTION_INTRO_MAX_MS,
+        Math.max(0, Math.round(input.questionIntroMs ?? QUESTION_INTRO_MS)),
+      ),
       answerWindow: null,
       version: 1,
       createdAt: input.now,
@@ -202,7 +209,7 @@ function checkPermission(state: GameState, actor: Actor, command: Command): Game
 
 /** Abre a janela de respostas da pergunta atual: a contagem começa depois da abertura. */
 function openQuestion(draft: GameState, now: number): void {
-  const opensAt = now + QUESTION_INTRO_MS;
+  const opensAt = now + draft.questionIntroMs;
   const limit = draft.settings.answerTimeLimitSec;
   draft.answerWindow = { opensAt, deadline: limit === null ? null : opensAt + limit * 1_000 };
 }

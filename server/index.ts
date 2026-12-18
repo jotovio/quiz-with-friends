@@ -24,6 +24,16 @@ function portFromArgs(): number | undefined {
   return Number.isInteger(value) && value > 0 && value < 65_536 ? value : undefined;
 }
 
+/**
+ * "--intro-ms 0" encurta a abertura de cada pergunta. Só os testes automáticos usam,
+ * para não esperar a animação a cada rodada.
+ */
+function introFromArgs(): number | undefined {
+  const index = argv.indexOf('--intro-ms');
+  const value = index >= 0 ? Number(argv[index + 1]) : NaN;
+  return Number.isInteger(value) && value >= 0 ? value : undefined;
+}
+
 /** Porta em que este processo escuta. Em desenvolvimento, o Vite fica com a porta pública. */
 const listenPort = dev
   ? DEV_SERVER_PORT
@@ -42,7 +52,8 @@ function sendJson(res: http.ServerResponse, status: number, body: unknown): void
   res.end(JSON.stringify(body));
 }
 
-const manager = new RoomManager();
+const questionIntroMs = introFromArgs();
+const manager = new RoomManager(questionIntroMs !== undefined ? { questionIntroMs } : {});
 
 function serverInfo(): ServerInfo {
   return {

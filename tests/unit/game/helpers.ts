@@ -14,7 +14,11 @@ export const guest: Actor = { role: 'guest' };
 export const system: Actor = { role: 'system' };
 export const player = (playerId: string): Actor => ({ role: 'player', playerId });
 
-export function newGame(questionCount = 2, settings: Partial<GameSettings> = {}): GameState {
+export function newGame(
+  questionCount = 2,
+  settings: Partial<GameSettings> = {},
+  questionIntroMs = 0,
+): GameState {
   const result = createGame({
     roomCode: 'K7RX4P',
     roomName: 'Churrasco do sábado',
@@ -24,6 +28,7 @@ export function newGame(questionCount = 2, settings: Partial<GameSettings> = {})
       text: `Pergunta ${index + 1}?`,
     })),
     settings,
+    questionIntroMs,
     now: NOW,
   });
   if (!result.ok) throw new Error(result.error.message);

@@ -55,6 +55,8 @@ export interface RoomManagerOptions {
   hostAbsentTimeoutMs?: number;
   /** Fecha a sala esse tempo depois do fim da partida. */
   finishedTimeoutMs?: number;
+  /** Duração da abertura de cada pergunta (os testes usam zero). */
+  questionIntroMs?: number;
 }
 
 const MINUTE = 60_000;
@@ -81,6 +83,7 @@ export class RoomManager {
   private readonly newRoomCode: () => string;
   private readonly hostAbsentTimeoutMs: number;
   private readonly finishedTimeoutMs: number;
+  private readonly questionIntroMs: number | undefined;
 
   constructor(options: RoomManagerOptions = {}) {
     this.now = options.now ?? Date.now;
@@ -89,6 +92,7 @@ export class RoomManager {
     this.newRoomCode = options.newRoomCode ?? randomRoomCode;
     this.hostAbsentTimeoutMs = options.hostAbsentTimeoutMs ?? 30 * MINUTE;
     this.finishedTimeoutMs = options.finishedTimeoutMs ?? 15 * MINUTE;
+    this.questionIntroMs = options.questionIntroMs;
   }
 
   get state(): GameState | null {
@@ -120,6 +124,7 @@ export class RoomManager {
       hostName: input.hostName,
       questions: input.questions.map((text) => ({ id: this.newId(), text })),
       ...(input.settings ? { settings: definedSettings(input.settings) } : {}),
+      ...(this.questionIntroMs !== undefined ? { questionIntroMs: this.questionIntroMs } : {}),
       now,
     });
     if (!created.ok) return created;

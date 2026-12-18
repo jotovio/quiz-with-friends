@@ -10,7 +10,7 @@ const OPENS = NOW + QUESTION_INTRO_MS;
 const DEADLINE = OPENS + LIMIT * 1_000;
 
 function timedGame(settings: { autoAdvance?: boolean } = {}): GameState {
-  let state = newGame(2, { answerTimeLimitSec: LIMIT, ...settings });
+  let state = newGame(2, { answerTimeLimitSec: LIMIT, ...settings }, QUESTION_INTRO_MS);
   for (const id of ['ana', 'bia', 'caio']) state = join(state, id);
   return actAt(state, host, { type: 'start_game' }, NOW);
 }
@@ -35,12 +35,26 @@ describe('tempo para responder', () => {
   });
 
   it('sem limite, não há prazo e a pergunta só fecha como antes', () => {
-    let state = newGame(1);
+    let state = newGame(1, {}, QUESTION_INTRO_MS);
     state = join(join(state, 'ana'), 'bia');
     state = actAt(state, host, { type: 'start_game' }, NOW);
     expect(state.answerWindow).toEqual({ opensAt: OPENS, deadline: null });
     const result = attempt(state, system, { type: 'expire_question', questionIndex: 0 }, NOW + 9e9);
     expect(result.ok).toBe(false);
+  });
+
+  it('recusa respostas antes da abertura da pergunta terminar', () => {
+    const state = timedGame();
+    const early = attempt(state, player('ana'), { type: 'submit_answer', text: 'Oi' }, NOW + 100);
+    expect(early.ok).toBe(false);
+    if (!early.ok) expect(early.error.message).toMatch(/ainda não abriu/);
+    const almost = attempt(
+      state,
+      player('ana'),
+      { type: 'submit_answer', text: 'Oi' },
+      OPENS - 200,
+    );
+    expect(almost.ok).toBe(true);
   });
 
   it('aceita respostas até o fim do prazo com a tolerância da rede, e recusa depois', () => {

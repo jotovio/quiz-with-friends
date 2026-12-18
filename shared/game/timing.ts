@@ -10,9 +10,11 @@ export const ANSWER_TIME_MAX_SEC = 600;
 
 /**
  * Abertura de cada pergunta: a transição que mostra o número da pergunta antes de liberar
- * as respostas. O tempo para responder só começa a contar depois dela.
+ * as respostas. O tempo para responder só começa a contar depois dela. Os testes de
+ * integração rodam o servidor com abertura zero, para não esperar a animação.
  */
-export const QUESTION_INTRO_MS = 0;
+export const QUESTION_INTRO_MS = 3_000;
+export const QUESTION_INTRO_MAX_MS = 10_000;
 
 /**
  * Tolerância depois do fim do tempo: uma resposta enviada no último instante pode chegar

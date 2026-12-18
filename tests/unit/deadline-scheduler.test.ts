@@ -10,7 +10,7 @@ describe('alarme do fim do tempo no servidor', () => {
   afterEach(() => vi.useRealTimers());
 
   function setup(limit: number | null) {
-    const manager = new RoomManager();
+    const manager = new RoomManager({ questionIntroMs: 0 });
     const created = manager.createRoom({
       roomName: 'Sala',
       hostName: 'João',
