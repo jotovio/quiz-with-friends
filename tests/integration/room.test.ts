@@ -77,6 +77,11 @@ describe('sala e lobby em tempo real', () => {
     });
     expect(watch.ok).toBe(true);
     await tv.until((d) => d.last?.view.role === 'display' && d.last.view.players.length === 2);
+    // O console fica sabendo que a TV abriu (para não tocar os sons duas vezes) e fechou.
+    await host.until((d) => d.last?.displayOnline === true);
+    expect(Math.abs((host.last?.serverTime ?? 0) - Date.now())).toBeLessThan(5_000);
+    tv.close();
+    await host.until((d) => d.last?.displayOnline === false);
   });
 
   it('o jogador recarrega a página e volta como o mesmo jogador', async () => {

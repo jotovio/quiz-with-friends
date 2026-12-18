@@ -70,6 +70,8 @@ export interface GameView {
   roomName: string;
   hostName: string;
   phase: Phase;
+  /** Início da etapa atual, pelo relógio do servidor (veja GameState.phaseStartedAt). */
+  phaseStartedAt: number;
   settings: GameSettings;
   totalQuestions: number;
   questionIndex: number;
@@ -152,6 +154,7 @@ export function buildView(state: GameState, role: ViewRole, playerId?: string): 
     roomName: state.roomName,
     hostName: state.hostName,
     phase: state.phase,
+    phaseStartedAt: state.phaseStartedAt,
     settings: state.settings,
     totalQuestions: state.questions.length,
     questionIndex: state.questionIndex,

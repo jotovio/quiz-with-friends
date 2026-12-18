@@ -45,6 +45,13 @@ export interface PlayerJoined {
 export interface RoomUpdate {
   view: GameView;
   hostOnline: boolean;
+  /**
+   * A tela separada da TV está aberta. Quando está, é ela que toca os sons da sala
+   * (contagem, pódio), e o console do administrador fica em silêncio para não duplicar.
+   */
+  displayOnline: boolean;
+  /** Horário do servidor no envio; ajuda a estimar a diferença de relógio do aparelho. */
+  serverTime: number;
   /** Só para o administrador e a tela: token da tela separada da TV. */
   displayToken: string | null;
 }

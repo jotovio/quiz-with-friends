@@ -66,6 +66,12 @@ export interface GameState {
   answers: Record<string, Record<string, Answer>>;
   /** votes[questionId][voterId] = id do autor da resposta escolhida */
   votes: Record<string, Record<string, string>>;
+  /**
+   * Quando a etapa atual começou (mudança de fase ou de pergunta), pelo relógio do servidor.
+   * Animações, contagens e o pódio partem deste horário, para que todos os aparelhos fiquem
+   * no mesmo ponto, inclusive quem recarrega a página no meio.
+   */
+  phaseStartedAt: number;
   /** Cresce a cada mudança; serve para descartar comandos e eventos antigos. */
   version: number;
   createdAt: number;
