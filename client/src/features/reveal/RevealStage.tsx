@@ -5,6 +5,7 @@ import { AnsweredRow } from '../answering/AnsweredRow';
 import { ProgressSegments } from '../answering/ProgressSegments';
 import { PaperCard } from '../../ui/PaperCard';
 import { AnswerCard } from './AnswerCard';
+import { highlightFor, LikelyResult, resultSentence, votesFor } from './result';
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
@@ -45,13 +46,33 @@ export function RevealStage({ view, controls }: RevealStageProps) {
         />
       </div>
     );
-  } else if (!reviewing && view.phase === 'vote_closed') {
+  }
+  const result = reveal.result;
+  if (result) {
     status = (
       <span
         role="status"
-        className="anim-slap font-hand text-[clamp(26px,2.6vw,52px)] text-ink-green"
+        data-testid="resultado-da-pergunta"
+        className="anim-slap font-hand text-[clamp(26px,2.6vw,52px)] leading-tight text-ink-green"
       >
-        Votação encerrada! Os pontos só aparecem no final.
+        {resultSentence(result, view.players, view.mode)}
+      </span>
+    );
+  }
+  if (!reviewing && view.phase === 'voting' && view.mode === 'cards') {
+    status = (
+      <div className="flex flex-col gap-1">
+        {status}
+        <span className="text-[clamp(18px,1.5vw,30px)] text-ink-soft">
+          Ninguém sabe quem jogou cada carta: os autores aparecem quando a votação terminar.
+        </span>
+      </div>
+    );
+  }
+  if (!reviewing && view.phase === 'revealing' && view.mode === 'cards') {
+    status = (
+      <span className="font-hand text-[clamp(24px,2.4vw,48px)]">
+        Leiam as cartas: quem jogou cada uma é segredo até o fim da votação!
       </span>
     );
   }
@@ -86,21 +107,28 @@ export function RevealStage({ view, controls }: RevealStageProps) {
         </h2>
       </PaperCard>
 
-      {reveal.answers.length === 0 ? (
+      {view.mode === 'likely' ? (
+        result && (
+          <LikelyResult key={reveal.index} result={result} players={view.players} size="tv" />
+        )
+      ) : reveal.answers.length === 0 ? (
         <p className="m-0 text-[clamp(22px,2vw,40px)] text-ink-soft">
           Ninguém respondeu esta pergunta.
         </p>
       ) : (
         <ul
           key={reveal.index}
-          className="m-0 grid grid-cols-[repeat(auto-fill,minmax(min(100%,clamp(240px,24vw,460px)),1fr))] gap-[clamp(14px,1.8vw,32px)] p-0"
+          className="m-0 grid grid-cols-[repeat(auto-fill,minmax(min(100%,clamp(240px,24vw,460px)),1fr))] gap-[clamp(18px,2vw,36px)] p-0 pt-3"
         >
           {reveal.answers.map((answer, index) => (
             <AnswerCard
-              key={answer.authorId}
-              author={byId.get(answer.authorId)}
+              key={answer.key}
+              author={answer.authorId ? byId.get(answer.authorId) : undefined}
+              anonymous={answer.authorId === null}
               text={answer.text}
               index={index}
+              votes={result ? votesFor(result, answer.authorId) : undefined}
+              highlight={highlightFor(result, answer.authorId)}
             />
           ))}
         </ul>

@@ -50,7 +50,13 @@ export interface Progress {
 }
 
 export interface RevealedAnswer {
-  authorId: string;
+  /**
+   * Identifica a resposta na votação: o autor nos modos com texto livre e a carta no modo
+   * cards (em que os autores ficam escondidos até a votação terminar).
+   */
+  key: string;
+  /** Autor da resposta; null enquanto ela é anônima (modo cards, antes do resultado). */
+  authorId: string | null;
   text: string;
 }
 
@@ -108,10 +114,12 @@ export interface MyView {
   handResetsLeft: number | null;
   /** Modo cards: posso reiniciar a mão agora. */
   canResetHand: boolean;
-  /** Em quem votei na pergunta em votação. */
+  /** Chave da resposta em que votei na pergunta em votação (veja RevealedAnswer.key). */
   myVote: string | null;
-  /** Em quem posso votar agora; vazio fora da votação. */
+  /** Chaves das respostas em que posso votar agora; vazio fora da votação. */
   voteTargets: string[];
+  /** Chave da minha própria resposta na pergunta mostrada na revelação. */
+  myRevealKey: string | null;
   result: PlayerResult | null;
 }
 
@@ -177,27 +185,51 @@ export function questionResult(state: GameState, questionId: string): QuestionRe
   return { counts, winnerIds, tie: winnerIds.length > 1 };
 }
 
+const REVEAL_PHASES: ReadonlySet<Phase> = new Set(['revealing', 'voting', 'vote_closed']);
+const RESULT_PHASES: ReadonlySet<Phase> = new Set(['podium', 'ranking', 'finished']);
+
+/** Chave de votação da resposta de um autor: a carta no modo cards, o próprio autor nos outros. */
+function answerKey(state: GameState, questionId: string, authorId: string): string | null {
+  const answer = state.answers[questionId]?.[authorId];
+  if (!answer || answer.status !== 'submitted') return null;
+  return state.mode === 'cards' ? (answer.cardId ?? authorId) : authorId;
+}
+
 function revealView(state: GameState, index: number): RevealView | null {
   const question = questionAt(state, index);
   if (!question) return null;
   const answers = state.answers[question.id] ?? {};
+
+  // O resultado aparece quando a votação da pergunta terminou: a atual em vote_closed,
+  // ou uma anterior que o administrador voltou para ver (ou qualquer uma, na revisão final).
+  const concluded =
+    index < state.questionIndex || state.phase === 'vote_closed' || RESULT_PHASES.has(state.phase);
+  const anonymous = state.mode === 'cards' && !concluded;
 
   const revealed: RevealedAnswer[] = [];
   const missingIds: string[] = [];
   const missingReasons: Record<string, MissedReason> = {};
   for (const player of activePlayers(state)) {
     const answer = answers[player.id];
-    if (answer?.status === 'submitted' && answer.text !== null) {
-      revealed.push({ authorId: player.id, text: answer.text });
+    if (answer?.status === 'submitted') {
+      // No likely, a resposta é uma pessoa (sem texto): conta como respondida, mas não é
+      // um cartão de resposta.
+      if (answer.text !== null) {
+        revealed.push({
+          key: answerKey(state, question.id, player.id) ?? player.id,
+          authorId: anonymous ? null : player.id,
+          text: answer.text,
+        });
+      }
     } else {
       missingIds.push(player.id);
       missingReasons[player.id] = answer?.missedReason ?? 'closed';
     }
   }
+  // Anônimas, as cartas seguem a ordem das cartas (sorteadas), e não a de entrada dos
+  // jogadores, para a posição não entregar quem jogou o quê.
+  if (anonymous) revealed.sort((a, b) => a.key.localeCompare(b.key));
 
-  // O resultado aparece quando a votação da pergunta terminou: a atual em vote_closed,
-  // ou uma anterior que o administrador voltou para ver.
-  const concluded = index < state.questionIndex || state.phase === 'vote_closed';
   return {
     index,
     question: question.text,
@@ -223,9 +255,6 @@ function reviewOf(state: GameState): ReviewEntry[] {
     ];
   });
 }
-
-const REVEAL_PHASES: ReadonlySet<Phase> = new Set(['revealing', 'voting', 'vote_closed']);
-const RESULT_PHASES: ReadonlySet<Phase> = new Set(['podium', 'ranking', 'finished']);
 
 /**
  * Monta a visão de um papel. Para `player`, informe o id do jogador;
@@ -263,11 +292,19 @@ export function buildView(state: GameState, role: ViewRole, playerId?: string): 
         !state.settings.resetHandEachQuestion &&
         !inResults &&
         (resetsLeft === null || resetsLeft > 0),
-      myVote: inReveal ? myVote : null,
+      myVote: inReveal && myVote !== null ? answerKey(state, question.id, myVote) : null,
       voteTargets:
         voting && player.status === 'active' && myVote === null
-          ? voteTargets(state, question.id, player.id)
+          ? voteTargets(state, question.id, player.id).flatMap(
+              (authorId) => answerKey(state, question.id, authorId) ?? [],
+            )
           : [],
+      myRevealKey: inReveal
+        ? (() => {
+            const shown = questionAt(state, state.viewIndex);
+            return shown ? answerKey(state, shown.id, player.id) : null;
+          })()
+        : null,
       result: ranking ? playerResult(state, player.id, ranking) : null,
     };
   }

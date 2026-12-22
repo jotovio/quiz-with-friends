@@ -108,11 +108,12 @@ test('tela de entrada: título e sala centralizados, QR Code grande e passos ali
     expect(room!.y).toBeGreaterThan(title!.y);
     expect(Math.abs(room!.x + room!.width / 2 - width / 2)).toBeLessThan(width * 0.05);
 
+    // A entrada é o destaque: o QR ocupa boa parte da altura da tela.
     const qr = await tv.getByRole('img', { name: /QR Code para entrar/ }).boundingBox();
-    expect(qr!.width).toBeGreaterThanOrEqual(190);
+    expect(qr!.width).toBeGreaterThanOrEqual(Math.min(width * 0.3, height * 0.45));
     const steps = tv.getByRole('list', { name: 'Como entrar na sala' });
-    await expect(steps).toContainText('Aponte a câmera para o QR Code.');
-    await expect(steps).toContainText('Ou digite o código no site.');
+    await expect(steps).toContainText('Aponte a câmera do celular para o QR Code.');
+    await expect(steps).toContainText('Ou abra o endereço e digite o código:');
     await expect(steps).toContainText('Todos precisam estar no mesmo Wi-Fi.');
     // Os três passos começam na mesma coluna.
     const lefts = await steps

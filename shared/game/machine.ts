@@ -702,13 +702,26 @@ function run(
       if (votes[actorId] !== undefined) {
         return error('already_voted', 'Você já votou nesta pergunta.');
       }
-      if (command.authorId === actorId) {
-        return error('cannot_vote', 'Não dá para votar na própria resposta.');
-      }
-      if (!voteTargets(draft, question.id, actorId).includes(command.authorId)) {
+      // No modo cards, o voto vem pela carta: o servidor descobre quem a jogou.
+      const answers = draft.answers[question.id] ?? {};
+      const target =
+        command.cardId !== undefined
+          ? draft.mode === 'cards'
+            ? Object.values(answers).find(
+                (answer) => answer.status === 'submitted' && answer.cardId === command.cardId,
+              )?.playerId
+            : undefined
+          : command.authorId;
+      if (target === undefined) {
         return error('cannot_vote', 'Essa resposta não pode receber votos.');
       }
-      votes[actorId] = command.authorId;
+      if (target === actorId) {
+        return error('cannot_vote', 'Não dá para votar na própria resposta.');
+      }
+      if (!voteTargets(draft, question.id, actorId).includes(target)) {
+        return error('cannot_vote', 'Essa resposta não pode receber votos.');
+      }
+      votes[actorId] = target;
       checkAutoProgress(draft, now, random);
       return null;
     }

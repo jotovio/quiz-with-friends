@@ -68,10 +68,11 @@ test('exportar a sala e importar de novo devolve tudo igual, mesmo com o arquivo
   const document = JSON.parse(content) as {
     format: string;
     version: number;
-    room: { questions: { order: number; text: string }[] };
+    room: { mode: string; questions: { order: number; text: string }[] };
   };
   expect(document.format).toBe('quizpack');
-  expect(document.version).toBe(2);
+  expect(document.version).toBe(3);
+  expect(document.room.mode).toBe('classic');
   expect(document.room.questions.map((question) => question.text)).toEqual(questions);
 
   // Outro computador, com algo já escrito no editor, importa o arquivo renomeado para backup.json.
@@ -95,7 +96,7 @@ test('exportar a sala e importar de novo devolve tudo igual, mesmo com o arquivo
   await importDialog.getByRole('button', { name: 'Substituir e importar' }).click();
   await expect(importDialog).toBeHidden();
   await expect(target.getByRole('status')).toHaveText(/importada com 3 perguntas/);
-  await expect(target).toHaveURL(/\/criar$/);
+  await expect(target).toHaveURL(/\/criar(\?modo=tradicional)?$/);
   await expect(target.getByLabel('Nome da sala')).toHaveValue('Churrasco do sábado');
   await expect(target.getByLabel('Seu nome')).toHaveValue('João');
   await expect(target.getByLabel('Máximo de jogadores')).toHaveValue('7');

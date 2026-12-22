@@ -12,6 +12,7 @@ import { PaperDialog } from '../../ui/PaperDialog';
 import { SoundControl } from '../../ui/SoundControl';
 import { LobbyQuestions } from '../lobby/LobbyQuestions';
 import { ExportRoomDialog } from '../quizpack/RoomConfigDialogs';
+import { ReviewDialog } from './ReviewDialog';
 
 /** Botão do menu: mesmo traço dos botões do jogo, um pouco menor para caber tudo. */
 function BarButton({
@@ -53,7 +54,7 @@ export function AdminBar({ view, displayToken, actions, onCommand }: AdminBarPro
   const navigate = useNavigate();
   const connection = useConnection();
   const ref = useRef<HTMLElement>(null);
-  const [dialog, setDialog] = useState<'questions' | 'export' | 'close' | null>(null);
+  const [dialog, setDialog] = useState<'questions' | 'export' | 'close' | 'review' | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [closeError, setCloseError] = useState<string | null>(null);
   const lobby = view.phase === 'lobby';
@@ -101,6 +102,9 @@ export function AdminBar({ view, displayToken, actions, onCommand }: AdminBarPro
           <div className="order-3 flex w-full flex-wrap items-center gap-3 lg:order-none lg:w-auto">
             {lobby && (
               <BarButton onClick={() => setDialog('questions')}>Editar perguntas</BarButton>
+            )}
+            {view.review && (
+              <BarButton onClick={() => setDialog('review')}>Rever votação</BarButton>
             )}
             <BarButton onClick={() => setDialog('export')} disabled={!view.questions}>
               Exportar sala
@@ -164,6 +168,8 @@ export function AdminBar({ view, displayToken, actions, onCommand }: AdminBarPro
           }}
         />
       )}
+
+      <ReviewDialog view={view} open={dialog === 'review'} onClose={() => setDialog(null)} />
 
       <PaperDialog
         open={dialog === 'close'}

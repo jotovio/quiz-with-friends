@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import {
   AVATAR_ACCESSORIES,
   AVATAR_BASES,
@@ -12,48 +13,96 @@ interface AvatarEditorProps {
   disabled?: boolean;
 }
 
-/** Escolha de personagem, cor e acessório, com o personagem atualizando na hora. */
+const ACCESSORY_GROUPS = [
+  { id: 'cabeca', label: 'Na cabeça' },
+  { id: 'rosto', label: 'No rosto' },
+] as const;
+
+/** Uma seção do editor, com o título centralizado e as opções em grade equilibrada. */
+function Section({
+  title,
+  children,
+  disabled,
+}: {
+  title: string;
+  children: ReactNode;
+  disabled: boolean;
+}) {
+  return (
+    <fieldset
+      className="m-0 flex min-w-0 flex-col items-center gap-3 border-0 p-0"
+      disabled={disabled}
+    >
+      <legend className="mx-auto mb-3 p-0 text-center text-[clamp(22px,5.4vw,26px)] leading-tight">
+        <span className="border-b-3 border-crayon-yellow px-1">{title}</span>
+      </legend>
+      {children}
+    </fieldset>
+  );
+}
+
+/** Peça de escolha com o personagem em miniatura e o nome embaixo, sempre do mesmo tamanho. */
+function Tile({
+  label,
+  selected,
+  onClick,
+  children,
+}: {
+  label: string;
+  selected: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-pressed={selected}
+      onClick={onClick}
+      className={`flex w-[5.6rem] flex-col items-center gap-1 rounded-[14px_18px_12px_16px] border-2 border-ink px-1 pt-1.5 pb-1.5 text-[15px] leading-tight shadow-[2px_2px_0_var(--color-ink)] transition-transform active:scale-95 ${
+        selected ? 'bg-crayon-yellow' : 'bg-white'
+      }`}
+    >
+      {children}
+      <span aria-hidden="true" className="flex min-h-[2.5em] max-w-full items-center break-words">
+        {label}
+      </span>
+    </button>
+  );
+}
+
+/**
+ * Escolha de personagem, cor e acessório, com o personagem atualizando na hora.
+ * Tudo centralizado: cada categoria tem o seu título e as opções quebram em linhas
+ * centralizadas, sem sobra de um lado só.
+ */
 export function AvatarEditor({ value, onChange, disabled = false }: AvatarEditorProps) {
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex justify-center">
-        <Avatar
-          avatar={value}
-          size="clamp(140px, 42vw, 190px)"
-          label="Seu personagem"
-          className="-rotate-3"
-        />
-      </div>
+    <div className="flex flex-col items-center gap-7">
+      <Avatar
+        avatar={value}
+        size="clamp(140px, 42vw, 190px)"
+        label="Seu personagem"
+        className="-rotate-3"
+      />
 
-      <fieldset className="m-0 flex flex-col gap-2 border-0 p-0" disabled={disabled}>
-        <legend className="mb-2 p-0 text-xl">Personagem</legend>
-        <div className="grid grid-cols-4 gap-2">
-          {AVATAR_BASES.map((base) => {
-            const selected = base.id === value.base;
-            return (
-              <button
-                key={base.id}
-                type="button"
-                aria-label={base.label}
-                aria-pressed={selected}
-                onClick={() => onChange({ ...value, base: base.id })}
-                className={`flex flex-col items-center gap-1 rounded-[14px_18px_12px_16px] border-2 border-ink min-w-0 px-1 pt-1 pb-1.5 text-[clamp(13px,3.6vw,16px)] leading-tight shadow-[2px_2px_0_var(--color-ink)] ${
-                  selected ? 'bg-crayon-yellow' : 'bg-white'
-                }`}
-              >
-                <Avatar avatar={{ ...value, base: base.id }} size="48px" />
-                <span aria-hidden="true" className="max-w-full break-words">
-                  {base.label}
-                </span>
-              </button>
-            );
-          })}
+      <Section title="Personagem" disabled={disabled}>
+        <div className="flex flex-wrap justify-center gap-2">
+          {AVATAR_BASES.map((base) => (
+            <Tile
+              key={base.id}
+              label={base.label}
+              selected={base.id === value.base}
+              onClick={() => onChange({ ...value, base: base.id })}
+            >
+              <Avatar avatar={{ ...value, base: base.id }} size="52px" />
+            </Tile>
+          ))}
         </div>
-      </fieldset>
+      </Section>
 
-      <fieldset className="m-0 flex flex-col gap-2 border-0 p-0" disabled={disabled}>
-        <legend className="mb-2 p-0 text-xl">Cor</legend>
-        <div className="flex flex-wrap gap-3">
+      <Section title="Cor" disabled={disabled}>
+        <div className="grid grid-cols-[repeat(auto-fit,2.75rem)] justify-center gap-3 self-stretch">
           {AVATAR_COLORS.map((color) => {
             const selected = color.id === value.color;
             return (
@@ -61,6 +110,7 @@ export function AvatarEditor({ value, onChange, disabled = false }: AvatarEditor
                 key={color.id}
                 type="button"
                 aria-label={color.label}
+                title={color.label}
                 aria-pressed={selected}
                 onClick={() => onChange({ ...value, color: color.id })}
                 className="size-11 rounded-full border-2 border-ink transition-transform hover:scale-110"
@@ -74,29 +124,43 @@ export function AvatarEditor({ value, onChange, disabled = false }: AvatarEditor
             );
           })}
         </div>
-      </fieldset>
+      </Section>
 
-      <fieldset className="m-0 flex flex-col gap-2 border-0 p-0" disabled={disabled}>
-        <legend className="mb-2 p-0 text-xl">Acessório</legend>
-        <div className="flex flex-wrap gap-2">
-          {AVATAR_ACCESSORIES.map((accessory) => {
-            const selected = accessory.id === value.accessory;
-            return (
-              <button
-                key={accessory.id}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => onChange({ ...value, accessory: accessory.id })}
-                className={`min-h-11 rounded-[14px_18px_12px_16px] border-2 border-ink px-4 text-xl shadow-[2px_2px_0_var(--color-ink)] ${
-                  selected ? 'bg-crayon-yellow' : 'bg-white'
-                }`}
+      <Section title="Acessório" disabled={disabled}>
+        <div className="flex flex-col items-center gap-4">
+          <button
+            type="button"
+            aria-pressed={value.accessory === 'nenhum'}
+            onClick={() => onChange({ ...value, accessory: 'nenhum' })}
+            className={`min-h-11 rounded-[14px_18px_12px_16px] border-2 border-ink px-5 text-xl shadow-[2px_2px_0_var(--color-ink)] ${
+              value.accessory === 'nenhum' ? 'bg-crayon-yellow' : 'bg-white'
+            }`}
+          >
+            Sem acessório
+          </button>
+          {ACCESSORY_GROUPS.map((group) => (
+            <div key={group.id} className="flex flex-col items-center gap-2">
+              <h4 className="m-0 text-lg font-normal text-ink-soft">{group.label}</h4>
+              <div
+                className="flex flex-wrap justify-center gap-2"
+                role="group"
+                aria-label={group.label}
               >
-                {accessory.label}
-              </button>
-            );
-          })}
+                {AVATAR_ACCESSORIES.filter((item) => item.group === group.id).map((item) => (
+                  <Tile
+                    key={item.id}
+                    label={item.label}
+                    selected={item.id === value.accessory}
+                    onClick={() => onChange({ ...value, accessory: item.id })}
+                  >
+                    <Avatar avatar={{ ...value, accessory: item.id }} size="52px" />
+                  </Tile>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
-      </fieldset>
+      </Section>
     </div>
   );
 }

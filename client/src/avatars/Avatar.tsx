@@ -42,6 +42,90 @@ function behindHead(base: AvatarChoice['base'], color: string): ReactNode {
       </g>
     );
   }
+  if (base === 'coelhinho') {
+    // Orelhas compridas, ainda dentro do desenho (o topo fica em y = 4).
+    return (
+      <g>
+        <ellipse
+          cx="35"
+          cy="22"
+          rx="8.5"
+          ry="19"
+          transform="rotate(-10 35 22)"
+          fill={color}
+          stroke={INK}
+          strokeWidth="2.5"
+        />
+        <ellipse
+          cx="65"
+          cy="22"
+          rx="8.5"
+          ry="19"
+          transform="rotate(10 65 22)"
+          fill={color}
+          stroke={INK}
+          strokeWidth="2.5"
+        />
+        <ellipse
+          cx="35"
+          cy="22"
+          rx="3.8"
+          ry="13"
+          transform="rotate(-10 35 22)"
+          fill="#FF7FA8"
+          opacity="0.6"
+        />
+        <ellipse
+          cx="65"
+          cy="22"
+          rx="3.8"
+          ry="13"
+          transform="rotate(10 65 22)"
+          fill="#FF7FA8"
+          opacity="0.6"
+        />
+      </g>
+    );
+  }
+  if (base === 'sapinho') {
+    // Calombos dos olhos em cima da cabeça (os olhos de verdade são os do rosto de todos).
+    return (
+      <g>
+        <circle cx="32" cy="31" r="12" fill={color} stroke={INK} strokeWidth="2.5" />
+        <circle cx="68" cy="31" r="12" fill={color} stroke={INK} strokeWidth="2.5" />
+        <circle cx="29" cy="27" r="3.5" fill="#FFFFFF" opacity="0.55" />
+        <circle cx="65" cy="27" r="3.5" fill="#FFFFFF" opacity="0.55" />
+      </g>
+    );
+  }
+  if (base === 'robozinho') {
+    return (
+      <g>
+        <path d="M50 22 V10" stroke={INK} strokeWidth="2.5" strokeLinecap="round" />
+        <circle cx="50" cy="8" r="4.5" fill="#E8483B" stroke={INK} strokeWidth="2" />
+        <rect
+          x="11"
+          y="48"
+          width="7"
+          height="16"
+          rx="3"
+          fill={color}
+          stroke={INK}
+          strokeWidth="2.2"
+        />
+        <rect
+          x="82"
+          y="48"
+          width="7"
+          height="16"
+          rx="3"
+          fill={color}
+          stroke={INK}
+          strokeWidth="2.2"
+        />
+      </g>
+    );
+  }
   if (base === 'ursinho') {
     return (
       <g>
@@ -65,6 +149,20 @@ function head(base: AvatarChoice['base'], color: string): ReactNode {
         stroke={INK}
         strokeWidth="2.5"
         strokeLinejoin="round"
+      />
+    );
+  }
+  if (base === 'robozinho') {
+    return (
+      <rect
+        x="18"
+        y="23"
+        width="64"
+        height="64"
+        rx="16"
+        fill={color}
+        stroke={INK}
+        strokeWidth="2.5"
       />
     );
   }
@@ -233,6 +331,78 @@ function accessory(id: AvatarChoice['accessory']): ReactNode {
           strokeWidth="1.6"
           strokeLinejoin="round"
         />
+      );
+    case 'oculos-escuros':
+      return (
+        <g>
+          <path
+            d="M29 46 H48 Q48 58 39 58 Q30 58 29 46 Z M52 46 H71 Q70 58 61 58 Q52 58 52 46 Z"
+            fill={INK}
+            stroke={INK}
+            strokeWidth="2.2"
+            strokeLinejoin="round"
+          />
+          <path d="M48 47 Q50 45 52 47" fill="none" stroke={INK} strokeWidth="2.5" />
+          <path
+            d="M33 49 L37 49"
+            stroke="#FFFFFF"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            opacity="0.8"
+          />
+          <path
+            d="M56 49 L60 49"
+            stroke="#FFFFFF"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            opacity="0.8"
+          />
+        </g>
+      );
+    case 'sardas':
+      return (
+        <g fill="#8A4B2A" opacity="0.75">
+          {[
+            [31, 60],
+            [35, 57],
+            [38, 61],
+            [62, 61],
+            [65, 57],
+            [69, 60],
+          ].map(([x, y]) => (
+            <circle key={`${x}-${y}`} cx={x} cy={y} r="1.3" />
+          ))}
+        </g>
+      );
+    case 'mascara':
+      // Máscara de herói, com furos para os olhos continuarem aparecendo.
+      return (
+        <path
+          d="M24 50 Q26 42 40 43 Q47 44 50 47 Q53 44 60 43 Q74 42 76 50 Q74 58 62 58 Q54 58 50 54 Q46 58 38 58 Q26 58 24 50 Z M34.5 51 A5.5 5.5 0 1 0 45.5 51 A5.5 5.5 0 1 0 34.5 51 Z M54.5 51 A5.5 5.5 0 1 0 65.5 51 A5.5 5.5 0 1 0 54.5 51 Z"
+          fill="#E8483B"
+          fillRule="evenodd"
+          stroke={INK}
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+      );
+    case 'curativo':
+      return (
+        <g transform="rotate(-24 66 66)">
+          <rect
+            x="57"
+            y="62"
+            width="19"
+            height="8"
+            rx="4"
+            fill="#F3C9A0"
+            stroke={INK}
+            strokeWidth="1.8"
+          />
+          <rect x="63.5" y="62" width="6" height="8" fill="#E7B486" />
+          <circle cx="60.5" cy="66" r="0.8" fill={INK} opacity="0.5" />
+          <circle cx="72.5" cy="66" r="0.8" fill={INK} opacity="0.5" />
+        </g>
       );
     default:
       return null;

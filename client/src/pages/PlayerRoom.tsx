@@ -19,6 +19,7 @@ import { PlayerReveal } from '../features/reveal/PlayerReveal';
 import { PlayerResult } from '../features/results/PlayerResult';
 import { ErrorText, Notice } from '../ui/Notice';
 import { PaperCard } from '../ui/PaperCard';
+import { ModeBadge } from '../features/modes/modes';
 
 const END_MESSAGES = {
   kicked: ['Você foi removido da sala', 'O administrador tirou você desta partida.'],
@@ -106,12 +107,16 @@ function PlayerWaiting({ view }: { view: GameView }) {
     <PaperCard color="postit" tilt={-1.2}>
       <div className="flex flex-col gap-3">
         <h1 className="anim-slap m-0 text-[clamp(32px,9vw,44px)] leading-tight">
-          {podium ? 'Olhe para a TV!' : 'Respostas encerradas!'}
+          {podium
+            ? 'Olhe para a TV!'
+            : view.mode === 'likely'
+              ? 'Todos escolheram!'
+              : 'Respostas encerradas!'}
         </h1>
         <p className="m-0 text-xl">
           {podium
             ? 'O pódio está sendo revelado. Seu resultado aparece aqui logo depois.'
-            : `Agora é com ${view.hostName}: as respostas vão aparecer na TV, uma pergunta por vez.`}
+            : `Agora é com ${view.hostName}: ${view.mode === 'likely' ? 'os resultados' : view.mode === 'cards' ? 'as cartas' : 'as respostas'} vão aparecer na TV, uma pergunta por vez.`}
         </p>
       </div>
     </PaperCard>
@@ -180,6 +185,7 @@ function PlayerLobby({ view, shell }: { view: GameView; shell: ShellProps }) {
       {drawing && <DrawingMode playerId={me.id} onClose={() => setDrawing(false)} />}
       <div>
         <h1 className="m-0 text-[clamp(32px,9vw,44px)] leading-tight">{view.roomName}</h1>
+        <ModeBadge mode={view.mode} className="my-1 text-lg" />
         <p role="status" className="m-0 text-xl text-ink-soft">
           Aguardando {view.hostName} começar a partida.
         </p>

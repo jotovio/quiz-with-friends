@@ -67,14 +67,20 @@ test('partida completa: respostas, revelação, votação, pódio, ranking e jog
 
   await vote(bia, 'Roberto');
   await vote(caio, 'Wi-Fi da vizinha', true);
-  // Todos votaram: a votação fecha sozinha e os pontos continuam escondidos.
-  await expect(tv.getByText(/Votação encerrada!/)).toBeVisible();
+  // Todos votaram: a votação fecha sozinha, o vencedor ganha destaque e os pontos continuam
+  // escondidos (só os votos da pergunta aparecem).
+  await expect(tv.getByTestId('resultado-da-pergunta')).toHaveText(
+    'A mais votada é de Bia, com 2 votos!',
+  );
+  await expect(tv.locator('[data-highlight="winner"]')).toContainText('Wi-Fi da vizinha');
+  await expect(tv.locator('[data-highlight="dim"]')).toHaveCount(2);
   await expect(ana.getByRole('heading', { name: 'Votação encerrada!' })).toBeVisible();
   await expect(tv.getByText(/\d+ pontos?$/)).toHaveCount(0);
+  await tv.screenshot({ path: `${SCREENS}/12b-tv-destaque-vencedor.png` });
 
-  // 2ª pergunta: o Caio não respondeu, mas vota. O administrador revê a anterior.
-  await host.getByRole('button', { name: 'Próxima pergunta' }).click();
-  await expect(tv.getByRole('heading', { name: Q2 })).toBeVisible();
+  // Depois do destaque (alguns segundos), a partida segue sozinha para a 2ª pergunta.
+  // O Caio não respondeu, mas vota. O administrador revê a anterior.
+  await expect(tv.getByRole('heading', { name: Q2 })).toBeVisible({ timeout: 8_000 });
   await expect(tv.getByRole('list', { name: 'Sem resposta' })).toHaveText('Não respondeu: Caio');
   await host.getByRole('button', { name: '← Anterior' }).click();
   await expect(tv.getByText('Revendo uma pergunta anterior')).toBeVisible();
@@ -110,6 +116,28 @@ test('partida completa: respostas, revelação, votação, pódio, ranking e jog
   await tv.screenshot({ path: `${SCREENS}/18-tv-ranking.png` });
   await bia.screenshot({ path: `${SCREENS}/19-celular-resultado.png`, fullPage: true });
 
+  // Rever votação: só o administrador, pergunta por pergunta, sem mudar nada.
+  for (const page of [ana, tv]) {
+    await expect(page.getByRole('button', { name: 'Rever votação' })).toHaveCount(0);
+  }
+  await host.getByRole('button', { name: 'Rever votação' }).click();
+  const review = host.getByRole('dialog', { name: 'Rever votação' });
+  await expect(review.getByTestId('revisao-resultado')).toHaveText(
+    'A mais votada é de Bia, com 2 votos!',
+  );
+  await expect(review.getByText('Wi-Fi da vizinha')).toBeVisible();
+  await review.getByRole('button', { name: 'Seguinte →' }).click();
+  await expect(review.getByText(Q2)).toBeVisible();
+  await expect(review.getByTestId('revisao-resultado')).toHaveText(
+    'A mais votada é de Ana, com 2 votos!',
+  );
+  await expect(review.getByText('Sem resposta: Caio')).toBeVisible();
+  await host.screenshot({ path: `${SCREENS}/19b-console-rever-votacao.png` });
+  await review.getByRole('button', { name: '← Anterior' }).click();
+  await expect(review.getByText(Q1)).toBeVisible();
+  await review.getByRole('button', { name: 'Fechar' }).click();
+  await expect(review).toBeHidden();
+
   // Jogar de novo: todos voltam ao lobby, sem precisar entrar outra vez.
   await host.getByRole('button', { name: 'Jogar de novo' }).click();
   for (const page of [ana, bia, caio]) {
@@ -135,6 +163,12 @@ test('empate no total: os dois sobem juntos no mesmo degrau do pódio', async ({
   // Cada uma vota na outra: empate no topo com 1 voto, então 10 + 2 de bônus para cada.
   await vote(ana, 'Wi-Fi da vizinha');
   await vote(bia, 'Imposto de Renda', true);
+  // Empate: as duas respostas ganham destaque, sem sortear um vencedor.
+  await expect(tv.getByTestId('resultado-da-pergunta')).toHaveText(
+    'Empate! As respostas de Ana e Bia ficaram com 1 voto cada.',
+  );
+  await expect(tv.locator('[data-highlight="winner"]')).toHaveCount(2);
+  await tv.screenshot({ path: `${SCREENS}/20a-tv-empate-destaque.png` });
   await host.getByRole('button', { name: 'Ver o pódio' }).click();
 
   await expect(tv.getByText('Campeões!')).toBeVisible({ timeout: 20_000 });

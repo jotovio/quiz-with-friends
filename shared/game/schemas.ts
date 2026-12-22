@@ -11,6 +11,7 @@ import type { GameSettings, HostCommand, PlayerCommand } from './types';
  */
 
 const id = z.string().min(1).max(64);
+const cardId = z.string().regex(/^[na]\d{3}$/);
 const shortText = z.string().max(1_000);
 const ids = <T extends readonly { id: string }[]>(items: T) =>
   z.enum(items.map((item) => item.id) as [T[number]['id'], ...T[number]['id'][]]);
@@ -98,10 +99,7 @@ export const playerCommandSchema = z.discriminatedUnion('type', [
     .object({
       type: z.literal('submit_answer'),
       text: shortText.optional(),
-      cardId: z
-        .string()
-        .regex(/^[na]\d{3}$/)
-        .optional(),
+      cardId: cardId.optional(),
       choiceId: id.optional(),
     })
     .refine(
@@ -110,7 +108,12 @@ export const playerCommandSchema = z.discriminatedUnion('type', [
         1,
       'Envie uma resposta só.',
     ),
-  z.object({ type: z.literal('cast_vote'), authorId: id }),
+  z
+    .object({ type: z.literal('cast_vote'), authorId: id.optional(), cardId: cardId.optional() })
+    .refine(
+      (input) => (input.authorId === undefined) !== (input.cardId === undefined),
+      'Escolha uma resposta para votar.',
+    ),
   z.object({ type: z.literal('reset_hand') }),
 ]);
 
@@ -148,6 +151,11 @@ export function toHostCommand(input: HostCommandInput, newId: () => string): Hos
 }
 
 export function toPlayerCommand(input: PlayerCommandInput): PlayerCommand {
+  if (input.type === 'cast_vote') {
+    return input.cardId !== undefined
+      ? { type: 'cast_vote', cardId: input.cardId }
+      : { type: 'cast_vote', authorId: input.authorId ?? '' };
+  }
   if (input.type !== 'submit_answer') return input;
   const command: PlayerCommand = { type: 'submit_answer' };
   if (input.text !== undefined) command.text = input.text;

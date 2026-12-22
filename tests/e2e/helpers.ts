@@ -18,13 +18,21 @@ export async function expectNoHorizontalScroll(page: Page): Promise<void> {
 }
 
 /** Cria a sala pelo formulário e devolve a página do console e o código. */
+export interface RoomOptions {
+  /** Modo pelo endereço: tradicional, quem-e-mais-provavel ou cartas-sem-filtro. */
+  mode?: string;
+  /** Ajustes extras no formulário antes de criar a sala. */
+  configure?: (host: Page) => Promise<void>;
+}
+
 export async function createRoom(
   browser: Browser,
   questions: string[],
+  options: RoomOptions = {},
 ): Promise<{ host: Page; roomCode: string }> {
   const context = await browser.newContext({ viewport: { width: 1366, height: 768 } });
   const host = await context.newPage();
-  await host.goto('/criar');
+  await host.goto(options.mode ? `/criar?modo=${options.mode}` : '/criar');
   await host.getByLabel('Nome da sala').fill('Churrasco do sábado');
   await host.getByLabel('Seu nome').fill('João');
   // Começa desmarcado; os testes de partida usam o avanço automático.
@@ -35,6 +43,7 @@ export async function createRoom(
     if (index > 0) await host.getByRole('button', { name: '+ Adicionar pergunta' }).click();
     await host.getByLabel(`Pergunta ${index + 1}`, { exact: true }).fill(question);
   }
+  await options.configure?.(host);
   await host.getByRole('button', { name: /Criar sala com/ }).click();
   // Os testes dividem o mesmo servidor: se sobrou a sala de um teste anterior, ela é substituída.
   const replace = host.getByRole('button', { name: 'Encerrar e criar esta' });
@@ -54,7 +63,7 @@ export async function joinAs(
   roomCode: string,
   name: string,
   color = 'Laranja',
-  accessory = 'Nenhum',
+  accessory = 'Sem acessório',
 ): Promise<void> {
   await page.goto(`/entrar/${roomCode}`);
   await expect(page.getByRole('heading', { name: 'Quem é você?' })).toBeVisible();

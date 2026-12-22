@@ -173,7 +173,8 @@ export type PlayerCommand =
   | { type: 'leave' }
   /** Resposta: texto (classic), carta (cards) ou jogador escolhido (likely). */
   | { type: 'submit_answer'; text?: string; cardId?: string; choiceId?: string }
-  | { type: 'cast_vote'; authorId: string }
+  /** Voto pelo autor ou, no modo cards, pela carta (os autores ficam escondidos). */
+  | { type: 'cast_vote'; authorId?: string; cardId?: string }
   /** Cards: descarta a mão e recebe três cartas novas. */
   | { type: 'reset_hand' };
 

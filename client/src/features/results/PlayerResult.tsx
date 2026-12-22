@@ -14,6 +14,7 @@ export function PlayerResult({ view }: { view: GameView }) {
 
   const champion = result.position === 1;
   const best = result.bestAnswer;
+  const likely = view.mode === 'likely';
 
   return (
     <div className="relative flex flex-col gap-5">
@@ -48,7 +49,13 @@ export function PlayerResult({ view }: { view: GameView }) {
           unit={result.votesReceived === 1 ? 'voto' : 'votos'}
         />
         <Stat
-          label="Respostas enviadas"
+          label={
+            likely
+              ? 'Escolhas feitas'
+              : view.mode === 'cards'
+                ? 'Cartas jogadas'
+                : 'Respostas enviadas'
+          }
           value={result.answersSubmitted}
           unit={`de ${result.totalQuestions}`}
         />
@@ -58,23 +65,35 @@ export function PlayerResult({ view }: { view: GameView }) {
           unit={result.bonusPoints === 1 ? 'ponto' : 'pontos'}
         />
       </dl>
-      <ScoringNote className="text-lg" />
+      <ScoringNote mode={view.mode} className="text-lg" />
 
       <section aria-labelledby="melhor-resposta" className="flex flex-col gap-2">
         <h2 id="melhor-resposta" className="m-0 text-[26px]">
-          Sua resposta mais votada
+          {likely
+            ? 'Onde você foi mais escolhido'
+            : view.mode === 'cards'
+              ? 'Sua carta mais votada'
+              : 'Sua resposta mais votada'}
         </h2>
         {best ? (
           <PaperCard color="sky" tilt={1} tape={null}>
             <div className="flex flex-col gap-1">
-              <span className="text-lg whitespace-pre-line text-ink-soft">{best.question}</span>
-              <span className="text-2xl leading-tight break-words">“{best.text}”</span>
+              <span
+                className={`whitespace-pre-line ${best.text === null ? 'text-2xl leading-tight' : 'text-lg text-ink-soft'}`}
+              >
+                {best.question}
+              </span>
+              {best.text !== null && (
+                <span className="text-2xl leading-tight break-words">“{best.text}”</span>
+              )}
               <span className="text-lg text-ink-green">{votes(best.votes)}</span>
             </div>
           </PaperCard>
         ) : (
           <p className="m-0 text-xl text-ink-soft">
-            Nenhuma resposta sua recebeu votos desta vez. Na próxima vai!
+            {likely
+              ? 'Ninguém escolheu você desta vez. Na próxima vai!'
+              : 'Nenhuma resposta sua recebeu votos desta vez. Na próxima vai!'}
           </p>
         )}
       </section>

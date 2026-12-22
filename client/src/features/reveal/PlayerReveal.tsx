@@ -9,13 +9,14 @@ import { ErrorText } from '../../ui/Notice';
 import { PaperCard } from '../../ui/PaperCard';
 import { AnsweredRow } from '../answering/AnsweredRow';
 import { ProgressSegments } from '../answering/ProgressSegments';
+import { highlightFor, LikelyResult, resultSentence, votesFor } from './result';
 
 /** Celular durante a revelação: ler as respostas, votar na mais engraçada e esperar. */
 export function PlayerReveal({ view }: { view: GameView }) {
   const reveal = view.reveal;
   const me = view.me;
   // A escolha fica guardada junto com a pergunta: muda a pergunta, some a escolha antiga.
-  const [choice, setChoice] = useState<{ question: number; authorId: string } | null>(null);
+  const [choice, setChoice] = useState<{ question: number; key: string } | null>(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (!reveal || !me) return null;
@@ -23,21 +24,30 @@ export function PlayerReveal({ view }: { view: GameView }) {
   const byId = new Map(view.players.map((player) => [player.id, player]));
   const voting = view.phase === 'voting' && reveal.index === view.questionIndex;
   const canVote = voting && me.myVote === null && me.voteTargets.length > 0;
-  const selected = choice?.question === reveal.index ? choice.authorId : null;
-  const votedText = reveal.answers.find((answer) => answer.authorId === me.myVote)?.text;
+  const selected = choice?.question === reveal.index ? choice.key : null;
+  const votedText = reveal.answers.find((answer) => answer.key === me.myVote)?.text;
+  const result = reveal.result;
 
   async function confirmVote() {
     if (!selected) return;
     setSending(true);
     setError(null);
-    const result = await api.playerCommand({ type: 'cast_vote', authorId: selected });
+    // No modo cards, o voto vai pela carta: o celular nem sabe quem a jogou.
+    const result = await api.playerCommand(
+      view.mode === 'cards'
+        ? { type: 'cast_vote', cardId: selected }
+        : { type: 'cast_vote', authorId: selected },
+    );
     setSending(false);
     if (!result.ok) setError(result.error.message);
     else audio.play('voteConfirmed');
   }
 
-  let heading = 'Respostas na TV';
-  let note = 'Leia com calma: a votação abre já já!';
+  let heading = view.mode === 'cards' ? 'Cartas na TV' : 'Respostas na TV';
+  let note =
+    view.mode === 'cards'
+      ? 'Ninguém sabe quem jogou cada carta. A votação abre já já!'
+      : 'Leia com calma: a votação abre já já!';
   if (canVote) {
     heading = 'Qual é a mais engraçada?';
     note = 'Toque na resposta e confirme. Depois de confirmar, não é possível trocar.';
@@ -47,9 +57,9 @@ export function PlayerReveal({ view }: { view: GameView }) {
   } else if (voting) {
     heading = 'Aguarde os outros votarem';
     note = 'Nesta pergunta não há outra resposta em que você possa votar.';
-  } else if (view.phase === 'vote_closed') {
-    heading = 'Votação encerrada!';
-    note = 'Os pontos só aparecem no final. Aguardando a próxima pergunta...';
+  } else if (view.phase === 'vote_closed' && result) {
+    heading = view.mode === 'likely' ? 'Resultado' : 'Votação encerrada!';
+    note = resultSentence(result, view.players, view.mode);
   }
 
   return (
@@ -71,7 +81,9 @@ export function PlayerReveal({ view }: { view: GameView }) {
         >
           {heading}
         </h1>
-        <p className="m-0 text-lg text-ink-soft">{note}</p>
+        <p className="m-0 text-lg text-ink-soft" data-testid="nota-da-revelacao">
+          {note}
+        </p>
       </div>
 
       {voting && me.myVote !== null && votedText && (
@@ -88,38 +100,52 @@ export function PlayerReveal({ view }: { view: GameView }) {
         </p>
       )}
 
-      {reveal.answers.length === 0 ? (
+      {view.mode === 'likely' ? (
+        result && (
+          <LikelyResult result={result} players={view.players} meId={me.playerId} size="phone" />
+        )
+      ) : reveal.answers.length === 0 ? (
         <p className="m-0 text-xl text-ink-soft">Ninguém respondeu esta pergunta.</p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-3 p-0" aria-label="Respostas">
           {reveal.answers.map((answer) => {
-            const author = byId.get(answer.authorId);
-            const mine = answer.authorId === me.playerId;
-            const chosen = selected === answer.authorId;
-            const votable = canVote && me.voteTargets.includes(answer.authorId);
+            const author = answer.authorId ? byId.get(answer.authorId) : undefined;
+            const anonymous = answer.authorId === null;
+            const mine = answer.key === me.myRevealKey;
+            const chosen = selected === answer.key;
+            const votable = canVote && me.voteTargets.includes(answer.key);
+            const highlight = highlightFor(result, answer.authorId);
 
             const content = (
               <>
                 {author && <Avatar avatar={author.avatar} size="48px" />}
                 <span className="flex min-w-0 flex-1 flex-col text-left">
-                  <span className="text-base text-ink-soft">
-                    {author?.name ?? 'Jogador'}
-                    {mine && ' (você)'}
-                  </span>
+                  {(!anonymous || mine) && (
+                    <span className="text-base text-ink-soft">
+                      {anonymous ? 'Sua carta' : (author?.name ?? 'Jogador')}
+                      {mine && !anonymous && ' (você)'}
+                    </span>
+                  )}
                   <span className="text-[22px] leading-tight break-words">{answer.text}</span>
                 </span>
+                {result && (
+                  <span className="shrink-0 font-hand text-2xl whitespace-nowrap">
+                    {votesFor(result, answer.authorId)}{' '}
+                    {votesFor(result, answer.authorId) === 1 ? 'voto' : 'votos'}
+                  </span>
+                )}
               </>
             );
 
             const base =
               'flex w-full items-center gap-3 rounded-[14px_18px_12px_16px] border-2 px-3 py-3';
             return (
-              <li key={answer.authorId}>
+              <li key={answer.key}>
                 {votable ? (
                   <button
                     type="button"
                     aria-pressed={chosen}
-                    onClick={() => setChoice({ question: reveal.index, authorId: answer.authorId })}
+                    onClick={() => setChoice({ question: reveal.index, key: answer.key })}
                     className={`${base} min-h-16 border-ink transition-transform ${
                       chosen ? 'bg-postit shadow-sticker' : 'bg-white active:scale-[0.98]'
                     }`}
@@ -146,8 +172,11 @@ export function PlayerReveal({ view }: { view: GameView }) {
                   </button>
                 ) : (
                   <div
+                    data-highlight={highlight ?? undefined}
                     className={`${base} ${mine ? 'border-dashed border-ink-soft bg-[#F1EEE6]' : 'border-ink bg-white'} ${
-                      me.myVote === answer.authorId ? 'bg-postit shadow-sticker' : ''
+                      me.myVote === answer.key ? 'bg-postit shadow-sticker' : ''
+                    } ${highlight === 'winner' ? 'result-winner bg-postit' : highlight === 'dim' ? 'result-dim' : ''} ${
+                      anonymous ? 'rounded-[16px]' : ''
                     }`}
                   >
                     {content}

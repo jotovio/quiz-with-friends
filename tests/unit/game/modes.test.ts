@@ -55,6 +55,8 @@ describe('Quem é mais provável?', () => {
     expect(result?.winnerIds).toEqual(['caio']);
     expect(result?.tie).toBe(false);
     expect(result?.counts[0]).toEqual({ targetId: 'caio', votes: 2 });
+    // Quem escolheu alguém não aparece como "sem resposta".
+    expect(buildView(state, 'display').reveal?.missingIds).toEqual([]);
     // Ninguém fica sabendo quem escolheu quem.
     expect(JSON.stringify(buildView(state, 'player', 'bia'))).not.toContain('"choiceId"');
   });
@@ -353,6 +355,49 @@ describe('Cartas Sem Filtro', () => {
     const reveal = buildView(state, 'display').reveal;
     expect(reveal?.answers).toHaveLength(2);
     expect(reveal?.answers[0]?.text.length).toBeGreaterThan(3);
+  });
+
+  it('as cartas ficam anônimas até o fim da votação, e o voto vai pela carta', () => {
+    let state = start({ votingTiming: 'each' }, PEOPLE, 1);
+    const played: Record<string, string> = {};
+    for (const id of PEOPLE) {
+      played[id] = state.cards!.hands[id]![0]!;
+      state = actWith(
+        state,
+        player(id),
+        { type: 'submit_answer', cardId: played[id] },
+        NOW,
+        seeded(6),
+      );
+    }
+    state = actAt(state, host, { type: 'open_voting' }, NOW);
+
+    for (const role of ['display', 'host'] as const) {
+      const answers = buildView(state, role).reveal!.answers;
+      expect(answers.every((answer) => answer.authorId === null)).toBe(true);
+      // A ordem segue as cartas, nunca a ordem de entrada.
+      expect(answers.map((answer) => answer.key)).toEqual(Object.values(played).sort());
+    }
+    const ana = buildView(state, 'player', 'ana').me!;
+    expect(ana.myRevealKey).toBe(played.ana);
+    expect(ana.voteTargets.sort()).toEqual([played.bia, played.caio].sort());
+
+    // A própria carta e cartas que não estão na mesa são recusadas.
+    expect(fail(state, player('ana'), { type: 'cast_vote', cardId: played.ana! }).code).toBe(
+      'cannot_vote',
+    );
+    expect(fail(state, player('ana'), { type: 'cast_vote', cardId: 'n999' }).code).toBe(
+      'cannot_vote',
+    );
+
+    state = actAt(state, player('ana'), { type: 'cast_vote', cardId: played.bia! }, NOW);
+    expect(buildView(state, 'player', 'ana').me?.myVote).toBe(played.bia);
+    state = actAt(state, player('bia'), { type: 'cast_vote', cardId: played.caio! }, NOW);
+    state = actAt(state, player('caio'), { type: 'cast_vote', cardId: played.bia! }, NOW);
+    expect(state.phase).toBe('vote_closed');
+    const closed = buildView(state, 'display').reveal!;
+    expect(closed.answers.find((answer) => answer.key === played.bia)?.authorId).toBe('bia');
+    expect(closed.result?.winnerIds).toEqual(['bia']);
   });
 });
 

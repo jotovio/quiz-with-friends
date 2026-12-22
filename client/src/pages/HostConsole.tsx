@@ -8,6 +8,7 @@ import { RevealStage } from '../features/reveal/RevealStage';
 import { ResultsStage } from '../features/results/ResultsStage';
 import { BoardBackdrop } from '../features/board/BoardBackdrop';
 import { AdminBar } from '../features/host/AdminBar';
+import { MODES, ModeBadge } from '../features/modes/modes';
 import { api } from '../session/api';
 import { hostStorage } from '../session/storage';
 import { useRoom } from '../session/useRoom';
@@ -132,15 +133,25 @@ function HostScreen({ view, displayToken }: { view: GameView; displayToken: stri
 
     case 'answers_closed':
       return (
-        <HostFrame {...frame} actions={button('Começar a revelação', 'start_reveal', 'red')}>
+        <HostFrame
+          {...frame}
+          actions={button(
+            view.mode === 'likely' ? 'Ver os resultados' : 'Começar a revelação',
+            'start_reveal',
+            'red',
+          )}
+        >
           <PaperCard color="postit" tilt={-1}>
             <div className="flex flex-col gap-3">
               <h2 className="anim-slap m-0 text-[clamp(32px,3.6vw,64px)] leading-tight">
-                Respostas encerradas!
+                {view.mode === 'likely' ? 'Todos escolheram!' : 'Respostas encerradas!'}
               </h2>
               <p className="m-0 text-[clamp(20px,1.9vw,34px)] leading-snug">
-                Agora as respostas aparecem na TV, uma pergunta por vez. Depois de ler, abra a
-                votação: cada um escolhe a resposta mais engraçada pelo celular.
+                {view.mode === 'likely'
+                  ? 'Agora os resultados aparecem na TV, uma pergunta por vez, na ordem original: quem foi o mais escolhido e quantos votos cada um recebeu.'
+                  : view.mode === 'cards'
+                    ? 'Agora as cartas aparecem na TV, uma pergunta por vez, sem mostrar quem jogou. Depois de ler, abra a votação: cada um escolhe a carta mais engraçada pelo celular.'
+                    : 'Agora as respostas aparecem na TV, uma pergunta por vez. Depois de ler, abra a votação: cada um escolhe a resposta mais engraçada pelo celular.'}
               </p>
             </div>
           </PaperCard>
@@ -246,6 +257,9 @@ function HostFrame({
         <header className="flex flex-col items-center gap-2 text-center">
           <Logo size="clamp(30px, 4vw, 72px)" className="justify-center" />
           <h1 className="m-0 text-[clamp(30px,3.4vw,60px)] leading-tight">{view.roomName}</h1>
+          {view.phase === 'lobby' && (
+            <ModeBadge mode={view.mode} className="text-[clamp(18px,1.6vw,28px)]" />
+          )}
         </header>
       )}
 
@@ -307,8 +321,8 @@ function HostLobby({
           )}
           <p className="m-0 text-xl text-ink-soft">
             {canStart
-              ? `${view.totalQuestions} perguntas prontas (tempo para responder: ${formatTimeLimit(view.settings.answerTimeLimitSec).toLowerCase()}). Quando todos chegarem, comece a partida.`
-              : `Faltam jogadores: o mínimo é ${LIMITS.minPlayers}.`}
+              ? `${view.totalQuestions} perguntas prontas (tempo para responder: ${formatTimeLimit(view.settings.answerTimeLimitSec).toLowerCase()}; ${view.settings.votingTiming === 'each' ? 'votação a cada pergunta' : 'votação no final'}${view.mode === 'cards' ? `; cartas ${view.settings.cardRating === 'adult' ? '+18' : 'normais'}` : ''}). Quando todos chegarem, comece a partida.`
+              : `Faltam jogadores: o mínimo é ${LIMITS.minPlayers}. ${MODES[view.mode].tagline}`}
           </p>
         </section>
       </div>

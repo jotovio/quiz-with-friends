@@ -4,6 +4,7 @@ import { Countdown } from '../timer/Countdown';
 import { morphClass, QuestionIntro } from '../transitions/QuestionIntro';
 import { AnsweredRow } from './AnsweredRow';
 import { QuestionCard } from './QuestionCard';
+import { MODES } from '../modes/modes';
 
 interface QuestionStageProps {
   view: GameView;
@@ -101,7 +102,7 @@ function StageContent({ view, controls }: QuestionStageProps) {
             <QuestionCard
               text={question.text}
               size="clamp(34px, 4.6vw, 96px)"
-              hint="Respondam pelo celular!"
+              hint={MODES[view.mode].answerHint}
               animationKey={question.index}
             />
           </div>
@@ -114,7 +115,12 @@ function StageContent({ view, controls }: QuestionStageProps) {
                 role="status"
                 className="font-hand text-[clamp(26px,2.6vw,52px)] leading-none whitespace-nowrap"
               >
-                {progress.doneIds.length} de {progress.expectedIds.length} já responderam
+                {progress.doneIds.length} de {progress.expectedIds.length}{' '}
+                {view.mode === 'likely'
+                  ? 'já escolheram'
+                  : view.mode === 'cards'
+                    ? 'já jogaram'
+                    : 'já responderam'}
               </span>
               <AnsweredRow
                 players={view.players}

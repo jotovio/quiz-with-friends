@@ -1,6 +1,8 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { HAND_RESET_OPTIONS } from '../../../shared/game/cards';
 import { LIMITS } from '../../../shared/game/limits';
+import type { GameMode } from '../../../shared/game/types';
 import type { RoomConfig } from '../../../shared/quizpack/quizpack';
 import { ImportRoomDialog } from '../features/quizpack/RoomConfigDialogs';
 import { TimeLimitField } from '../features/timer/TimeLimitField';
@@ -10,8 +12,22 @@ import { CrayonButton } from '../ui/CrayonButton';
 import { Logo } from '../ui/Logo';
 import { ErrorText } from '../ui/Notice';
 import { PaperCard } from '../ui/PaperCard';
+import { InfoTip } from '../ui/InfoTip';
+import { MODE_LIST, MODES, ModeArt, modeFromSlug } from '../features/modes/modes';
+
+export const RESET_EACH_TOOLTIP =
+  'Quando ativada, esta opção faz com que as cartas utilizadas ou mantidas na mão sejam descartadas ao final de cada pergunta e os jogadores recebam três novas cartas aleatórias. Quando desativada, as cartas permanecem na mão e novas cartas são adicionadas ao longo da partida.';
+
+const RESET_LIMIT_LABELS = new Map<number | null, string>([
+  [0, 'Nenhuma'],
+  [1, '1 vez'],
+  [2, '2 vezes'],
+  [3, '3 vezes'],
+  [null, 'Ilimitado'],
+]);
 
 interface Draft {
+  mode: GameMode;
   roomName: string;
   hostName: string;
   maxPlayers: number;
@@ -19,17 +35,26 @@ interface Draft {
   allowEditAnswer: boolean;
   /** Segundos para responder; null é sem limite. */
   answerTimeLimitSec: number | null;
+  votingTiming: 'end' | 'each';
+  cardRating: 'normal' | 'adult';
+  resetHandEachQuestion: boolean;
+  handResetLimit: number | null;
   questions: string[];
 }
 
 const DRAFT_KEY = 'qwf:draft';
 const EMPTY_DRAFT: Draft = {
+  mode: 'classic',
   roomName: '',
   hostName: '',
   maxPlayers: LIMITS.defaultMaxPlayers,
   autoAdvance: false,
   allowEditAnswer: false,
   answerTimeLimitSec: null,
+  votingTiming: 'end',
+  cardRating: 'normal',
+  resetHandEachQuestion: false,
+  handResetLimit: 1,
   questions: [''],
 };
 
@@ -45,6 +70,7 @@ function loadDraft(): Draft {
 
 function fromConfig(config: RoomConfig): Draft {
   return {
+    mode: config.mode,
     roomName: config.name,
     hostName: config.hostName,
     ...config.settings,
@@ -57,8 +83,20 @@ const inputClass =
 
 export function CreateRoom() {
   const navigate = useNavigate();
-  const ids = { roomName: useId(), hostName: useId(), maxPlayers: useId() };
-  const [draft, setDraft] = useState<Draft>(loadDraft);
+  const [params, setParams] = useSearchParams();
+  const ids = {
+    roomName: useId(),
+    hostName: useId(),
+    maxPlayers: useId(),
+    resetLimit: useId(),
+    resetEach: useId(),
+  };
+  // O modo vem do endereço (escolhido na tela inicial); sem ele, vale o do rascunho.
+  const [draft, setDraft] = useState<Draft>(() => {
+    const loaded = loadDraft();
+    return { ...loaded, mode: modeFromSlug(params.get('modo')) ?? loaded.mode };
+  });
+  const mode = MODES[draft.mode];
   const [error, setError] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
   const [sending, setSending] = useState(false);
@@ -79,6 +117,10 @@ export function CreateRoom() {
   const filled = draft.questions.map((text) => text.trim()).filter(Boolean);
   const hasData = filled.length > 0 || draft.roomName.trim() !== '' || draft.hostName.trim() !== '';
   const update = (patch: Partial<Draft>) => setDraft((current) => ({ ...current, ...patch }));
+  const chooseMode = (next: GameMode) => {
+    update({ mode: next });
+    setParams({ modo: MODES[next].slug }, { replace: true });
+  };
   const setQuestion = (index: number, text: string) =>
     update({ questions: draft.questions.map((item, i) => (i === index ? text : item)) });
   const moveQuestion = (index: number, offset: number) => {
@@ -103,6 +145,7 @@ export function CreateRoom() {
 
     setSending(true);
     const result = await api.createRoom({
+      mode: draft.mode,
       roomName: draft.roomName,
       hostName: draft.hostName,
       questions: filled,
@@ -111,6 +154,10 @@ export function CreateRoom() {
         autoAdvance: draft.autoAdvance,
         allowEditAnswer: draft.allowEditAnswer,
         answerTimeLimitSec: draft.answerTimeLimitSec,
+        votingTiming: draft.votingTiming,
+        cardRating: draft.cardRating,
+        resetHandEachQuestion: draft.resetHandEachQuestion,
+        handResetLimit: draft.handResetLimit,
       },
       replace,
     });
@@ -141,7 +188,12 @@ export function CreateRoom() {
         <Logo size="clamp(30px, 6vw, 52px)" />
       </Link>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="m-0 text-[clamp(36px,5vw,56px)] leading-tight">Criar uma sala</h1>
+        <h1 className="m-0 text-[clamp(36px,5vw,56px)] leading-tight">
+          Criar uma sala{' '}
+          <span className="block text-[0.6em] text-ink-soft" style={{ color: mode.accent }}>
+            {mode.name}
+          </span>
+        </h1>
         <button
           type="button"
           onClick={() => {
@@ -177,6 +229,7 @@ export function CreateRoom() {
         onImport={(config) => {
           // Troca tudo de uma vez: ou o editor recebe a configuração inteira, ou nada muda.
           setDraft(fromConfig(config));
+          setParams({ modo: MODES[config.mode].slug }, { replace: true });
           setImportCount((count) => count + 1);
           setTimeValid(true);
           setError(null);
@@ -184,12 +237,43 @@ export function CreateRoom() {
           setDialog(null);
           const count = config.questions.length;
           setNotice(
-            `Configuração importada com ${count} ${count === 1 ? 'pergunta' : 'perguntas'}. Revise e crie a sala quando quiser.`,
+            `Configuração importada com ${count} ${count === 1 ? 'pergunta' : 'perguntas'}, no modo ${MODES[config.mode].name}. Revise e crie a sala quando quiser.`,
           );
         }}
       />
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-10" noValidate>
+        <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
+          <legend className="mb-3 p-0 text-[clamp(24px,2.6vw,30px)]">Modo de jogo</legend>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {MODE_LIST.map((item) => {
+              const checked = item.id === draft.mode;
+              return (
+                <label
+                  key={item.id}
+                  className={`flex min-h-16 cursor-pointer items-center gap-3 rounded-[14px_18px_12px_16px] border-3 px-3 py-2 text-xl leading-tight transition-transform ${
+                    checked
+                      ? `border-ink ${item.paper} -rotate-1 shadow-sticker`
+                      : 'border-ink-soft/50 bg-white/80 hover:border-ink'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="modo"
+                    value={item.id}
+                    checked={checked}
+                    onChange={() => chooseMode(item.id)}
+                    className="sr-only"
+                  />
+                  <ModeArt mode={item.id} className="h-10 w-auto shrink-0" />
+                  <span className="min-w-0">{item.name}</span>
+                </label>
+              );
+            })}
+          </div>
+          <p className="m-0 text-lg text-ink-soft">{mode.description}</p>
+        </fieldset>
+
         <PaperCard color="postit" tilt={-0.8}>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <label htmlFor={ids.roomName} className="flex flex-col gap-2 text-xl">
@@ -259,16 +343,143 @@ export function CreateRoom() {
                   checked={draft.allowEditAnswer}
                   onChange={(event) => update({ allowEditAnswer: event.target.checked })}
                 />
-                Deixar trocar a resposta antes de fechar a pergunta
+                {draft.mode === 'likely'
+                  ? 'Deixar trocar a escolha antes de fechar a pergunta'
+                  : draft.mode === 'cards'
+                    ? 'Deixar trocar a carta antes de fechar a pergunta'
+                    : 'Deixar trocar a resposta antes de fechar a pergunta'}
               </label>
             </div>
+
+            <fieldset className="m-0 flex flex-col gap-2 border-0 p-0 text-xl sm:col-span-2">
+              <legend className="mb-2 p-0">
+                {draft.mode === 'likely' ? 'Quando mostrar o resultado' : 'Quando votar'}
+              </legend>
+              <div className="flex flex-wrap gap-x-6 gap-y-2">
+                {(
+                  [
+                    ['end', 'Votação somente no final'],
+                    ['each', 'Votação a cada pergunta'],
+                  ] as const
+                ).map(([value, label]) => (
+                  <label key={value} className="flex min-h-11 items-center gap-3">
+                    <input
+                      type="radio"
+                      name="votacao"
+                      className="size-6 accent-crayon-green"
+                      checked={draft.votingTiming === value}
+                      onChange={() => update({ votingTiming: value })}
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+              <span className="text-lg text-ink-soft">
+                {draft.votingTiming === 'each'
+                  ? draft.mode === 'likely'
+                    ? 'O resultado de cada situação aparece logo depois que todos escolherem.'
+                    : 'Depois de cada pergunta, as respostas aparecem e todos votam antes da próxima.'
+                  : draft.mode === 'likely'
+                    ? 'Todas as situações primeiro; os resultados aparecem no final, na ordem das perguntas.'
+                    : 'Todas as perguntas primeiro; as votações acontecem no final, na ordem das perguntas.'}
+              </span>
+            </fieldset>
           </div>
         </PaperCard>
+
+        {draft.mode === 'cards' && (
+          <PaperCard color="white" tilt={0.4} tape={mode.tape}>
+            <div className="flex flex-col gap-6">
+              <h2 className="m-0 text-[clamp(28px,3.4vw,40px)]">Cartas de resposta</h2>
+
+              <fieldset className="m-0 flex flex-col gap-2 border-0 p-0 text-xl">
+                <legend className="mb-2 p-0">Modalidade das cartas</legend>
+                <div className="flex flex-wrap gap-x-6 gap-y-2">
+                  {(
+                    [
+                      ['normal', 'Normal'],
+                      ['adult', '+18'],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <label key={value} className="flex min-h-11 items-center gap-3">
+                      <input
+                        type="radio"
+                        name="modalidade"
+                        className="size-6 accent-crayon-green"
+                        checked={draft.cardRating === value}
+                        onChange={() => update({ cardRating: value })}
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+                <span className="text-lg text-ink-soft">
+                  {draft.cardRating === 'adult'
+                    ? 'Só para adultos: humor pesado, sexo, palavrões e assuntos sombrios, misturados com as cartas normais.'
+                    : 'Cartas leves, para jogar com qualquer turma. Nenhuma carta +18 entra nesta modalidade.'}
+                </span>
+              </fieldset>
+
+              <div className="flex flex-col gap-2 text-xl">
+                <div className="flex items-center gap-3">
+                  <label htmlFor={ids.resetEach} className="flex min-h-11 items-center gap-3">
+                    <input
+                      id={ids.resetEach}
+                      type="checkbox"
+                      className="size-6 accent-crayon-green"
+                      checked={draft.resetHandEachQuestion}
+                      onChange={(event) => update({ resetHandEachQuestion: event.target.checked })}
+                    />
+                    Reiniciar cartas de resposta a cada pergunta
+                  </label>
+                  <InfoTip
+                    label="Como funciona reiniciar as cartas a cada pergunta"
+                    text={RESET_EACH_TOOLTIP}
+                  />
+                </div>
+              </div>
+
+              {!draft.resetHandEachQuestion && (
+                <label htmlFor={ids.resetLimit} className="flex flex-col gap-2 text-xl">
+                  Quantas vezes cada jogador pode reiniciar a mão
+                  <select
+                    id={ids.resetLimit}
+                    className={`${inputClass} max-w-xs`}
+                    value={
+                      draft.handResetLimit === null ? 'ilimitado' : String(draft.handResetLimit)
+                    }
+                    onChange={(event) =>
+                      update({
+                        handResetLimit:
+                          event.target.value === 'ilimitado' ? null : Number(event.target.value),
+                      })
+                    }
+                  >
+                    {HAND_RESET_OPTIONS.map((option) => (
+                      <option
+                        key={String(option)}
+                        value={option === null ? 'ilimitado' : String(option)}
+                      >
+                        {RESET_LIMIT_LABELS.get(option)}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="text-lg text-ink-soft">
+                    Reiniciar a mão troca todas as cartas por três novas. As cartas também acumulam:
+                    duas novas a cada pergunta.
+                  </span>
+                </label>
+              )}
+            </div>
+          </PaperCard>
+        )}
 
         <PaperCard color="white" tilt={0.6} tape="rgb(59 125 216 / 0.6)">
           <div className="flex flex-col gap-5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="m-0 text-[clamp(28px,3.4vw,40px)]">Perguntas</h2>
+              <h2 className="m-0 text-[clamp(28px,3.4vw,40px)]">
+                {draft.mode === 'likely' ? 'Situações' : 'Perguntas'}
+              </h2>
               <span className="text-xl text-ink-soft">
                 {filled.length} de {LIMITS.maxQuestions}
               </span>
@@ -286,7 +497,7 @@ export function CreateRoom() {
                       rows={2}
                       maxLength={LIMITS.questionMaxLength}
                       value={text}
-                      placeholder="Qual seria o pior nome possível para um cachorro?"
+                      placeholder={mode.placeholder}
                       onChange={(event) => setQuestion(index, event.target.value)}
                       className={`${inputClass} min-w-0 flex-1 basis-64 resize-y py-2 leading-snug`}
                     />

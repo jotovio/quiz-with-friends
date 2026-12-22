@@ -43,7 +43,10 @@ export function ResultsStage({ view, live, size = 'tv' }: ResultsStageProps) {
           Ranking final
         </h2>
         <RankingList ranking={ranking} {...(big ? { size: 'clamp(20px, 2vw, 40px)' } : {})} />
-        <ScoringNote className={big ? 'text-[clamp(18px,1.4vw,28px)]' : 'text-xl'} />
+        <ScoringNote
+          mode={view.mode}
+          className={big ? 'text-[clamp(18px,1.4vw,28px)]' : 'text-xl'}
+        />
       </section>
     </div>
   );

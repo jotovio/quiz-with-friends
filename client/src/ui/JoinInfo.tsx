@@ -30,9 +30,45 @@ function Step({ number, children }: { number: number; children: ReactNode }) {
  * com ele, os três passos para entrar. Em telas largas, QR e passos ficam lado a lado,
  * centralizados no meio; em telas estreitas, um embaixo do outro.
  */
-export function JoinInfo({ roomCode }: { roomCode: string }) {
+export function JoinInfo({ roomCode, tv = false }: { roomCode: string; tv?: boolean }) {
   const { url, onLan } = useJoinUrl(roomCode);
   const isLocalhost = /localhost|127\.0\.0\.1/.test(url);
+
+  if (tv) {
+    // Na TV, a entrada é o destaque: QR bem grande e, ao lado, o código e os passos.
+    return (
+      <div
+        data-testid="entrada-da-sala"
+        className="flex flex-col items-center justify-center gap-[clamp(24px,3.4vw,80px)] lg:flex-row"
+      >
+        <RoomQr url={url} size="clamp(260px, min(36vw, 52vh), 680px)" />
+        <div className="flex min-w-0 flex-col gap-[clamp(14px,1.6vw,34px)] text-[clamp(20px,1.9vw,44px)]">
+          <div className="flex flex-col gap-[0.35em]">
+            <span className="text-[0.8em] text-ink-soft">Código da sala</span>
+            <CodeTiles code={roomCode} size="clamp(40px, 4.6vw, 110px)" wrap={false} />
+          </div>
+          <ol
+            aria-label="Como entrar na sala"
+            className="m-0 flex max-w-[24em] list-none flex-col gap-[0.7em] p-0"
+          >
+            <Step number={1}>Aponte a câmera do celular para o QR Code.</Step>
+            <Step number={2}>
+              <span className="flex flex-col gap-[0.2em]">
+                Ou abra o endereço e digite o código:
+                <span className="text-[0.75em] break-all text-ink-soft">{url}</span>
+              </span>
+            </Step>
+            <Step number={3}>Todos precisam estar no mesmo Wi-Fi.</Step>
+            {!onLan && isLocalhost && (
+              <li className="text-[0.7em] text-[#A35E00]">
+                Não encontrei a rede local. Confira se o computador está conectado ao Wi-Fi.
+              </li>
+            )}
+          </ol>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col items-center gap-[clamp(20px,3vw,56px)] md:flex-row md:items-center md:justify-center">
