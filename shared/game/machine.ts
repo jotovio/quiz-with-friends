@@ -1,4 +1,14 @@
 import { isValidAvatar } from '../avatars/catalog';
+import { findCard } from '../cards/catalog';
+import {
+  createCardState,
+  dealForNextQuestion,
+  discardHand,
+  drawCards,
+  HAND_RULES,
+  takeFromHand,
+  type Random,
+} from './cards';
 import { LIMITS } from './limits';
 import {
   activePlayers,
@@ -16,6 +26,7 @@ import {
   isValidAnswerTimeLimit,
   QUESTION_INTRO_MAX_MS,
   QUESTION_INTRO_MS,
+  RESULT_HIGHLIGHT_MS,
 } from './timing';
 import { cleanMultilineText, cleanText, nameKey, textLength } from './text';
 import type {
@@ -23,6 +34,7 @@ import type {
   Command,
   GameError,
   GameErrorCode,
+  GameMode,
   GameSettings,
   GameState,
   MissedReason,
@@ -42,7 +54,13 @@ export const DEFAULT_SETTINGS: GameSettings = {
   autoAdvance: false,
   allowEditAnswer: false,
   answerTimeLimitSec: null,
+  votingTiming: 'end',
+  cardRating: 'normal',
+  resetHandEachQuestion: false,
+  handResetLimit: 1,
 };
+
+export const GAME_MODES: readonly GameMode[] = ['classic', 'likely', 'cards'];
 
 const HOST_COMMANDS: ReadonlySet<Command['type']> = new Set([
   'add_question',
@@ -68,6 +86,16 @@ const PLAYER_COMMANDS: ReadonlySet<Command['type']> = new Set([
   'leave',
   'submit_answer',
   'cast_vote',
+  'reset_hand',
+]);
+
+/** Fases da partida em andamento (depois do lobby e antes do pódio). */
+const PLAYING_PHASES: ReadonlySet<Phase> = new Set([
+  'answering',
+  'answers_closed',
+  'revealing',
+  'voting',
+  'vote_closed',
 ]);
 
 /** Fases em que o administrador pode rever perguntas anteriores (fora da votação aberta). */
@@ -116,6 +144,19 @@ function validateSettings(settings: GameSettings, currentPlayers = 0): GameError
   if (!isValidAnswerTimeLimit(settings.answerTimeLimitSec)) {
     return error('invalid_input', 'Tempo para responder inválido.');
   }
+  if (settings.votingTiming !== 'end' && settings.votingTiming !== 'each') {
+    return error('invalid_input', 'Momento da votação inválido.');
+  }
+  if (settings.cardRating !== 'normal' && settings.cardRating !== 'adult') {
+    return error('invalid_input', 'Modalidade das cartas inválida.');
+  }
+  if (typeof settings.resetHandEachQuestion !== 'boolean') {
+    return error('invalid_input', 'Configuração inválida.');
+  }
+  const limit = settings.handResetLimit;
+  if (limit !== null && !(Number.isInteger(limit) && limit >= 0 && limit <= 3)) {
+    return error('invalid_input', 'Limite de reinicialização da mão inválido.');
+  }
   return null;
 }
 
@@ -124,6 +165,8 @@ export interface CreateGameInput {
   roomName: string;
   hostName: string;
   questions: Question[];
+  /** Modo de jogo; o padrão é o tradicional. */
+  mode?: GameMode;
   settings?: Partial<GameSettings>;
   /** Duração da abertura de cada pergunta; o padrão é QUESTION_INTRO_MS. */
   questionIntroMs?: number;
@@ -159,6 +202,10 @@ export function createGame(input: CreateGameInput): Result<GameState> {
     questions.push({ id: question.id, text: text.text });
   }
 
+  const mode = input.mode ?? 'classic';
+  if (!GAME_MODES.includes(mode))
+    return { ok: false, error: error('invalid_input', 'Modo inválido.') };
+
   const settings: GameSettings = { ...DEFAULT_SETTINGS, ...input.settings };
   const settingsError = validateSettings(settings);
   if (settingsError) return { ok: false, error: settingsError };
@@ -166,6 +213,7 @@ export function createGame(input: CreateGameInput): Result<GameState> {
   return {
     ok: true,
     value: {
+      mode,
       roomCode: input.roomCode,
       roomName: roomName.text,
       hostName: hostName.text,
@@ -183,6 +231,7 @@ export function createGame(input: CreateGameInput): Result<GameState> {
         Math.max(0, Math.round(input.questionIntroMs ?? QUESTION_INTRO_MS)),
       ),
       answerWindow: null,
+      cards: null,
       version: 1,
       createdAt: input.now,
       updatedAt: input.now,
@@ -195,7 +244,11 @@ function checkPermission(state: GameState, actor: Actor, command: Command): Game
 
   if (HOST_COMMANDS.has(command.type)) return actor.role === 'host' ? null : denied;
   if (command.type === 'join') return actor.role === 'guest' ? null : denied;
-  if (command.type === 'set_connection' || command.type === 'expire_question') {
+  if (
+    command.type === 'set_connection' ||
+    command.type === 'expire_question' ||
+    command.type === 'advance_after_result'
+  ) {
     return actor.role === 'system' ? null : denied;
   }
   if (PLAYER_COMMANDS.has(command.type)) {
@@ -207,18 +260,59 @@ function checkPermission(state: GameState, actor: Actor, command: Command): Game
   return denied;
 }
 
-/** Abre a janela de respostas da pergunta atual: a contagem começa depois da abertura. */
-function openQuestion(draft: GameState, now: number): void {
+/**
+ * Abre a pergunta atual: a contagem começa depois da abertura. No modo cards, a partir da
+ * segunda pergunta, as mãos são renovadas (ou recebem cartas novas) aqui.
+ */
+function openQuestion(draft: GameState, now: number, random: Random): void {
+  draft.phase = 'answering';
+  draft.viewIndex = draft.questionIndex;
   const opensAt = now + draft.questionIntroMs;
   const limit = draft.settings.answerTimeLimitSec;
   draft.answerWindow = { opensAt, deadline: limit === null ? null : opensAt + limit * 1_000 };
+  if (draft.cards && draft.questionIndex > 0) {
+    dealForNextQuestion(
+      draft.cards,
+      activePlayers(draft).map((player) => player.id),
+      draft.settings.resetHandEachQuestion,
+      random,
+    );
+  }
+}
+
+/** Fase em que o resultado de uma pergunta aparece: no likely não há votação separada. */
+function resultPhaseFor(draft: GameState): Phase {
+  return draft.mode === 'likely' ? 'vote_closed' : 'revealing';
+}
+
+/**
+ * Depois do resultado de uma pergunta: segue para a próxima pergunta (votação a cada
+ * pergunta), para o próximo resultado (votação no final) ou, na última, para o pódio.
+ */
+function advanceFromResult(draft: GameState, now: number, random: Random): void {
+  if (isLastQuestion(draft)) {
+    draft.phase = 'podium';
+    return;
+  }
+  draft.questionIndex += 1;
+  draft.viewIndex = draft.questionIndex;
+  if (draft.settings.votingTiming === 'each') {
+    openQuestion(draft, now, random);
+  } else {
+    draft.phase = resultPhaseFor(draft);
+  }
 }
 
 /**
  * Fecha a pergunta atual: quem não respondeu fica registrado como "sem resposta", com o
  * motivo (tempo esgotado, sem conexão ou pergunta fechada pelo administrador).
  */
-function closeQuestion(draft: GameState, now: number, cause: 'timeout' | 'closed'): void {
+function closeQuestion(
+  draft: GameState,
+  now: number,
+  cause: 'timeout' | 'closed',
+  random: Random,
+): void {
   const question = currentQuestion(draft);
   if (question) {
     const answers = (draft.answers[question.id] ??= {});
@@ -232,27 +326,35 @@ function closeQuestion(draft: GameState, now: number, cause: 'timeout' | 'closed
         at: now,
       };
     }
+    // As cartas jogadas na mesa vão para o descarte quando a pergunta fecha.
+    if (draft.cards) {
+      for (const answer of Object.values(answers)) {
+        if (answer.cardId) draft.cards.discard.push(answer.cardId);
+      }
+    }
   }
 
-  if (isLastQuestion(draft)) {
+  draft.answerWindow = null;
+  if (draft.settings.votingTiming === 'each') {
+    draft.viewIndex = draft.questionIndex;
+    draft.phase = resultPhaseFor(draft);
+  } else if (isLastQuestion(draft)) {
     draft.phase = 'answers_closed';
-    draft.answerWindow = null;
   } else {
     draft.questionIndex += 1;
-    draft.viewIndex = draft.questionIndex;
-    openQuestion(draft, now);
+    openQuestion(draft, now, random);
   }
 }
 
 /** Avança sozinho quando todos já responderam ou votaram. */
-function checkAutoProgress(draft: GameState, now: number): void {
+function checkAutoProgress(draft: GameState, now: number, random: Random): void {
   const question = currentQuestion(draft);
   if (!question) return;
 
   if (draft.phase === 'answering' && draft.settings.autoAdvance) {
     const everyoneAnswered =
       playersWhoAnswered(draft, question.id).length === activePlayers(draft).length;
-    if (everyoneAnswered) closeQuestion(draft, now, 'closed');
+    if (everyoneAnswered) closeQuestion(draft, now, 'closed', random);
     return;
   }
 
@@ -267,7 +369,18 @@ function removePlayer(draft: GameState, playerId: string): void {
   draft.players = draft.players.filter((player) => player.id !== playerId);
 }
 
-function run(draft: GameState, actor: Actor, command: Command, now: number): GameError | null {
+/** Quem sai no meio da partida devolve a mão ao descarte. */
+function releaseHand(draft: GameState, playerId: string): void {
+  if (draft.cards) discardHand(draft.cards, playerId);
+}
+
+function run(
+  draft: GameState,
+  actor: Actor,
+  command: Command,
+  now: number,
+  random: Random,
+): GameError | null {
   const actorId = actor.role === 'player' ? actor.playerId : null;
 
   switch (command.type) {
@@ -334,7 +447,8 @@ function run(draft: GameState, actor: Actor, command: Command, now: number): Gam
       } else {
         player.status = 'kicked';
         player.connected = false;
-        checkAutoProgress(draft, now);
+        releaseHand(draft, player.id);
+        checkAutoProgress(draft, now, random);
       }
       return null;
     }
@@ -350,18 +464,22 @@ function run(draft: GameState, actor: Actor, command: Command, now: number): Gam
           `São necessários pelo menos ${LIMITS.minPlayers} jogadores.`,
         );
       }
-      draft.phase = 'answering';
       draft.questionIndex = 0;
-      draft.viewIndex = 0;
       draft.answers = Object.fromEntries(draft.questions.map((question) => [question.id, {}]));
       draft.votes = Object.fromEntries(draft.questions.map((question) => [question.id, {}]));
-      openQuestion(draft, now);
+      if (draft.mode === 'cards') {
+        draft.cards = createCardState(draft.settings.cardRating, random);
+        for (const player of activePlayers(draft)) {
+          drawCards(draft.cards, player.id, HAND_RULES.start, random);
+        }
+      }
+      openQuestion(draft, now, random);
       return null;
     }
 
     case 'close_question': {
       if (draft.phase !== 'answering') return WRONG_PHASE;
-      closeQuestion(draft, now, 'closed');
+      closeQuestion(draft, now, 'closed', random);
       return null;
     }
 
@@ -376,13 +494,13 @@ function run(draft: GameState, actor: Actor, command: Command, now: number): Gam
       ) {
         return WRONG_PHASE;
       }
-      closeQuestion(draft, now, 'timeout');
+      closeQuestion(draft, now, 'timeout', random);
       return null;
     }
 
     case 'start_reveal': {
       if (draft.phase !== 'answers_closed') return WRONG_PHASE;
-      draft.phase = 'revealing';
+      draft.phase = resultPhaseFor(draft);
       draft.questionIndex = 0;
       draft.viewIndex = 0;
       return null;
@@ -406,13 +524,22 @@ function run(draft: GameState, actor: Actor, command: Command, now: number): Gam
 
     case 'next_reveal': {
       if (draft.phase !== 'vote_closed') return WRONG_PHASE;
-      if (isLastQuestion(draft)) {
-        draft.phase = 'podium';
-      } else {
-        draft.phase = 'revealing';
-        draft.questionIndex += 1;
-        draft.viewIndex = draft.questionIndex;
+      advanceFromResult(draft, now, random);
+      return null;
+    }
+
+    case 'advance_after_result': {
+      // Fim do destaque do vencedor: só vale para o resultado que ainda está na tela,
+      // depois do tempo de destaque. Na última pergunta, o pódio fica com o administrador.
+      if (
+        draft.phase !== 'vote_closed' ||
+        draft.questionIndex !== command.questionIndex ||
+        isLastQuestion(draft) ||
+        now < draft.phaseStartedAt + RESULT_HIGHLIGHT_MS
+      ) {
+        return WRONG_PHASE;
       }
+      advanceFromResult(draft, now, random);
       return null;
     }
 
@@ -451,6 +578,7 @@ function run(draft: GameState, actor: Actor, command: Command, now: number): Gam
       draft.answers = {};
       draft.votes = {};
       draft.answerWindow = null;
+      draft.cards = null;
       return null;
     }
 
@@ -500,7 +628,8 @@ function run(draft: GameState, actor: Actor, command: Command, now: number): Gam
       } else {
         player.status = 'left';
         player.connected = false;
-        checkAutoProgress(draft, now);
+        releaseHand(draft, player.id);
+        checkAutoProgress(draft, now, random);
       }
       return null;
     }
@@ -516,14 +645,52 @@ function run(draft: GameState, actor: Actor, command: Command, now: number): Gam
       if (window?.deadline != null && now > window.deadline + ANSWER_GRACE_MS) {
         return error('time_up', 'O tempo acabou! Sua resposta não foi enviada.');
       }
-      const text = validateText(command.text, LIMITS.answerMaxLength, 'A resposta');
-      if ('error' in text) return text.error;
       const answers = (draft.answers[question.id] ??= {});
-      if (answers[actorId] && !draft.settings.allowEditAnswer) {
+      const previous = answers[actorId];
+      if (previous && !draft.settings.allowEditAnswer) {
         return error('already_answered', 'Você já respondeu esta pergunta.');
       }
-      answers[actorId] = { playerId: actorId, text: text.text, status: 'submitted', at: now };
-      checkAutoProgress(draft, now);
+
+      if (draft.mode === 'likely') {
+        // A resposta é um jogador da partida, inclusive a própria pessoa.
+        const chosen =
+          typeof command.choiceId === 'string' ? findPlayer(draft, command.choiceId) : undefined;
+        if (!chosen || chosen.status !== 'active') {
+          return error('invalid_input', 'Escolha um dos jogadores da partida.');
+        }
+        answers[actorId] = {
+          playerId: actorId,
+          text: null,
+          choiceId: chosen.id,
+          status: 'submitted',
+          at: now,
+        };
+      } else if (draft.mode === 'cards') {
+        // A resposta é uma carta da própria mão; o servidor confere que ela está lá.
+        const cards = draft.cards;
+        const cardId = command.cardId;
+        if (!cards || typeof cardId !== 'string')
+          return error('invalid_input', 'Escolha uma carta.');
+        if (previous?.cardId === cardId) return null;
+        const card = findCard(cardId);
+        if (!card || !takeFromHand(cards, actorId, cardId)) {
+          return error('not_in_hand', 'Essa carta não está na sua mão.');
+        }
+        // Trocando de carta: a anterior volta para a mão.
+        if (previous?.cardId) (cards.hands[actorId] ??= []).push(previous.cardId);
+        answers[actorId] = {
+          playerId: actorId,
+          text: card.text,
+          cardId,
+          status: 'submitted',
+          at: now,
+        };
+      } else {
+        const text = validateText(command.text, LIMITS.answerMaxLength, 'A resposta');
+        if ('error' in text) return text.error;
+        answers[actorId] = { playerId: actorId, text: text.text, status: 'submitted', at: now };
+      }
+      checkAutoProgress(draft, now, random);
       return null;
     }
 
@@ -542,7 +709,27 @@ function run(draft: GameState, actor: Actor, command: Command, now: number): Gam
         return error('cannot_vote', 'Essa resposta não pode receber votos.');
       }
       votes[actorId] = command.authorId;
-      checkAutoProgress(draft, now);
+      checkAutoProgress(draft, now, random);
+      return null;
+    }
+
+    case 'reset_hand': {
+      // Só no modo em que a mão acumula: com reinício automático, ele já acontece sozinho.
+      const cards = draft.cards;
+      if (draft.mode !== 'cards' || !cards || !actorId || !PLAYING_PHASES.has(draft.phase)) {
+        return WRONG_PHASE;
+      }
+      if (draft.settings.resetHandEachQuestion) {
+        return error('wrong_phase', 'As cartas já são renovadas a cada pergunta.');
+      }
+      const used = cards.resetsUsed[actorId] ?? 0;
+      const limit = draft.settings.handResetLimit;
+      if (limit !== null && used >= limit) {
+        return error('no_resets_left', 'Você já usou todas as reinicializações da mão.');
+      }
+      discardHand(cards, actorId);
+      drawCards(cards, actorId, HAND_RULES.start, random);
+      cards.resetsUsed[actorId] = used + 1;
       return null;
     }
 
@@ -557,6 +744,11 @@ function run(draft: GameState, actor: Actor, command: Command, now: number): Gam
 
 export interface ApplyOptions {
   now: number;
+  /**
+   * Sorteio usado para embaralhar e distribuir cartas. O servidor passa um gerador
+   * seguro; os testes passam um gerador previsível. Sem ele, usa Math.random.
+   */
+  random?: Random;
   /** Versão que o autor do comando estava vendo. Se a partida mudou, o comando é recusado. */
   expectedVersion?: number;
 }
@@ -582,7 +774,7 @@ export function applyCommand(
   }
 
   const draft = structuredClone(state);
-  const failure = run(draft, actor, command, options.now);
+  const failure = run(draft, actor, command, options.now, options.random ?? Math.random);
   if (failure) return { ok: false, error: failure };
 
   if (draft.phase !== state.phase || draft.questionIndex !== state.questionIndex) {

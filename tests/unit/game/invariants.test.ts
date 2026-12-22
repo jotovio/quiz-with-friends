@@ -209,3 +209,57 @@ describe('invariantes com tempo para responder', () => {
     },
   );
 });
+
+describe('invariantes do baralho (Cartas Sem Filtro)', () => {
+  it.each([1, 42, 777])(
+    'nenhuma carta em dois lugares ao mesmo tempo (semente %i)',
+    async (seed) => {
+      const { seeded, join } = await import('./helpers');
+      const next = random(seed);
+      const rng = seeded(seed);
+      let state = newGame(
+        4,
+        { maxPlayers: 4, resetHandEachQuestion: seed === 42, handResetLimit: null },
+        0,
+        'cards',
+      );
+      for (const id of PLAYERS.slice(0, 4)) state = join(state, id);
+      let now = NOW;
+      for (let step = 0; step < 1_200; step += 1) {
+        now += 50;
+        const who = PLAYERS[Math.floor(next() * PLAYERS.length)]!;
+        const hand = state.cards?.hands[who] ?? [];
+        const roll = next();
+        const attempt: { actor: Actor; command: Command } =
+          roll < 0.5 && hand.length > 0
+            ? {
+                actor: { role: 'player', playerId: who },
+                command: { type: 'submit_answer', cardId: hand[Math.floor(next() * hand.length)]! },
+              }
+            : roll < 0.6
+              ? { actor: { role: 'player', playerId: who }, command: { type: 'reset_hand' } }
+              : roll < 0.62
+                ? { actor: { role: 'player', playerId: who }, command: { type: 'leave' } }
+                : randomAction(next);
+        const result = applyCommand(state, attempt.actor, attempt.command, { now, random: rng });
+        if (!result.ok) continue;
+        state = result.value;
+        if (!state.cards) continue;
+        const played = Object.values(
+          state.answers[state.questions[state.questionIndex]?.id ?? ''] ?? {},
+        )
+          .filter((answer) => state.phase === 'answering' && answer.cardId)
+          .map((answer) => answer.cardId!);
+        const everywhere = [
+          ...state.cards.deck,
+          ...state.cards.discard,
+          ...Object.values(state.cards.hands).flat(),
+          ...played,
+        ];
+        expect(new Set(everywhere).size).toBe(everywhere.length);
+        for (const hand of Object.values(state.cards.hands))
+          expect(hand.length).toBeLessThanOrEqual(15);
+      }
+    },
+  );
+});

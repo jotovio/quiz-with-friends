@@ -1,5 +1,7 @@
 import type { AvatarChoice } from '../avatars/catalog';
+import { findCard } from '../cards/catalog';
 import { computeRanking, playerResult, type PlayerResult, type RankingEntry } from './ranking';
+import { validVotesByQuestion } from './scoring';
 import {
   activePlayers,
   currentQuestion,
@@ -10,7 +12,15 @@ import {
   questionAt,
   voteTargets,
 } from './rules';
-import type { GameSettings, GameState, MissedReason, Phase, PlayerStatus, Question } from './types';
+import type {
+  GameMode,
+  GameSettings,
+  GameState,
+  MissedReason,
+  Phase,
+  PlayerStatus,
+  Question,
+} from './types';
 
 /*
  * Visões por papel. O servidor nunca envia o estado completo: cada aparelho
@@ -44,10 +54,40 @@ export interface RevealedAnswer {
   text: string;
 }
 
+/** Resultado de uma pergunta já votada: votos de cada opção e quem ganhou. */
+export interface QuestionResult {
+  /**
+   * Votos por opção, da mais votada para a menos votada. No likely, as opções são os
+   * jogadores; nos outros modos, os autores das respostas.
+   */
+  counts: Array<{ targetId: string; votes: number }>;
+  /** Mais votados (mais de um quando há empate); vazio se ninguém recebeu voto. */
+  winnerIds: string[];
+  tie: boolean;
+}
+
+/** Uma pergunta na revisão do administrador ("Rever votação"). */
+export interface ReviewEntry {
+  index: number;
+  question: string;
+  /** Respostas com autor (vazio no likely, em que as opções são os jogadores). */
+  answers: RevealedAnswer[];
+  result: QuestionResult;
+  missingIds: string[];
+}
+
+/** Carta na mão do jogador (só ele recebe a própria mão). */
+export interface HandCard {
+  id: string;
+  text: string;
+}
+
 export interface RevealView {
   index: number;
   question: string;
   answers: RevealedAnswer[];
+  /** Presente quando a votação desta pergunta já terminou. */
+  result: QuestionResult | null;
   /** Jogadores que não responderam esta pergunta. */
   missingIds: string[];
   /** Por que cada um ficou sem resposta (tempo, conexão ou pergunta fechada). */
@@ -58,6 +98,16 @@ export interface MyView {
   playerId: string;
   /** Minha resposta para a pergunta em andamento (fase de respostas). */
   myAnswer: string | null;
+  /** Modo cards: carta que joguei na pergunta em andamento. */
+  myCardId: string | null;
+  /** Modo likely: jogador que escolhi na pergunta em andamento. */
+  myChoiceId: string | null;
+  /** Modo cards: minha mão (ninguém mais recebe estas cartas). */
+  hand: HandCard[] | null;
+  /** Modo cards: reinicializações de mão restantes (null: sem limite). */
+  handResetsLeft: number | null;
+  /** Modo cards: posso reiniciar a mão agora. */
+  canResetHand: boolean;
   /** Em quem votei na pergunta em votação. */
   myVote: string | null;
   /** Em quem posso votar agora; vazio fora da votação. */
@@ -66,6 +116,7 @@ export interface MyView {
 }
 
 export interface GameView {
+  mode: GameMode;
   role: ViewRole;
   version: number;
   roomCode: string;
@@ -92,6 +143,8 @@ export interface GameView {
   reveal: RevealView | null;
   voteProgress: Progress | null;
   ranking: RankingEntry[] | null;
+  /** Revisão de todas as votações: só para o administrador, depois que elas terminam. */
+  review: ReviewEntry[] | null;
   me: MyView | null;
 }
 
@@ -103,6 +156,25 @@ function publicPlayers(state: GameState): PublicPlayer[] {
     status,
     connected,
   }));
+}
+
+/** Votos de cada opção numa pergunta, com o vencedor (ou os empatados). */
+export function questionResult(state: GameState, questionId: string): QuestionResult {
+  const received = validVotesByQuestion(state).get(questionId) ?? new Map<string, number>();
+  const answers = state.answers[questionId] ?? {};
+  const options =
+    state.mode === 'likely'
+      ? activePlayers(state).map((player) => player.id)
+      : activePlayers(state)
+          .filter((player) => answers[player.id]?.status === 'submitted')
+          .map((player) => player.id);
+  const counts = options
+    .map((targetId) => ({ targetId, votes: received.get(targetId) ?? 0 }))
+    .sort((a, b) => b.votes - a.votes);
+  const top = counts[0]?.votes ?? 0;
+  const winnerIds =
+    top > 0 ? counts.filter((item) => item.votes === top).map((item) => item.targetId) : [];
+  return { counts, winnerIds, tie: winnerIds.length > 1 };
 }
 
 function revealView(state: GameState, index: number): RevealView | null {
@@ -123,7 +195,33 @@ function revealView(state: GameState, index: number): RevealView | null {
     }
   }
 
-  return { index, question: question.text, answers: revealed, missingIds, missingReasons };
+  // O resultado aparece quando a votação da pergunta terminou: a atual em vote_closed,
+  // ou uma anterior que o administrador voltou para ver.
+  const concluded = index < state.questionIndex || state.phase === 'vote_closed';
+  return {
+    index,
+    question: question.text,
+    answers: revealed,
+    result: concluded ? questionResult(state, question.id) : null,
+    missingIds,
+    missingReasons,
+  };
+}
+
+function reviewOf(state: GameState): ReviewEntry[] {
+  return state.questions.flatMap((question, index) => {
+    const reveal = revealView(state, index);
+    if (!reveal) return [];
+    return [
+      {
+        index,
+        question: question.text,
+        answers: reveal.answers,
+        result: questionResult(state, question.id),
+        missingIds: reveal.missingIds,
+      },
+    ];
+  });
 }
 
 const REVEAL_PHASES: ReadonlySet<Phase> = new Set(['revealing', 'voting', 'vote_closed']);
@@ -145,9 +243,26 @@ export function buildView(state: GameState, role: ViewRole, playerId?: string): 
   if (player && question) {
     const voting = state.phase === 'voting';
     const myVote = state.votes[question.id]?.[player.id] ?? null;
+    const mine = state.answers[question.id]?.[player.id];
+    const cards = state.cards;
+    const limit = state.settings.handResetLimit;
+    const used = cards?.resetsUsed[player.id] ?? 0;
+    const resetsLeft = limit === null ? null : Math.max(0, limit - used);
     me = {
       playerId: player.id,
-      myAnswer: answering ? (state.answers[question.id]?.[player.id]?.text ?? null) : null,
+      myAnswer: answering ? (mine?.text ?? null) : null,
+      myCardId: answering ? (mine?.cardId ?? null) : null,
+      myChoiceId: answering ? (mine?.choiceId ?? null) : null,
+      hand: cards
+        ? (cards.hands[player.id] ?? []).map((id) => ({ id, text: findCard(id)?.text ?? '' }))
+        : null,
+      handResetsLeft: cards ? resetsLeft : null,
+      canResetHand:
+        cards !== null &&
+        player.status === 'active' &&
+        !state.settings.resetHandEachQuestion &&
+        !inResults &&
+        (resetsLeft === null || resetsLeft > 0),
       myVote: inReveal ? myVote : null,
       voteTargets:
         voting && player.status === 'active' && myVote === null
@@ -158,6 +273,7 @@ export function buildView(state: GameState, role: ViewRole, playerId?: string): 
   }
 
   return {
+    mode: state.mode,
     role,
     version: state.version,
     roomCode: state.roomCode,
@@ -186,13 +302,14 @@ export function buildView(state: GameState, role: ViewRole, playerId?: string): 
       : null,
     reveal: inReveal ? revealView(state, state.viewIndex) : null,
     voteProgress:
-      inReveal && question && state.phase !== 'revealing'
+      inReveal && question && state.phase !== 'revealing' && state.mode !== 'likely'
         ? {
             doneIds: playersWhoVoted(state, question.id),
             expectedIds: eligibleVoters(state, question.id),
           }
         : null,
     ranking,
+    review: role === 'host' && inResults ? reviewOf(state) : null,
     me,
   };
 }

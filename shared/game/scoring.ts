@@ -34,9 +34,26 @@ export function topBonus(tiedAtTop: number): number {
 /**
  * Votos válidos de cada pergunta, por autor: em resposta enviada, de outro
  * jogador, para um autor ainda na partida.
+ *
+ * No modo likely, a escolha de cada jogador já é o voto: conta quantas pessoas
+ * escolheram cada jogador ainda na partida, inclusive quem escolheu a si mesmo.
  */
 export function validVotesByQuestion(state: GameState): Map<string, Map<string, number>> {
   const result = new Map<string, Map<string, number>>();
+
+  if (state.mode === 'likely') {
+    for (const question of state.questions) {
+      const received = new Map<string, number>();
+      for (const answer of Object.values(state.answers[question.id] ?? {})) {
+        if (answer.status !== 'submitted' || !answer.choiceId) continue;
+        if (findPlayer(state, answer.playerId)?.status !== 'active') continue;
+        if (findPlayer(state, answer.choiceId)?.status !== 'active') continue;
+        received.set(answer.choiceId, (received.get(answer.choiceId) ?? 0) + 1);
+      }
+      result.set(question.id, received);
+    }
+    return result;
+  }
 
   for (const question of state.questions) {
     const answers = state.answers[question.id] ?? {};

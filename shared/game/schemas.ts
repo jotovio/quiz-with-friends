@@ -27,10 +27,17 @@ const settingsSchema = z
     autoAdvance: z.boolean(),
     allowEditAnswer: z.boolean(),
     answerTimeLimitSec: z.number().int().nullable(),
+    votingTiming: z.enum(['end', 'each']),
+    cardRating: z.enum(['normal', 'adult']),
+    resetHandEachQuestion: z.boolean(),
+    handResetLimit: z.number().int().nullable(),
   })
   .partial();
 
+export const gameModeSchema = z.enum(['classic', 'likely', 'cards']);
+
 export const createRoomSchema = z.object({
+  mode: gameModeSchema.optional(),
   roomName: shortText,
   hostName: shortText,
   questions: z.array(shortText).max(LIMITS.maxQuestions),
@@ -86,8 +93,25 @@ export const hostRequestSchema = z.object({
 export const playerCommandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('update_avatar'), avatar: avatarSchema }),
   z.object({ type: z.literal('leave') }),
-  z.object({ type: z.literal('submit_answer'), text: shortText }),
+  // A resposta é um texto, uma carta ou um jogador, conforme o modo; a máquina confere qual.
+  z
+    .object({
+      type: z.literal('submit_answer'),
+      text: shortText.optional(),
+      cardId: z
+        .string()
+        .regex(/^[na]\d{3}$/)
+        .optional(),
+      choiceId: id.optional(),
+    })
+    .refine(
+      (input) =>
+        [input.text, input.cardId, input.choiceId].filter((value) => value !== undefined).length ===
+        1,
+      'Envie uma resposta só.',
+    ),
   z.object({ type: z.literal('cast_vote'), authorId: id }),
+  z.object({ type: z.literal('reset_hand') }),
 ]);
 
 export type HostCommandInput = z.infer<typeof hostCommandSchema>;
@@ -102,6 +126,12 @@ function definedSettings(input: z.infer<typeof settingsSchema>): Partial<GameSet
   if (input.answerTimeLimitSec !== undefined) {
     settings.answerTimeLimitSec = input.answerTimeLimitSec;
   }
+  if (input.votingTiming !== undefined) settings.votingTiming = input.votingTiming;
+  if (input.cardRating !== undefined) settings.cardRating = input.cardRating;
+  if (input.resetHandEachQuestion !== undefined) {
+    settings.resetHandEachQuestion = input.resetHandEachQuestion;
+  }
+  if (input.handResetLimit !== undefined) settings.handResetLimit = input.handResetLimit;
   return settings;
 }
 
@@ -118,7 +148,12 @@ export function toHostCommand(input: HostCommandInput, newId: () => string): Hos
 }
 
 export function toPlayerCommand(input: PlayerCommandInput): PlayerCommand {
-  return input;
+  if (input.type !== 'submit_answer') return input;
+  const command: PlayerCommand = { type: 'submit_answer' };
+  if (input.text !== undefined) command.text = input.text;
+  if (input.cardId !== undefined) command.cardId = input.cardId;
+  if (input.choiceId !== undefined) command.choiceId = input.choiceId;
+  return command;
 }
 
 export { definedSettings };

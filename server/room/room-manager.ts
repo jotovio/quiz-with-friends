@@ -54,6 +54,8 @@ export interface RoomManagerOptions {
   newId?: () => string;
   newToken?: () => string;
   newRoomCode?: () => string;
+  /** Sorteio das cartas (número em [0, 1)); o padrão usa o gerador seguro do Node. */
+  random?: () => number;
   /** Fecha a sala se o administrador ficar desconectado por esse tempo. */
   hostAbsentTimeoutMs?: number;
   /** Fecha a sala esse tempo depois do fim da partida. */
@@ -84,6 +86,7 @@ export class RoomManager {
   private readonly newId: () => string;
   private readonly newToken: () => string;
   private readonly newRoomCode: () => string;
+  private readonly random: () => number;
   private readonly hostAbsentTimeoutMs: number;
   private readonly finishedTimeoutMs: number;
   private readonly questionIntroMs: number | undefined;
@@ -93,6 +96,7 @@ export class RoomManager {
     this.newId = options.newId ?? (() => nanoid(12));
     this.newToken = options.newToken ?? (() => randomBytes(24).toString('base64url'));
     this.newRoomCode = options.newRoomCode ?? randomRoomCode;
+    this.random = options.random ?? (() => randomInt(0, 2 ** 32) / 2 ** 32);
     this.hostAbsentTimeoutMs = options.hostAbsentTimeoutMs ?? 30 * MINUTE;
     this.finishedTimeoutMs = options.finishedTimeoutMs ?? 15 * MINUTE;
     this.questionIntroMs = options.questionIntroMs;
@@ -130,6 +134,7 @@ export class RoomManager {
       roomCode: this.newRoomCode(),
       roomName: input.roomName,
       hostName: input.hostName,
+      ...(input.mode ? { mode: input.mode } : {}),
       questions: input.questions.map((text) => ({ id: this.newId(), text })),
       ...(input.settings ? { settings: definedSettings(input.settings) } : {}),
       ...(this.questionIntroMs !== undefined ? { questionIntroMs: this.questionIntroMs } : {}),
@@ -242,6 +247,7 @@ export class RoomManager {
     const now = this.now();
     const result = applyCommand(room.state, actor, command, {
       now,
+      random: this.random,
       ...(expectedVersion !== undefined ? { expectedVersion } : {}),
     });
     if (result.ok) {
@@ -257,6 +263,17 @@ export class RoomManager {
     const room = this.room;
     if (!room) return fail('not_found', ROOM_NOT_FOUND);
     return this.apply(room, { role: 'system' }, { type: 'expire_question', questionIndex });
+  }
+
+  /** Termina o destaque do resultado da pergunta indicada e segue a partida. */
+  advanceAfterResult(questionIndex: number, viewIndex: number): Result<GameState> {
+    const room = this.room;
+    if (!room) return fail('not_found', ROOM_NOT_FOUND);
+    return this.apply(
+      room,
+      { role: 'system' },
+      { type: 'advance_after_result', questionIndex, viewIndex },
+    );
   }
 
   /**
