@@ -511,3 +511,8 @@
     transition: none;
   }
 }
+
+/* No celular, o destaque cresce menos, para não encostar nas bordas da tela. */
+.result-winner.result-soft {
+  scale: 1.02;
+}

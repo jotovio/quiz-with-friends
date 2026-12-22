@@ -126,7 +126,15 @@ function HostScreen({ view, displayToken }: { view: GameView; displayToken: stri
         <HostFrame {...frame} compact>
           <QuestionStage
             view={view}
-            controls={button(last ? 'Encerrar respostas' : 'Próxima pergunta', 'close_question')}
+            controls={button(
+              // Com votação a cada pergunta, fechar leva ao resultado desta pergunta.
+              last || view.settings.votingTiming === 'each'
+                ? view.mode === 'likely'
+                  ? 'Encerrar escolhas'
+                  : 'Encerrar respostas'
+                : 'Próxima pergunta',
+              'close_question',
+            )}
           />
         </HostFrame>
       );

@@ -74,7 +74,7 @@ export function LikelyResult({ result, players, meId, size }: LikelyResultProps)
         const highlight = highlightFor(result, count.targetId);
         const state =
           highlight === 'winner'
-            ? 'result-winner bg-postit'
+            ? `result-winner bg-postit ${tv ? '' : 'result-soft'}`
             : highlight === 'dim'
               ? 'result-dim bg-white'
               : 'bg-white shadow-sticker';

@@ -165,6 +165,12 @@ test('Cartas Sem Filtro: mão privada, carta anônima, reiniciar mão com limite
     ).toHaveCount(3);
     hands.push(await handTexts(page));
   }
+  // Recarregar o celular (ou reconectar) devolve a mesma mão: ela fica no servidor.
+  await ana.reload();
+  await expect(
+    ana.getByRole('list', { name: 'Cartas na sua mão' }).getByRole('button'),
+  ).toHaveCount(3);
+  expect(await handTexts(ana)).toEqual(hands[0]);
   const all = hands.flat();
   expect(new Set(all).size).toBe(9);
   for (const text of all) expect(NORMAL.has(text)).toBe(true);
@@ -360,4 +366,67 @@ test('personalização: editor centralizado com novos personagens, cores e acess
   await ana.getByRole('button', { name: 'Entrar no lobby' }).click();
   // Todos veem o mesmo personagem: a TV desenha a mesma combinação.
   await expect(tv.locator('[data-avatar="robozinho-lilas-mascara"]')).toBeVisible();
+});
+
+test('telas dos modos em TV, projetor, notebook, tablet e celular, sem rolagem lateral', async ({
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const { host, roomCode } = await createRoom(
+    browser,
+    ['Qual é a pior coisa para levar a um casamento? ______.'],
+    {
+      mode: 'cartas-sem-filtro',
+      configure: async (page) => {
+        await page.getByLabel('Votação a cada pergunta').check();
+      },
+    },
+  );
+  const ana = await phone(browser, 360, 740);
+  const bia = await browser.newPage({ viewport: { width: 820, height: 1180 }, hasTouch: true });
+  await joinAs(ana, roomCode, 'Ana', 'Lilás', 'Máscara');
+  await joinAs(bia, roomCode, 'Bia', 'Coral', 'Sardas');
+  const tv = await openTv(host);
+  await host.getByRole('button', { name: 'Começar partida' }).click();
+  const screens = [
+    ['tv', 1920, 1080],
+    ['projetor', 1280, 800],
+    ['notebook', 1366, 768],
+    ['desktop', 1440, 900],
+  ] as const;
+
+  for (const page of [ana, bia]) {
+    await expect(
+      page.getByRole('list', { name: 'Cartas na sua mão' }).getByRole('button'),
+    ).toHaveCount(3);
+    await expectNoHorizontalScroll(page);
+  }
+  await bia.screenshot({ path: `${SCREENS}/100-tablet-mao.png`, fullPage: true });
+  for (const [name, width, height] of screens) {
+    await tv.setViewportSize({ width, height });
+    await expectNoHorizontalScroll(tv);
+    await tv.screenshot({ path: `${SCREENS}/101-${name}-pergunta-cartas.png` });
+  }
+
+  const [anaCard] = await handTexts(ana);
+  const [biaCard] = await handTexts(bia);
+  await ana.getByRole('button', { name: anaCard! }).click();
+  await ana.getByRole('button', { name: 'Jogar esta carta' }).click();
+  await bia.getByRole('button', { name: biaCard! }).click();
+  await bia.getByRole('button', { name: 'Jogar esta carta' }).click();
+  await host.getByRole('button', { name: 'Abrir votação' }).click();
+  await ana.getByRole('button', { name: biaCard! }).click();
+  await ana.getByRole('button', { name: 'Confirmar voto' }).click();
+  await bia.getByRole('button', { name: anaCard! }).click();
+  await bia.getByRole('button', { name: 'Confirmar voto' }).click();
+  await expect(tv.getByTestId('resultado-da-pergunta')).toContainText('Empate!');
+  await tv.waitForTimeout(700);
+  for (const page of [ana, bia]) await expectNoHorizontalScroll(page);
+  await ana.screenshot({ path: `${SCREENS}/102-celular-empate.png`, fullPage: true });
+  for (const [name, width, height] of screens) {
+    await tv.setViewportSize({ width, height });
+    await expectNoHorizontalScroll(tv);
+    await tv.screenshot({ path: `${SCREENS}/103-${name}-empate.png` });
+  }
+  await host.screenshot({ path: `${SCREENS}/104-console-empate.png` });
 });

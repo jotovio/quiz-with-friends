@@ -175,7 +175,7 @@ export function PlayerReveal({ view }: { view: GameView }) {
                     data-highlight={highlight ?? undefined}
                     className={`${base} ${mine ? 'border-dashed border-ink-soft bg-[#F1EEE6]' : 'border-ink bg-white'} ${
                       me.myVote === answer.key ? 'bg-postit shadow-sticker' : ''
-                    } ${highlight === 'winner' ? 'result-winner bg-postit' : highlight === 'dim' ? 'result-dim' : ''} ${
+                    } ${highlight === 'winner' ? 'result-winner result-soft bg-postit' : highlight === 'dim' ? 'result-dim' : ''} ${
                       anonymous ? 'rounded-[16px]' : ''
                     }`}
                   >

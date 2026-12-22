@@ -87,7 +87,8 @@ export function AvatarEditor({ value, onChange, disabled = false }: AvatarEditor
       />
 
       <Section title="Personagem" disabled={disabled}>
-        <div className="flex flex-wrap justify-center gap-2">
+        {/* Largura de no máximo quatro peças: as linhas ficam equilibradas (4 + 3). */}
+        <div className="flex max-w-[calc(4*5.6rem+3*0.5rem)] flex-wrap justify-center gap-2">
           {AVATAR_BASES.map((base) => (
             <Tile
               key={base.id}
@@ -102,7 +103,8 @@ export function AvatarEditor({ value, onChange, disabled = false }: AvatarEditor
       </Section>
 
       <Section title="Cor" disabled={disabled}>
-        <div className="grid grid-cols-[repeat(auto-fit,2.75rem)] justify-center gap-3 self-stretch">
+        {/* No máximo sete cores por linha (7 + 6); no celular, quebra em linhas centralizadas. */}
+        <div className="flex max-w-[calc(7*2.75rem+6*0.75rem)] flex-wrap justify-center gap-3">
           {AVATAR_COLORS.map((color) => {
             const selected = color.id === value.color;
             return (
@@ -142,7 +144,7 @@ export function AvatarEditor({ value, onChange, disabled = false }: AvatarEditor
             <div key={group.id} className="flex flex-col items-center gap-2">
               <h4 className="m-0 text-lg font-normal text-ink-soft">{group.label}</h4>
               <div
-                className="flex flex-wrap justify-center gap-2"
+                className="flex max-w-[calc(3*5.6rem+2*0.5rem)] flex-wrap justify-center gap-2"
                 role="group"
                 aria-label={group.label}
               >

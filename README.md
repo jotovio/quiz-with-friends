@@ -1,14 +1,28 @@
 # QuizWithFriends
 
-Jogo de perguntas e votação para jogar com amigos na mesma sala. O administrador cria as
-perguntas e roda o jogo no próprio computador; os amigos entram pelo celular, conectados ao
-mesmo Wi-Fi, respondem ao mesmo tempo e, no fim, votam na resposta mais engraçada.
+Jogo de perguntas e votação para jogar com amigos na mesma sala. O administrador escolhe o modo,
+cria as perguntas e roda o jogo no próprio computador; os amigos entram pelo celular, conectados
+ao mesmo Wi-Fi, respondem ao mesmo tempo e votam na resposta mais engraçada.
 
 Nada fica salvo: quando o servidor é fechado, a partida inteira é apagada.
 
-> Versão **1.2.0**. A partida funciona do começo ao fim e foi testada com a sala cheia (20
-> jogadores), quedas de conexão, páginas recarregadas em todas as fases e verificação de
+> Versão **1.3.0** (em avaliação na branch `test/novos-modos-e-refinamentos`; a `main` continua
+> na 1.2.0). A partida funciona do começo ao fim nos três modos e foi testada com a sala cheia
+> (20 jogadores), quedas de conexão, páginas recarregadas em todas as fases e verificação de
 > acessibilidade. Guia completo em [`docs/guia-de-uso.md`](docs/guia-de-uso.md).
+
+### Novidades da 1.3.0
+
+- **Três modos de jogo**, escolhidos na tela inicial:
+  - **Tradicional**: cada um escreve a sua resposta.
+  - **Quem é Mais Provável?**: as respostas são as pessoas da roda (vale escolher a si mesmo).
+  - **Cartas Sem Filtro**: cada um responde com uma carta da própria mão, sem saber quem jogou o
+    quê até o fim da votação. Modalidades Normal e +18.
+- **Votação a cada pergunta** ou **somente no final**, em qualquer modo.
+- **Destaque do vencedor** de cada pergunta, com os votos e os empates.
+- **Rever votação**: o administrador revê todas as perguntas, com respostas, autores e votos.
+- **Lobby da TV** com o QR Code bem maior e os jogadores numa fileira embaixo.
+- **Editor de personagem** reorganizado, com novos personagens, cores e acessórios de rosto.
 
 ### Novidades da 1.2.0
 
@@ -47,8 +61,9 @@ npm run jogar    # gera a versão otimizada e inicia o servidor
 O terminal mostra o endereço na rede local e um QR Code, e o navegador abre sozinho na página
 do jogo. Depois:
 
-1. No computador, clique em **Criar sala**, escreva as perguntas e confirme. A sala só pode
-   ser criada no computador que está rodando o jogo.
+1. No computador, escolha o modo de jogo na tela inicial e clique em **Configurar**. Escreva as
+   perguntas, ajuste as opções (por exemplo, votação a cada pergunta ou somente no final) e
+   confirme. A sala só pode ser criada no computador que está rodando o jogo.
 2. O console mostra o QR Code e o código. Os amigos escaneiam pelo celular, escolhem apelido e
    avatar e aparecem no lobby na hora.
 3. Para usar uma TV, clique em **Abrir tela da TV** e arraste a janela para ela.
@@ -64,6 +79,8 @@ do jogo. Depois:
    com três ou mais empatadas, ninguém ganha bônus naquela pergunta.
 8. Depois da última pergunta, **Ver o pódio** revela o 3º, o 2º e o campeão. Em seguida,
    **Ver ranking completo** mostra todos na TV, e cada celular mostra o resultado da pessoa.
+   No menu do administrador, **Rever votação** mostra de novo cada pergunta, com as respostas,
+   os autores, os votos, o vencedor e os empates.
 9. **Jogar de novo** volta para o lobby com as mesmas pessoas. Dá para editar as perguntas
    no console antes de começar.
 
@@ -77,6 +94,22 @@ Opções úteis:
 | `npm start -- --port 3100`       | Usa outra porta, se a 3000 estiver ocupada                       |
 | `npm start -- --no-open`         | Não abre o navegador automaticamente                             |
 | `HOST_IP=192.168.0.20 npm start` | Força um IP, se a detecção escolher a rede errada (Linux)        |
+
+Os passos acima são os do modo Tradicional com votação no final. Os outros modos e a votação a
+cada pergunta estão no [guia de uso](docs/guia-de-uso.md#modos-de-jogo).
+
+## Rodar a versão de testes (1.3.0)
+
+A versão nova fica na branch `test/novos-modos-e-refinamentos`, separada da `main`:
+
+```bash
+git fetch origin
+git switch test/novos-modos-e-refinamentos
+npm install
+npm run jogar
+```
+
+Para voltar à versão principal, use `git switch main` e rode `npm run jogar` de novo.
 
 ## Se os celulares não conseguirem entrar
 

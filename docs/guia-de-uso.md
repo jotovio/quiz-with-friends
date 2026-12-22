@@ -7,6 +7,76 @@
 2. Baixe o projeto e, dentro da pasta, rode `npm install` uma vez.
 3. Ligue o computador e os celulares **no mesmo Wi-Fi**.
 
+## Modos de jogo
+
+Na tela inicial, escolha o modo e clique em **Configurar**. O modo fica fixo na sala; para trocar,
+crie outra sala.
+
+### Tradicional
+
+Cada jogador escreve a própria resposta. Depois, as respostas aparecem com o autor e todos votam
+na mais engraçada (não dá para votar na própria).
+
+### Quem é Mais Provável?
+
+Você escreve situações, como "Quem é mais provável de dormir no cinema?". No celular, as opções
+são as pessoas da sala, inclusive a própria pessoa: não há campo de texto, e escolher alguém já é
+o voto. Ninguém fica sabendo quem escolheu quem. O resultado mostra o mais escolhido e quantos
+votos cada um recebeu. Se houver empate no topo, todos os empatados aparecem em destaque, sem
+sorteio. Cada vez que alguém escolhe você vale 10 pontos, com o mesmo bônus do modo Tradicional.
+
+### Cartas Sem Filtro
+
+Você escreve as perguntas (dá para usar lacunas, como "O segredo de um churrasco perfeito é
+______."). Cada jogador recebe três cartas sorteadas pelo computador do jogo e responde tocando
+numa carta da própria mão e em **Jogar esta carta**. Só o dono vê a própria mão: nem a TV, nem o
+console, nem os outros celulares recebem essas cartas, e nenhuma carta está em duas mãos ao mesmo
+tempo.
+
+As cartas aparecem na TV sem o nome de quem jogou. Os autores só aparecem quando a votação daquela
+pergunta termina.
+
+Opções do modo:
+
+- **Modalidade das cartas**: **Normal** (cartas leves, para qualquer turma) ou **+18** (humor
+  pesado, sexo, palavrões e assuntos sombrios, misturados com as cartas normais). Na Normal,
+  nenhuma carta +18 entra no baralho. As cartas não usam nomes de pessoas reais, não fazem piada
+  contra grupos e não envolvem menores.
+- **Reiniciar cartas de resposta a cada pergunta** (dica no botão "i", que abre com o mouse, o
+  teclado ou um toque):
+  - ligada: no fim de cada pergunta, as cartas da mão vão para o descarte e cada um recebe três
+    cartas novas;
+  - desligada: as cartas continuam na mão e chegam mais duas a cada pergunta (até 15 na mão).
+- **Quantas vezes cada jogador pode reiniciar a mão** (só com a opção acima desligada): nenhuma,
+  1, 2, 3 vezes ou ilimitado. O botão **Reiniciar mão** troca todas as cartas da mão por três
+  novas, mostra quantas vezes ainda dá para usar e trava quando acaba. O limite é conferido pelo
+  computador do jogo, e não só pela tela.
+
+Se o baralho acabar, as cartas descartadas são embaralhadas de novo. Se mesmo assim faltar carta,
+cada um recebe o que der, sem nunca repetir uma carta que já está em outra mão.
+
+## Quando votar
+
+Em todos os modos, ao criar a sala:
+
+- **Votação somente no final**: todas as perguntas primeiro; depois, as votações (ou os
+  resultados, no Quem é Mais Provável?) acontecem na ordem das perguntas.
+- **Votação a cada pergunta**: cada pergunta é respondida e votada antes da próxima.
+
+Quando a votação de uma pergunta termina, a resposta mais votada cresce e brilha por alguns
+segundos, com os votos de cada resposta; as outras continuam visíveis, mais apagadas. Num empate,
+todas as empatadas ficam em destaque e a tela diz que foi empate. Depois do destaque, a partida
+segue sozinha para a próxima pergunta (na última, o administrador abre o pódio). O administrador
+também pode avançar antes, pelo botão da fase.
+
+## Rever votação
+
+Depois de todas as votações (no pódio, no ranking e no fim), o menu do administrador ganha o
+botão **Rever votação**. Ele mostra cada pergunta, na ordem original, com as respostas, os autores,
+os votos, o vencedor e os empates. Use **← Anterior** e **Seguinte →** para navegar. É só consulta:
+nada muda na partida. Como tudo fica no computador do jogo, recarregar a página não perde os
+resultados.
+
 ## Quadro de desenho na sala de espera
 
 Enquanto esperam a partida começar, os jogadores podem tocar em **Desenhar no quadro enquanto
@@ -52,7 +122,7 @@ O terminal mostra o endereço na rede local e um QR Code, e o navegador abre soz
 
 | Momento           | O que fazer no console                                                                      |
 | ----------------- | ------------------------------------------------------------------------------------------- |
-| Criar a sala      | **Criar sala** → nome da sala, seu nome, limite de jogadores e as perguntas                 |
+| Criar a sala      | Escolha o modo → **Configurar** → nome da sala, seu nome, opções e as perguntas             |
 | Receber os amigos | Mostre o QR Code ou o código. Quem entrar aparece na hora                                   |
 | Usar uma TV       | **Abrir tela da TV** e arraste a janela para a TV (ou espelhe a tela)                       |
 | Começar           | **Começar partida** (precisa de pelo menos 2 jogadores)                                     |

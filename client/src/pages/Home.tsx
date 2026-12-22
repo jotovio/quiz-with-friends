@@ -140,17 +140,17 @@ function ModeCard({ mode, tilt }: { mode: ModeInfo; tilt: number }) {
         className="tape"
         style={{ ['--tape-color' as string]: mode.tape, rotate: `${tilt * -2}deg` }}
       />
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-1">
-          <h3
-            className="m-0 text-[clamp(30px,3vw,40px)] leading-tight text-balance"
-            style={{ color: mode.accent }}
-          >
-            {mode.name}
-          </h3>
-          <p className="m-0 font-hand text-[clamp(21px,2vw,26px)] leading-tight">{mode.tagline}</p>
-        </div>
-        <ModeArt mode={mode.id} className="h-[clamp(64px,7vw,86px)] w-auto shrink-0" />
+      <ModeArt mode={mode.id} className="h-[clamp(64px,7vw,84px)] w-auto self-start" />
+      <div className="flex min-w-0 flex-col gap-1">
+        <h3
+          className="m-0 text-[clamp(30px,2.8vw,40px)] leading-tight text-balance"
+          style={{ color: mode.accent }}
+        >
+          {mode.name}
+        </h3>
+        <p className="m-0 font-hand text-[clamp(21px,1.9vw,26px)] leading-tight text-balance">
+          {mode.tagline}
+        </p>
       </div>
       <p className="m-0 text-[clamp(18px,1.7vw,22px)] leading-snug">{mode.description}</p>
       <ol className="m-0 flex list-none flex-col gap-1 p-0 text-[clamp(17px,1.6vw,20px)] text-ink-soft">
