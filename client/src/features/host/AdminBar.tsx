@@ -144,11 +144,16 @@ export function AdminBar({ view, displayToken, actions, onCommand }: AdminBarPro
           config={{
             name: view.roomName,
             hostName: view.hostName,
+            mode: view.mode,
             settings: {
               maxPlayers: view.settings.maxPlayers,
               autoAdvance: view.settings.autoAdvance,
               allowEditAnswer: view.settings.allowEditAnswer,
               answerTimeLimitSec: view.settings.answerTimeLimitSec,
+              votingTiming: view.settings.votingTiming,
+              cardRating: view.settings.cardRating,
+              resetHandEachQuestion: view.settings.resetHandEachQuestion,
+              handResetLimit: view.settings.handResetLimit,
             },
             questions: view.questions.map((question) => question.text),
           }}

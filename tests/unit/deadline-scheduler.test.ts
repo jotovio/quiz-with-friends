@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DeadlineScheduler } from '../../server/room/deadline-scheduler';
 import { RoomManager } from '../../server/room/room-manager';
-import { ANSWER_GRACE_MS } from '../../shared/game/timing';
+import { ANSWER_GRACE_MS, RESULT_HIGHLIGHT_MS } from '../../shared/game/timing';
 
 const AVATAR = { base: 'redondo', color: 'verde', accessory: 'nenhum' } as const;
 
@@ -69,5 +69,54 @@ describe('alarme do fim do tempo no servidor', () => {
     vi.advanceTimersByTime(3_600_000);
     expect(expired).not.toHaveBeenCalled();
     expect(manager.state?.phase).toBe('answering');
+  });
+});
+
+describe('alarme do destaque do vencedor', () => {
+  beforeEach(() => vi.useFakeTimers({ now: 1_000_000 }));
+  afterEach(() => vi.useRealTimers());
+
+  it('no modo "Quem é mais provável" com votação a cada pergunta, segue sozinho depois do destaque', () => {
+    const manager = new RoomManager({ questionIntroMs: 0 });
+    const created = manager.createRoom({
+      mode: 'likely',
+      roomName: 'Sala',
+      hostName: 'João',
+      questions: ['Q1?', 'Q2?'],
+      settings: { votingTiming: 'each', autoAdvance: true },
+    });
+    if (!created.ok) throw new Error(created.error.message);
+    const ids: string[] = [];
+    for (const name of ['Ana', 'Bia']) {
+      const joined = manager.join({ roomCode: created.value.roomCode, name, avatar: AVATAR });
+      if (!joined.ok) throw new Error(joined.error.message);
+      ids.push(joined.value.playerId);
+    }
+    const expired = vi.fn();
+    const scheduler = new DeadlineScheduler(manager, () => {
+      expired();
+      scheduler.update();
+    });
+    manager.hostCommand({ type: 'start_game' });
+    for (const id of ids) {
+      manager.playerCommand(id, { type: 'submit_answer', choiceId: ids[0]! });
+    }
+    scheduler.update();
+    expect(manager.state?.phase).toBe('vote_closed');
+
+    vi.advanceTimersByTime(RESULT_HIGHLIGHT_MS - 10);
+    expect(manager.state?.phase).toBe('vote_closed');
+    vi.advanceTimersByTime(20);
+    expect(expired).toHaveBeenCalledTimes(1);
+    expect(manager.state?.phase).toBe('answering');
+    expect(manager.state?.questionIndex).toBe(1);
+
+    // Na última pergunta, o pódio fica com o administrador: nenhum alarme.
+    for (const id of ids) {
+      manager.playerCommand(id, { type: 'submit_answer', choiceId: ids[1]! });
+    }
+    scheduler.update();
+    vi.advanceTimersByTime(60_000);
+    expect(manager.state?.phase).toBe('vote_closed');
   });
 });

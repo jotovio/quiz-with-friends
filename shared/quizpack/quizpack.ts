@@ -20,12 +20,14 @@ import { ANSWER_TIME_MAX_SEC, ANSWER_TIME_MIN_SEC } from '../game/timing';
  */
 
 export const QUIZPACK_FORMAT = 'quizpack';
-export const QUIZPACK_VERSION = 2;
+export const QUIZPACK_VERSION = 3;
 export const QUIZPACK_MAX_BYTES = 256 * 1024;
 export const QUIZPACK_EXTENSION = '.quizpack';
 
 /** Configuração da sala como fica no editor. */
 export interface RoomConfig {
+  /** Modo de jogo da sala. */
+  mode: 'classic' | 'likely' | 'cards';
   name: string;
   hostName: string;
   settings: {
@@ -34,6 +36,10 @@ export interface RoomConfig {
     allowEditAnswer: boolean;
     /** Segundos para responder cada pergunta; null é sem limite. */
     answerTimeLimitSec: number | null;
+    votingTiming: 'end' | 'each';
+    cardRating: 'normal' | 'adult';
+    resetHandEachQuestion: boolean;
+    handResetLimit: number | null;
   };
   /** Textos das perguntas, na ordem, exatamente como foram digitados. */
   questions: string[];
@@ -93,6 +99,7 @@ export const quizpackSchema = z
       .strict(),
     room: z
       .object({
+        mode: z.enum(['classic', 'likely', 'cards'], { error: 'Modo de jogo desconhecido.' }),
         name: boundedText(LIMITS.roomNameMaxLength, 'O nome da sala', {
           required: false,
           multiline: false,
@@ -130,6 +137,17 @@ export const quizpackSchema = z
                 `O tempo para responder pode ser de no máximo ${ANSWER_TIME_MAX_SEC} segundos.`,
               )
               .nullable(),
+            votingTiming: z.enum(['end', 'each'], { error: 'Momento da votação inválido.' }),
+            cardRating: z.enum(['normal', 'adult'], { error: 'Modalidade das cartas inválida.' }),
+            resetHandEachQuestion: z.boolean({
+              error: 'A opção de reiniciar as cartas precisa ser sim ou não.',
+            }),
+            handResetLimit: z
+              .number({ error: 'O limite de reinicializações precisa ser um número.' })
+              .int()
+              .min(0)
+              .max(3, 'O limite de reinicializações pode ser no máximo 3.')
+              .nullable(),
           })
           .strict(),
         questions: z
@@ -161,6 +179,29 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * estiver estranha, a migração não mexe nela e o esquema recusa o arquivo depois.
  */
 const MIGRATIONS: Record<number, (input: Record<string, unknown>) => Record<string, unknown>> = {
+  // Versão 3: modos de jogo e opções de votação e de cartas. Arquivos antigos são do
+  // modo tradicional, com votação no final, como era antes.
+  2: (input) => {
+    const room = input.room;
+    if (!isRecord(room) || !isRecord(room.settings)) return { ...input, version: 3 };
+    return {
+      ...input,
+      version: 3,
+      room: {
+        ...room,
+        // Um arquivo antigo não tinha modo; se tiver, é campo inesperado e será recusado.
+        ...(Object.hasOwn(room, 'mode') ? { modoNaoEsperado: room.mode } : {}),
+        mode: 'classic',
+        settings: {
+          ...room.settings,
+          votingTiming: 'end',
+          cardRating: 'normal',
+          resetHandEachQuestion: false,
+          handResetLimit: 1,
+        },
+      },
+    };
+  },
   // Versão 2: entrou o tempo para responder. Arquivos antigos ficam sem limite.
   1: (input) => {
     const room = input.room;
@@ -184,6 +225,11 @@ const FIELD_NAMES: Record<string, string> = {
   room: 'sala',
   settings: 'configurações',
   answerTimeLimitSec: 'tempo para responder',
+  mode: 'modo de jogo',
+  votingTiming: 'momento da votação',
+  cardRating: 'modalidade das cartas',
+  resetHandEachQuestion: 'reiniciar cartas a cada pergunta',
+  handResetLimit: 'limite de reinicializações da mão',
   questions: 'perguntas',
 };
 
@@ -281,6 +327,7 @@ export function parseQuizpack(text: string): QuizpackResult {
   return {
     ok: true,
     config: {
+      mode: room.mode,
       name: room.name,
       hostName: room.hostName,
       settings: { ...room.settings },
@@ -307,6 +354,7 @@ export function buildQuizpack(
       exportedAt: options.now.toISOString(),
     },
     room: {
+      mode: config.mode,
       name: config.name,
       hostName: config.hostName,
       settings: {
@@ -314,6 +362,10 @@ export function buildQuizpack(
         autoAdvance: config.settings.autoAdvance,
         allowEditAnswer: config.settings.allowEditAnswer,
         answerTimeLimitSec: config.settings.answerTimeLimitSec,
+        votingTiming: config.settings.votingTiming,
+        cardRating: config.settings.cardRating,
+        resetHandEachQuestion: config.settings.resetHandEachQuestion,
+        handResetLimit: config.settings.handResetLimit,
       },
       questions: config.questions
         .filter((text) => text.trim().length > 0)
