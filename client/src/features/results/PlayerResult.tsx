@@ -70,7 +70,7 @@ export function PlayerResult({ view }: { view: GameView }) {
       <section aria-labelledby="melhor-resposta" className="flex flex-col gap-2">
         <h2 id="melhor-resposta" className="m-0 text-[26px]">
           {likely
-            ? 'Onde você foi mais escolhido'
+            ? 'Onde mais escolheram você'
             : view.mode === 'cards'
               ? 'Sua carta mais votada'
               : 'Sua resposta mais votada'}
@@ -115,7 +115,7 @@ function Stat({ label, value, unit }: { label: string; value: number; unit: stri
   return (
     <div className="min-w-0 rounded-2xl border-2 border-ink bg-white px-3 py-3">
       <dt className="text-base leading-tight text-ink-soft">{label}</dt>
-      <dd className="m-0 flex flex-wrap items-baseline gap-x-1.5">
+      <dd className="m-0 flex flex-wrap items-baseline justify-center gap-x-1.5">
         <span className="font-hand text-4xl leading-none">{value}</span>
         <span className="text-lg">{unit}</span>
       </dd>

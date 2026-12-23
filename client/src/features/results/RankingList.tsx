@@ -45,7 +45,7 @@ export function RankingList({
             {entry.name}
             {entry.playerId === highlightId && <span className="text-ink-soft"> (você)</span>}
           </span>
-          <span className="flex shrink-0 flex-col items-end leading-tight">
+          <span className="flex shrink-0 flex-col items-center leading-tight">
             <span>{points(entry.points)}</span>
             <span className="text-[0.65em] text-ink-soft">{votes(entry.votesReceived)}</span>
           </span>

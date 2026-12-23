@@ -58,12 +58,12 @@ export function ChoicePicker({ view, opened, timeUp }: ChoicePickerProps) {
     const chosen = sent ? byId.get(sent) : undefined;
     return (
       <PaperCard color="white" tilt={1} tape="rgb(61 174 107 / 0.7)">
-        <div className="flex flex-col gap-3" data-testid="escolha-enviada">
+        <div className="flex flex-col items-center gap-3" data-testid="escolha-enviada">
           <p className="anim-pop m-0 font-hand text-[34px] leading-tight text-ink-green">
             Escolha enviada!
           </p>
           {chosen && (
-            <p className="m-0 flex items-center gap-3 text-xl">
+            <p className="m-0 flex items-center justify-center gap-3 text-xl">
               <Avatar avatar={chosen.avatar} size="48px" />
               <span className="min-w-0 break-words">
                 Você escolheu {chosen.id === me.playerId ? 'você mesmo' : chosen.name}.
@@ -78,7 +78,7 @@ export function ChoicePicker({ view, opened, timeUp }: ChoicePickerProps) {
                 setChoice({ question: index, id: sent ?? '' });
                 setEditing(true);
               }}
-              className="min-h-11 self-start text-xl underline decoration-dashed underline-offset-4"
+              className="min-h-11 self-center text-xl underline decoration-dashed underline-offset-4"
             >
               Trocar minha escolha
             </button>
@@ -90,7 +90,7 @@ export function ChoicePicker({ view, opened, timeUp }: ChoicePickerProps) {
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="m-0 text-xl">Quem tem mais a ver com isso? Vale escolher você mesmo.</p>
+      <p className="m-0 text-xl">Quem tem mais a ver com isso? Vale você mesmo.</p>
       <ul
         className="m-0 grid list-none grid-cols-2 gap-3 p-0 min-[420px]:grid-cols-3"
         aria-label="Pessoas da sala"

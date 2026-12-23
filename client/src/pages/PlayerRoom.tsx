@@ -19,7 +19,7 @@ import { PlayerReveal } from '../features/reveal/PlayerReveal';
 import { PlayerResult } from '../features/results/PlayerResult';
 import { ErrorText, Notice } from '../ui/Notice';
 import { PaperCard } from '../ui/PaperCard';
-import { ModeBadge } from '../features/modes/modes';
+import { ModeBadge, RulesButton } from '../features/modes/modes';
 
 const END_MESSAGES = {
   kicked: ['Você foi removido da sala', 'O administrador tirou você desta partida.'],
@@ -105,7 +105,7 @@ function PlayerWaiting({ view }: { view: GameView }) {
   const podium = view.phase === 'podium';
   return (
     <PaperCard color="postit" tilt={-1.2}>
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col items-center gap-3">
         <h1 className="anim-slap m-0 text-[clamp(32px,9vw,44px)] leading-tight">
           {podium
             ? 'Olhe para a TV!'
@@ -116,7 +116,7 @@ function PlayerWaiting({ view }: { view: GameView }) {
         <p className="m-0 text-xl">
           {podium
             ? 'O pódio está sendo revelado. Seu resultado aparece aqui logo depois.'
-            : `Agora é com ${view.hostName}: ${view.mode === 'likely' ? 'os resultados' : view.mode === 'cards' ? 'as cartas' : 'as respostas'} vão aparecer na TV, uma pergunta por vez.`}
+            : `${view.mode === 'likely' ? 'Os resultados' : view.mode === 'cards' ? 'As cartas' : 'As respostas'} vão aparecer na TV, uma pergunta por vez.`}
         </p>
       </div>
     </PaperCard>
@@ -185,7 +185,10 @@ function PlayerLobby({ view, shell }: { view: GameView; shell: ShellProps }) {
       {drawing && <DrawingMode playerId={me.id} onClose={() => setDrawing(false)} />}
       <div>
         <h1 className="m-0 text-[clamp(32px,9vw,44px)] leading-tight">{view.roomName}</h1>
-        <ModeBadge mode={view.mode} className="my-1 text-lg" />
+        <div className="my-2 flex flex-wrap items-center justify-center gap-2">
+          <ModeBadge mode={view.mode} className="text-lg" />
+          <RulesButton mode={view.mode} className="text-lg" />
+        </div>
         <p role="status" className="m-0 text-xl text-ink-soft">
           Aguardando {view.hostName} começar a partida.
         </p>
@@ -195,7 +198,7 @@ function PlayerLobby({ view, shell }: { view: GameView; shell: ShellProps }) {
         <PaperCard color="white" tilt={0} tape={null}>
           <div className="flex flex-col gap-5">
             <AvatarEditor value={editing} onChange={setEditing} />
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap justify-center gap-3">
               <CrayonButton variant="green" onClick={() => void saveAvatar()}>
                 Salvar
               </CrayonButton>
@@ -207,14 +210,14 @@ function PlayerLobby({ view, shell }: { view: GameView; shell: ShellProps }) {
         </PaperCard>
       ) : (
         <PaperCard color="postit" tilt={-1.5}>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center justify-center gap-4">
             <Avatar avatar={me.avatar} size="96px" label={`Avatar de ${me.name}`} />
-            <div className="flex min-w-0 flex-col gap-2">
+            <div className="flex min-w-0 flex-col items-center gap-1">
               <span className="truncate text-[28px] leading-tight">{me.name}</span>
               <button
                 type="button"
                 onClick={() => setEditing(me.avatar)}
-                className="min-h-11 self-start text-xl underline decoration-dashed underline-offset-4"
+                className="min-h-11 self-center text-xl underline decoration-dashed underline-offset-4"
               >
                 Trocar personagem
               </button>
@@ -226,7 +229,7 @@ function PlayerLobby({ view, shell }: { view: GameView; shell: ShellProps }) {
       <button
         type="button"
         onClick={() => setDrawing(true)}
-        className="inline-flex min-h-12 items-center gap-3 self-start rounded-full border-2 border-dashed border-ink bg-white/80 px-5 text-xl"
+        className="inline-flex min-h-12 items-center gap-3 self-center rounded-full border-2 border-dashed border-ink bg-white/80 px-5 text-xl"
       >
         <svg
           width="22"
@@ -251,7 +254,7 @@ function PlayerLobby({ view, shell }: { view: GameView; shell: ShellProps }) {
         {others.length === 0 ? (
           <p className="m-0 text-xl text-ink-soft">Você é o primeiro a chegar!</p>
         ) : (
-          <ul className="m-0 flex flex-wrap gap-3 p-0">
+          <ul className="m-0 flex flex-wrap justify-center gap-3 p-0">
             {others.map((player) => (
               <li
                 key={player.id}

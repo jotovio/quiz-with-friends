@@ -33,7 +33,7 @@ export function AnsweredRow({
     .sort((a, b) => Number(done.has(b.id)) - Number(done.has(a.id)));
 
   return (
-    <ul className="m-0 flex list-none flex-wrap gap-[clamp(6px,1.2vw,26px)] p-0">
+    <ul className="m-0 flex list-none flex-wrap justify-center gap-[clamp(6px,1.2vw,26px)] p-0">
       {expected.map((player) => {
         const answered = done.has(player.id);
         return (

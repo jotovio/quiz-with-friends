@@ -1,7 +1,7 @@
 import { audio } from '../../audio/AudioManager';
 import { MISSED_LABELS } from './MissingAnswers';
 import { useState } from 'react';
-import type { GameView } from '../../../../shared/game/views';
+import { hidesAuthors, type GameView } from '../../../../shared/game/views';
 import { Avatar } from '../../avatars/Avatar';
 import { api } from '../../session/api';
 import { CrayonButton } from '../../ui/CrayonButton';
@@ -32,11 +32,14 @@ export function PlayerReveal({ view }: { view: GameView }) {
     if (!selected) return;
     setSending(true);
     setError(null);
-    // No modo cards, o voto vai pela carta: o celular nem sabe quem a jogou.
+    // Com autores escondidos, o voto vai pela carta ou pela chave sorteada da resposta:
+    // o celular nem sabe quem a escreveu.
     const result = await api.playerCommand(
       view.mode === 'cards'
         ? { type: 'cast_vote', cardId: selected }
-        : { type: 'cast_vote', authorId: selected },
+        : hidesAuthors(view.mode, view.settings)
+          ? { type: 'cast_vote', answerId: selected }
+          : { type: 'cast_vote', authorId: selected },
     );
     setSending(false);
     if (!result.ok) setError(result.error.message);
@@ -44,10 +47,13 @@ export function PlayerReveal({ view }: { view: GameView }) {
   }
 
   let heading = view.mode === 'cards' ? 'Cartas na TV' : 'Respostas na TV';
+  const anonymousRound = hidesAuthors(view.mode, view.settings) && !result;
   let note =
     view.mode === 'cards'
       ? 'Ninguém sabe quem jogou cada carta. A votação abre já já!'
-      : 'Leia com calma: a votação abre já já!';
+      : anonymousRound
+        ? 'Ninguém sabe quem escreveu cada resposta. A votação abre já já!'
+        : 'Leia com calma: a votação abre já já!';
   if (canVote) {
     heading = 'Qual é a mais engraçada?';
     note = 'Toque na resposta e confirme. Depois de confirmar, não é possível trocar.';
@@ -64,7 +70,7 @@ export function PlayerReveal({ view }: { view: GameView }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col items-center gap-2">
         <span className="font-hand text-[26px] leading-none">
           Pergunta {reveal.index + 1} de {view.totalQuestions}
         </span>
@@ -119,10 +125,14 @@ export function PlayerReveal({ view }: { view: GameView }) {
             const content = (
               <>
                 {author && <Avatar avatar={author.avatar} size="48px" />}
-                <span className="flex min-w-0 flex-1 flex-col text-left">
+                <span className="flex min-w-0 flex-1 flex-col">
                   {(!anonymous || mine) && (
                     <span className="text-base text-ink-soft">
-                      {anonymous ? 'Sua carta' : (author?.name ?? 'Jogador')}
+                      {anonymous
+                        ? view.mode === 'cards'
+                          ? 'Sua carta'
+                          : 'Sua resposta'
+                        : (author?.name ?? 'Jogador')}
                       {mine && !anonymous && ' (você)'}
                     </span>
                   )}

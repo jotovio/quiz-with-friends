@@ -55,7 +55,7 @@ export function InfoTip({ label, text }: { label: string; text: string }) {
         <span
           id={tipId}
           role="tooltip"
-          className="anim-pop absolute top-full left-1/2 z-40 mt-2 w-[min(22rem,calc(100vw-2.5rem))] -translate-x-1/2 rounded-[14px_18px_12px_16px] border-2 border-ink bg-white px-4 py-3 text-left text-lg leading-snug font-normal text-ink shadow-sticker max-sm:left-auto max-sm:right-[-0.5rem] max-sm:translate-x-0"
+          className="corrido anim-pop absolute top-full left-1/2 z-40 mt-2 w-[min(22rem,calc(100vw-2.5rem))] -translate-x-1/2 rounded-[14px_18px_12px_16px] border-2 border-ink bg-white px-4 py-3 text-lg leading-snug font-normal text-ink shadow-sticker max-sm:left-auto max-sm:right-[-0.5rem] max-sm:translate-x-0"
         >
           {text}
         </span>

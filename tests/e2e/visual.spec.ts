@@ -104,22 +104,29 @@ test('tela de entrada: título e sala centralizados, QR Code grande e passos ali
     await tv.setViewportSize({ width, height });
     const title = await tv.getByRole('heading', { name: 'Quiz With Friends' }).boundingBox();
     expect(Math.abs(title!.x + title!.width / 2 - width / 2)).toBeLessThan(width * 0.05);
-    const room = await tv.getByText('Churrasco do sábado').boundingBox();
+    // O nome da sala e o modo ficam numa linha só, centralizada embaixo do título.
+    const room = await tv.getByText('Churrasco do sábado').locator('..').boundingBox();
     expect(room!.y).toBeGreaterThan(title!.y);
     expect(Math.abs(room!.x + room!.width / 2 - width / 2)).toBeLessThan(width * 0.05);
 
     // A entrada é o destaque: o QR ocupa boa parte da altura da tela.
     const qr = await tv.getByRole('img', { name: /QR Code para entrar/ }).boundingBox();
-    expect(qr!.width).toBeGreaterThanOrEqual(Math.min(width * 0.3, height * 0.45));
+    expect(qr!.width).toBeGreaterThanOrEqual(Math.min(width * 0.28, height * 0.37));
     const steps = tv.getByRole('list', { name: 'Como entrar na sala' });
     await expect(steps).toContainText('Aponte a câmera do celular para o QR Code.');
-    await expect(steps).toContainText('Ou abra o endereço e digite o código:');
+    await expect(steps).toContainText('Ou abra o endereço e digite o código.');
     await expect(steps).toContainText('Todos precisam estar no mesmo Wi-Fi.');
-    // Os três passos começam na mesma coluna.
-    const lefts = await steps
-      .locator('li > span:last-child')
-      .evaluateAll((items) => items.map((item) => Math.round(item.getBoundingClientRect().left)));
-    expect(new Set(lefts).size).toBe(1);
+    // Os três passos ficam centralizados uns sob os outros (nada encostado à esquerda).
+    const centers = await steps.locator('li').evaluateAll((items) =>
+      items.map((item) => {
+        const box = item.getBoundingClientRect();
+        return Math.round(box.left + box.width / 2);
+      }),
+    );
+    expect(Math.max(...centers) - Math.min(...centers)).toBeLessThanOrEqual(2);
+    // Quem já chegou aparece inteiro na tela, sem rolar.
+    const row = await tv.getByText('Quem já chegou').boundingBox();
+    expect(row!.y + row!.height).toBeLessThanOrEqual(height);
     await tv.screenshot({ path: `${SCREENS}/82-tv-entrada-${width}.png` });
   }
 

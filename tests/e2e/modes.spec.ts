@@ -83,13 +83,13 @@ test('Quem é Mais Provável?: as opções são as pessoas, vale votar em si e o
 
   // Resultado da pergunta: a mais escolhida em destaque e os votos de cada um.
   await expect(tv.getByTestId('resultado-da-pergunta')).toHaveText(
-    'Ana foi o mais escolhido, com 2 votos!',
+    'Ana foi a pessoa mais escolhida, com 2 votos!',
   );
   await expect(tv.locator('[data-highlight="winner"]')).toContainText('Ana');
   await expect(tv.getByRole('list', { name: 'Sem resposta' })).toHaveCount(0);
   await tv.waitForTimeout(700);
   await expect(caio.getByTestId('nota-da-revelacao')).toHaveText(
-    'Ana foi o mais escolhido, com 2 votos!',
+    'Ana foi a pessoa mais escolhida, com 2 votos!',
   );
   await tv.screenshot({ path: `${SCREENS}/93-tv-quem-e-mais-provavel-resultado.png` });
   await expectNoHorizontalScroll(caio);
@@ -102,18 +102,18 @@ test('Quem é Mais Provável?: as opções são as pessoas, vale votar em si e o
   await choose(bia, /^Caio/);
   await choose(caio, /Caio\s*\(você\)/, true);
   await expect(tv.getByTestId('resultado-da-pergunta')).toHaveText(
-    'Caio foi o mais escolhido, com 2 votos!',
+    'Caio foi a pessoa mais escolhida, com 2 votos!',
   );
 
   await host.getByRole('button', { name: 'Ver o pódio' }).click();
   await host.getByRole('button', { name: 'Rever votação' }).click();
   const review = host.getByRole('dialog', { name: 'Rever votação' });
   await expect(review.getByTestId('revisao-resultado')).toHaveText(
-    'Ana foi o mais escolhido, com 2 votos!',
+    'Ana foi a pessoa mais escolhida, com 2 votos!',
   );
   await review.getByRole('button', { name: 'Seguinte →' }).click();
   await expect(review.getByTestId('revisao-resultado')).toHaveText(
-    'Caio foi o mais escolhido, com 2 votos!',
+    'Caio foi a pessoa mais escolhida, com 2 votos!',
   );
 
   // Recarregar a página não perde nada: os resultados ficam no servidor.
@@ -121,7 +121,7 @@ test('Quem é Mais Provável?: as opções são as pessoas, vale votar em si e o
   await host.getByRole('button', { name: 'Rever votação' }).click();
   await expect(
     host.getByRole('dialog', { name: 'Rever votação' }).getByTestId('revisao-resultado'),
-  ).toHaveText('Ana foi o mais escolhido, com 2 votos!');
+  ).toHaveText('Ana foi a pessoa mais escolhida, com 2 votos!');
 });
 
 test('Cartas Sem Filtro: mão privada, carta anônima, reiniciar mão com limite e modalidade Normal', async ({
@@ -258,7 +258,9 @@ test('Cartas Sem Filtro +18: cartas da coleção adulta entram no jogo', async (
   const players = [await phone(browser), await phone(browser)];
   await joinAs(players[0]!, roomCode, 'Ana');
   await joinAs(players[1]!, roomCode, 'Bia');
-  await expect(host.getByText(/cartas \+18/)).toBeVisible();
+  await expect(
+    host.getByRole('list', { name: 'Resumo da sala' }).getByText('Cartas +18'),
+  ).toBeVisible();
   await host.getByRole('button', { name: 'Começar partida' }).click();
   for (const page of players) {
     await expect(
@@ -429,4 +431,66 @@ test('telas dos modos em TV, projetor, notebook, tablet e celular, sem rolagem l
     await tv.screenshot({ path: `${SCREENS}/103-${name}-empate.png` });
   }
   await host.screenshot({ path: `${SCREENS}/104-console-empate.png` });
+});
+
+test('Tradicional com respostas anônimas: autores escondidos até o resultado da pergunta', async ({
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  const { host, roomCode } = await createRoom(browser, ['Qual o pior nome para um peixe?'], {
+    configure: async (page) => {
+      await page.getByRole('button', { name: 'Como funcionam as respostas anônimas' }).click();
+      await expect(page.getByRole('tooltip')).toContainText('sem o nome de quem escreveu');
+      await page.keyboard.press('Escape');
+      await page.getByLabel('Respostas anônimas', { exact: true }).check();
+    },
+  });
+  await expect(host.getByRole('list', { name: 'Resumo da sala' })).toContainText(
+    'Respostas anônimas',
+  );
+  const ana = await phone(browser);
+  const bia = await phone(browser);
+  const caio = await phone(browser, 360, 740);
+  await joinAs(ana, roomCode, 'Ana', 'Roxo');
+  await joinAs(bia, roomCode, 'Bia', 'Verde');
+  await joinAs(caio, roomCode, 'Caio', 'Coral');
+  const tv = await openTv(host);
+  await host.getByRole('button', { name: 'Começar partida' }).click();
+
+  for (const [page, text] of [
+    [ana, 'Nemo'],
+    [bia, 'Peixe Frito'],
+    [caio, 'Sushi'],
+  ] as const) {
+    await page.getByLabel('Sua resposta').fill(text);
+    await page.getByRole('button', { name: 'Enviar resposta' }).click();
+  }
+  await host.getByRole('button', { name: 'Começar a revelação' }).click();
+  await expect(tv.getByText('Peixe Frito')).toBeVisible();
+  // Nenhum nome aparece junto das respostas: nem na TV, nem no console, nem nos celulares.
+  for (const page of [tv, host]) {
+    for (const name of ['Ana', 'Bia', 'Caio']) {
+      await expect(page.getByText(name, { exact: true })).toHaveCount(0);
+    }
+  }
+  await expect(ana.getByText('Sua resposta')).toBeVisible();
+  await expect(ana.getByText('Bia', { exact: true })).toHaveCount(0);
+  await tv.screenshot({ path: `${SCREENS}/97-tv-respostas-anonimas.png` });
+
+  await host.getByRole('button', { name: 'Abrir votação' }).click();
+  for (const [page, choice] of [
+    [ana, 'Peixe Frito'],
+    [bia, 'Sushi'],
+    [caio, 'Peixe Frito'],
+  ] as const) {
+    await page.getByRole('button', { name: new RegExp(choice) }).click();
+    await page.getByRole('button', { name: 'Confirmar voto' }).click();
+  }
+  // No resultado, os autores aparecem.
+  await expect(tv.getByTestId('resultado-da-pergunta')).toHaveText(
+    'A mais votada é de Bia, com 2 votos!',
+  );
+  await expect(tv.locator('[data-highlight="winner"]')).toContainText('Bia');
+  await expect(tv.locator('[data-highlight="winner"]')).toContainText('Peixe Frito');
+  await tv.screenshot({ path: `${SCREENS}/98-tv-anonimas-resultado.png` });
 });

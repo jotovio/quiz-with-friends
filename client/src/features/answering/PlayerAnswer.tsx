@@ -132,7 +132,7 @@ export function PlayerAnswer({ view }: { view: GameView }) {
           <div className="flex flex-col gap-2">
             <span
               ref={intro.numberRef}
-              className={`self-start font-hand text-[28px] leading-none ${morphClass(intro.playing)}`}
+              className={`self-center font-hand text-[28px] leading-none ${morphClass(intro.playing)}`}
             >
               Pergunta {index + 1} de {view.totalQuestions}
             </span>
@@ -182,7 +182,7 @@ export function PlayerAnswer({ view }: { view: GameView }) {
                 />
                 <span
                   id={counterId}
-                  className={`self-end text-base ${tooLong ? 'text-crayon-red' : 'text-ink-soft'}`}
+                  className={`self-center text-base ${tooLong ? 'text-crayon-red' : 'text-ink-soft'}`}
                 >
                   {charCount(text)}/{LIMITS.answerMaxLength}
                 </span>
@@ -207,7 +207,7 @@ export function PlayerAnswer({ view }: { view: GameView }) {
               </form>
             ) : (
               <PaperCard color="white" tilt={1} tape="rgb(61 174 107 / 0.7)">
-                <div className="flex flex-col gap-3">
+                <div className="flex flex-col items-center gap-3">
                   <p className="anim-pop m-0 font-hand text-[34px] leading-tight text-ink-green">
                     Resposta enviada!
                   </p>
@@ -220,7 +220,7 @@ export function PlayerAnswer({ view }: { view: GameView }) {
                         setText(sent ?? '');
                         setEditing(true);
                       }}
-                      className="min-h-11 self-start text-xl underline decoration-dashed underline-offset-4"
+                      className="min-h-11 self-center text-xl underline decoration-dashed underline-offset-4"
                     >
                       Trocar minha resposta
                     </button>

@@ -13,29 +13,36 @@ interface AnswerCardProps {
   /** Tamanho da letra da resposta em CSS. */
   size?: string;
   avatarSize?: string;
+  /** Largura de referência do cartão (os cartões ficam lado a lado, centralizados). */
+  basis?: string;
   /** Marca a resposta do próprio jogador. */
   isMine?: boolean;
-  /** Carta anônima (modo cards antes do fim da votação): sem autor e com cara de carta. */
+  /** Resposta anônima (antes do fim da votação): sem autor. */
   anonymous?: boolean;
+  /** Cara de carta de baralho (modo Cartas Sem Filtro). */
+  cardStyle?: boolean;
   /** Votos recebidos, depois que a votação termina. */
   votes?: number | undefined;
   highlight?: Highlight;
 }
 
-/** Uma resposta revelada, como um recorte de papel com o autor. */
+/** Uma resposta revelada, como um recorte de papel: o autor em cima e a resposta embaixo. */
 export function AnswerCard({
   author,
   text,
   index,
   size = 'clamp(22px, 2.2vw, 44px)',
-  avatarSize = 'clamp(48px, 4.4vw, 84px)',
+  avatarSize = 'clamp(44px, 4vw, 80px)',
+  basis = 'clamp(260px, 28vw, 560px)',
   isMine = false,
   anonymous = false,
+  cardStyle = false,
   votes,
   highlight = null,
 }: AnswerCardProps) {
-  const background = anonymous ? 'bg-white' : BACKGROUNDS[index % BACKGROUNDS.length];
-  const shape = anonymous ? 'rounded-[18px]' : 'rounded-[20px_24px_18px_22px]';
+  const plain = anonymous || cardStyle;
+  const background = plain ? 'bg-white' : BACKGROUNDS[index % BACKGROUNDS.length];
+  const shape = cardStyle ? 'rounded-[18px]' : 'rounded-[20px_24px_18px_22px]';
   const state =
     highlight === 'winner'
       ? 'result-winner'
@@ -45,29 +52,30 @@ export function AnswerCard({
   return (
     <li
       data-highlight={highlight ?? undefined}
-      className={`anim-slap relative flex list-none items-start gap-[clamp(10px,1.2vw,20px)] border-2 border-ink p-[clamp(12px,1.4vw,24px)] ${shape} ${background} ${state}`}
-      style={{ rotate: `${TILTS[index % TILTS.length]}deg`, animationDelay: `${index * 110}ms` }}
+      className={`anim-slap relative flex min-w-0 list-none flex-col items-center justify-center gap-[clamp(6px,0.8vw,14px)] border-2 border-ink p-[clamp(14px,1.4vw,26px)] ${shape} ${background} ${state}`}
+      style={{
+        flex: `0 1 ${basis}`,
+        rotate: `${TILTS[index % TILTS.length]}deg`,
+        animationDelay: `${index * 110}ms`,
+      }}
     >
-      {author && !anonymous && <Avatar avatar={author.avatar} size={avatarSize} />}
-      <div className="flex min-w-0 flex-1 flex-col">
-        {!anonymous && (
-          <span className="text-[clamp(16px,1.3vw,26px)] text-ink-soft">
+      {!anonymous && (
+        <span className="flex max-w-full items-center justify-center gap-[0.5em] text-[clamp(16px,1.3vw,26px)] text-ink-soft">
+          {author && <Avatar avatar={author.avatar} size={avatarSize} />}
+          <span className="min-w-0 break-words">
             {author?.name ?? 'Jogador'}
             {isMine && ' (você)'}
           </span>
-        )}
-        <span className="leading-tight break-words" style={{ fontSize: size }}>
-          {text}
         </span>
-        {anonymous && (
-          <span
-            aria-hidden="true"
-            className="mt-2 self-end font-hand text-[clamp(14px,1.1vw,22px)] text-ink-soft"
-          >
-            Cartas Sem Filtro
-          </span>
-        )}
-      </div>
+      )}
+      <span className="w-full leading-tight break-words" style={{ fontSize: size }}>
+        {text}
+      </span>
+      {cardStyle && (
+        <span aria-hidden="true" className="font-hand text-[clamp(14px,1.1vw,22px)] text-ink-soft">
+          Cartas Sem Filtro
+        </span>
+      )}
       {votes !== undefined && (
         <span
           className={`absolute -top-4 -right-3 rotate-6 rounded-full border-2 border-ink px-3 py-0.5 font-hand text-[clamp(18px,1.6vw,32px)] leading-tight whitespace-nowrap ${

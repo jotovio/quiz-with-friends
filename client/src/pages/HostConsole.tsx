@@ -2,13 +2,13 @@ import { useState, type ReactNode } from 'react';
 import { LIMITS } from '../../../shared/game/limits';
 import { formatTimeLimit } from '../../../shared/game/timing';
 import type { HostRequest } from '../../../shared/events';
-import type { GameView } from '../../../shared/game/views';
+import { hidesAuthors, type GameView } from '../../../shared/game/views';
 import { QuestionStage } from '../features/answering/QuestionStage';
 import { RevealStage } from '../features/reveal/RevealStage';
 import { ResultsStage } from '../features/results/ResultsStage';
 import { BoardBackdrop } from '../features/board/BoardBackdrop';
 import { AdminBar } from '../features/host/AdminBar';
-import { MODES, ModeBadge } from '../features/modes/modes';
+import { ModeBadge, RulesButton } from '../features/modes/modes';
 import { api } from '../session/api';
 import { hostStorage } from '../session/storage';
 import { useRoom } from '../session/useRoom';
@@ -149,20 +149,24 @@ function HostScreen({ view, displayToken }: { view: GameView; displayToken: stri
             'red',
           )}
         >
-          <PaperCard color="postit" tilt={-1}>
-            <div className="flex flex-col gap-3">
-              <h2 className="anim-slap m-0 text-[clamp(32px,3.6vw,64px)] leading-tight">
-                {view.mode === 'likely' ? 'Todos escolheram!' : 'Respostas encerradas!'}
-              </h2>
-              <p className="m-0 text-[clamp(20px,1.9vw,34px)] leading-snug">
-                {view.mode === 'likely'
-                  ? 'Agora os resultados aparecem na TV, uma pergunta por vez, na ordem original: quem foi o mais escolhido e quantos votos cada um recebeu.'
-                  : view.mode === 'cards'
-                    ? 'Agora as cartas aparecem na TV, uma pergunta por vez, sem mostrar quem jogou. Depois de ler, abra a votação: cada um escolhe a carta mais engraçada pelo celular.'
-                    : 'Agora as respostas aparecem na TV, uma pergunta por vez. Depois de ler, abra a votação: cada um escolhe a resposta mais engraçada pelo celular.'}
-              </p>
+          <div className="flex flex-1 items-center justify-center">
+            <div className="w-full max-w-4xl">
+              <PaperCard color="postit" tilt={-1}>
+                <div className="flex flex-col items-center gap-3">
+                  <h2 className="anim-slap m-0 text-[clamp(32px,3.6vw,64px)] leading-tight">
+                    {view.mode === 'likely' ? 'Todos escolheram!' : 'Respostas encerradas!'}
+                  </h2>
+                  <p className="m-0 text-[clamp(20px,1.9vw,34px)] leading-snug">
+                    {view.mode === 'likely'
+                      ? 'Os resultados vão aparecer na TV, uma situação por vez.'
+                      : view.mode === 'cards'
+                        ? 'As cartas vão aparecer na TV, uma pergunta por vez.'
+                        : 'As respostas vão aparecer na TV, uma pergunta por vez.'}
+                  </p>
+                </div>
+              </PaperCard>
             </div>
-          </PaperCard>
+          </div>
         </HostFrame>
       );
 
@@ -230,8 +234,7 @@ function HostScreen({ view, displayToken }: { view: GameView; displayToken: stri
         <HostFrame {...frame} actions={button('Jogar de novo', 'restart_game', 'green')}>
           <ResultsStage view={view} live={false} size="console" />
           <p className="m-0 text-xl text-ink-soft">
-            “Jogar de novo” volta para o lobby com as mesmas pessoas e perguntas. Dá para trocar as
-            perguntas antes de começar.
+            “Jogar de novo” volta para o lobby com as mesmas pessoas e perguntas.
           </p>
         </HostFrame>
       );
@@ -266,7 +269,10 @@ function HostFrame({
           <Logo size="clamp(30px, 4vw, 72px)" className="justify-center" />
           <h1 className="m-0 text-[clamp(30px,3.4vw,60px)] leading-tight">{view.roomName}</h1>
           {view.phase === 'lobby' && (
-            <ModeBadge mode={view.mode} className="text-[clamp(18px,1.6vw,28px)]" />
+            <div className="flex flex-wrap items-center justify-center gap-3 text-[clamp(18px,1.5vw,26px)]">
+              <ModeBadge mode={view.mode} />
+              <RulesButton mode={view.mode} />
+            </div>
           )}
         </header>
       )}
@@ -290,33 +296,53 @@ function HostLobby({
   const onKick = (playerId: string) => onCommand({ command: { type: 'kick_player', playerId } });
   const players = view.players.filter((player) => player.status === 'active');
   const canStart = players.length >= LIMITS.minPlayers;
+  const settings = view.settings;
+  const total = view.totalQuestions;
+  // Resumo da sala em etiquetas curtas, no lugar de uma frase comprida.
+  const summary = [
+    `${total} ${total === 1 ? (view.mode === 'likely' ? 'situação' : 'pergunta') : view.mode === 'likely' ? 'situações' : 'perguntas'}`,
+    settings.answerTimeLimitSec === null
+      ? 'Sem limite de tempo'
+      : `${formatTimeLimit(settings.answerTimeLimitSec)} por pergunta`,
+    settings.votingTiming === 'each'
+      ? view.mode === 'likely'
+        ? 'Resultado a cada pergunta'
+        : 'Votação a cada pergunta'
+      : view.mode === 'likely'
+        ? 'Resultados no final'
+        : 'Votação no final',
+    ...(view.mode === 'cards'
+      ? [settings.cardRating === 'adult' ? 'Cartas +18' : 'Cartas normais']
+      : []),
+    ...(hidesAuthors(view.mode, settings) ? ['Respostas anônimas'] : []),
+  ];
 
   return (
     <>
       <BoardBackdrop />
       <div className="grid grid-cols-1 items-center gap-[clamp(32px,4vw,72px)] xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <section aria-labelledby="como-entrar" className="flex flex-col items-center gap-5">
-          <h2 id="como-entrar" className="m-0 text-center text-[clamp(26px,2.4vw,42px)]">
+          <h2 id="como-entrar" className="m-0 text-[clamp(26px,2.4vw,42px)]">
             Entrem pelo celular
           </h2>
           <JoinInfo roomCode={view.roomCode} />
         </section>
 
-        <section aria-labelledby="quem-chegou" className="flex flex-col gap-6 self-start">
-          <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <section aria-labelledby="quem-chegou" className="flex flex-col items-center gap-6">
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
             <h2 id="quem-chegou" className="m-0 text-[clamp(28px,2.8vw,52px)]">
               Quem já chegou
             </h2>
             <span className="rotate-3 rounded-full border-3 border-ink bg-crayon-yellow px-5 py-1 text-[clamp(20px,1.8vw,32px)]">
-              {players.length} de {view.settings.maxPlayers}
+              {players.length} de {settings.maxPlayers}
             </span>
           </div>
           {players.length === 0 ? (
-            <p className="m-0 rounded-[20px] border-3 border-dashed border-ink-soft p-8 text-center text-[clamp(20px,1.8vw,30px)] text-ink-soft">
+            <p className="m-0 w-full rounded-[20px] border-3 border-dashed border-ink-soft p-8 text-[clamp(20px,1.8vw,30px)] text-ink-soft">
               Ninguém entrou ainda. Mostre o QR Code para os seus amigos!
             </p>
           ) : (
-            <ul className="m-0 grid grid-cols-[repeat(auto-fill,minmax(clamp(130px,11vw,210px),1fr))] gap-[clamp(14px,1.6vw,28px)] p-0">
+            <ul className="m-0 flex w-full flex-wrap justify-center gap-[clamp(14px,1.6vw,28px)] p-0">
               {players.map((player, index) => (
                 <PlayerSticker
                   key={player.id}
@@ -327,11 +353,24 @@ function HostLobby({
               ))}
             </ul>
           )}
-          <p className="m-0 text-xl text-ink-soft">
-            {canStart
-              ? `${view.totalQuestions} perguntas prontas (tempo para responder: ${formatTimeLimit(view.settings.answerTimeLimitSec).toLowerCase()}; ${view.settings.votingTiming === 'each' ? 'votação a cada pergunta' : 'votação no final'}${view.mode === 'cards' ? `; cartas ${view.settings.cardRating === 'adult' ? '+18' : 'normais'}` : ''}). Quando todos chegarem, comece a partida.`
-              : `Faltam jogadores: o mínimo é ${LIMITS.minPlayers}. ${MODES[view.mode].tagline}`}
-          </p>
+          <ul
+            aria-label="Resumo da sala"
+            className="m-0 flex list-none flex-wrap justify-center gap-2 p-0 text-[clamp(17px,1.3vw,22px)]"
+          >
+            {summary.map((item) => (
+              <li
+                key={item}
+                className="rounded-full border-2 border-ink-soft/60 bg-white/80 px-3 py-0.5"
+              >
+                {item}
+              </li>
+            ))}
+          </ul>
+          {!canStart && (
+            <p role="status" className="m-0 text-xl text-ink-soft">
+              Faltam jogadores: o mínimo é {LIMITS.minPlayers}.
+            </p>
+          )}
         </section>
       </div>
     </>

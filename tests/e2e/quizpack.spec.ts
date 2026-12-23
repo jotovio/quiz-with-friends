@@ -71,7 +71,7 @@ test('exportar a sala e importar de novo devolve tudo igual, mesmo com o arquivo
     room: { mode: string; questions: { order: number; text: string }[] };
   };
   expect(document.format).toBe('quizpack');
-  expect(document.version).toBe(3);
+  expect(document.version).toBe(4);
   expect(document.room.mode).toBe('classic');
   expect(document.room.questions.map((question) => question.text)).toEqual(questions);
 

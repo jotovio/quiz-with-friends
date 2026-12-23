@@ -20,7 +20,7 @@ export function AnswerPlayingCard({
   onSelect,
   className = '',
 }: AnswerPlayingCardProps) {
-  const base = `relative flex min-h-24 w-full flex-col justify-between gap-3 rounded-[16px] border-2 border-ink px-4 pt-3 pb-2 text-left transition-transform ${className}`;
+  const base = `relative flex min-h-24 w-full flex-col items-center justify-between gap-3 rounded-[16px] border-2 border-ink px-4 pt-3 pb-2 text-center transition-transform ${className}`;
   const content = (
     <>
       <span className="leading-tight break-words" style={{ fontSize: size }}>
@@ -28,7 +28,7 @@ export function AnswerPlayingCard({
       </span>
       <span
         aria-hidden="true"
-        className="self-end font-hand text-[0.95rem] tracking-wide text-ink-soft"
+        className="self-center font-hand text-[0.95rem] tracking-wide text-ink-soft"
       >
         Cartas Sem Filtro
       </span>

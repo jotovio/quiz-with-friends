@@ -72,15 +72,17 @@ export function ReviewDialog({ view, open, onClose }: ReviewDialogProps) {
           ) : entry.answers.length === 0 ? (
             <p className="m-0 text-ink-soft">Ninguém respondeu esta pergunta.</p>
           ) : (
-            <ul className="m-0 grid grid-cols-1 gap-5 p-0 pt-3 sm:grid-cols-2">
+            <ul className="m-0 flex flex-wrap justify-center gap-5 p-0 pt-3">
               {entry.answers.map((answer, position) => (
                 <AnswerCard
                   key={answer.key}
                   author={answer.authorId ? byId.get(answer.authorId) : undefined}
                   text={answer.text}
                   index={position}
+                  cardStyle={view.mode === 'cards'}
+                  basis="min(100%, 400px)"
                   size="22px"
-                  avatarSize="48px"
+                  avatarSize="40px"
                   votes={votesFor(entry.result, answer.authorId)}
                   highlight={highlightFor(entry.result, answer.authorId)}
                 />

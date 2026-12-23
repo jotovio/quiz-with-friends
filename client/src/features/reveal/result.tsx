@@ -2,6 +2,7 @@ import type { GameMode } from '../../../../shared/game/types';
 import type { PublicPlayer, QuestionResult } from '../../../../shared/game/views';
 import { Avatar } from '../../avatars/Avatar';
 import type { Highlight } from './AnswerCard';
+import { CARD_GAP, cardBasis } from './layout';
 
 /** Votos recebidos por uma opção (autor ou jogador). */
 export function votesFor(result: QuestionResult, id: string | null): number {
@@ -42,7 +43,7 @@ export function resultSentence(
       : `Empate! As respostas de ${joinNames(names)} ficaram com ${count} cada.`;
   }
   return mode === 'likely'
-    ? `${names[0]} foi o mais escolhido, com ${count}!`
+    ? `${names[0]} foi a pessoa mais escolhida, com ${count}!`
     : `A mais votada é de ${names[0]}, com ${count}!`;
 }
 
@@ -62,10 +63,9 @@ export function LikelyResult({ result, players, meId, size }: LikelyResultProps)
   return (
     <ol
       aria-label="Resultado da pergunta"
-      className={`m-0 grid list-none p-0 ${
-        tv
-          ? 'grid-cols-[repeat(auto-fill,minmax(min(100%,clamp(260px,24vw,460px)),1fr))] gap-[clamp(16px,1.8vw,34px)]'
-          : 'grid-cols-1 gap-3'
+      style={tv ? { gap: CARD_GAP } : undefined}
+      className={`m-0 list-none p-0 ${
+        tv ? 'flex flex-wrap justify-center' : 'grid grid-cols-1 gap-3'
       }`}
     >
       {result.counts.map((count, index) => {
@@ -82,8 +82,13 @@ export function LikelyResult({ result, players, meId, size }: LikelyResultProps)
           <li
             key={count.targetId}
             data-highlight={highlight ?? undefined}
-            className={`anim-slap flex items-center gap-[clamp(10px,1.2vw,20px)] rounded-[20px_24px_18px_22px] border-2 border-ink p-[clamp(10px,1.2vw,22px)] ${state}`}
-            style={{ animationDelay: `${index * 90}ms` }}
+            className={`anim-slap flex min-w-0 items-center gap-[clamp(10px,1.2vw,20px)] rounded-[20px_24px_18px_22px] border-2 border-ink p-[clamp(10px,1.2vw,22px)] ${state}`}
+            style={{
+              animationDelay: `${index * 90}ms`,
+              ...(tv
+                ? { flex: `0 1 ${cardBasis(result.counts.length > 4 ? 4 : 3, '520px')}` }
+                : {}),
+            }}
           >
             <Avatar avatar={player.avatar} size={tv ? 'clamp(56px,5vw,104px)' : '52px'} />
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -93,21 +98,23 @@ export function LikelyResult({ result, players, meId, size }: LikelyResultProps)
                 {player.name}
                 {player.id === meId && ' (você)'}
               </span>
-              <span
-                aria-hidden="true"
-                className="block h-[clamp(10px,0.9vw,18px)] rounded-full border-2 border-ink bg-white"
-              >
+              <span className="flex items-center gap-[0.6em]">
                 <span
-                  className="block h-full rounded-full bg-crayon-blue"
-                  style={{ width: top > 0 ? `${(count.votes / top) * 100}%` : '0%' }}
-                />
+                  aria-hidden="true"
+                  className="block h-[clamp(10px,0.9vw,18px)] min-w-0 flex-1 rounded-full border-2 border-ink bg-white"
+                >
+                  <span
+                    className="block h-full rounded-full bg-crayon-blue"
+                    style={{ width: top > 0 ? `${(count.votes / top) * 100}%` : '0%' }}
+                  />
+                </span>
+                <span
+                  className={`shrink-0 font-hand leading-none whitespace-nowrap ${tv ? 'text-[clamp(22px,2vw,44px)]' : 'text-[24px]'}`}
+                >
+                  {count.votes} {count.votes === 1 ? 'voto' : 'votos'}
+                </span>
               </span>
             </div>
-            <span
-              className={`shrink-0 font-hand leading-none whitespace-nowrap ${tv ? 'text-[clamp(24px,2.4vw,52px)]' : 'text-[26px]'}`}
-            >
-              {count.votes} {count.votes === 1 ? 'voto' : 'votos'}
-            </span>
           </li>
         );
       })}

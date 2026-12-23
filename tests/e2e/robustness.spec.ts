@@ -50,7 +50,7 @@ test('recarregar a página em cada fase não perde nada', async ({ browser }) =>
   const hostContext = host.context();
   await host.close();
   await expect(ana.getByText(/João saiu por um instante/)).toBeVisible();
-  await expect(tv.getByText(/João está desconectado/)).toBeVisible();
+  await expect(tv.getByText(/João está sem conexão/)).toBeVisible();
 
   // A votação continua sem ele e fecha sozinha quando todos votam.
   await bia.getByRole('button', { name: /Imposto de Renda/ }).click();

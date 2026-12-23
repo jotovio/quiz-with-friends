@@ -75,61 +75,61 @@ function StageContent({ view, controls }: QuestionStageProps) {
     >
       {(intro) => (
         <>
-          <div className="flex flex-wrap items-center gap-x-[clamp(16px,3vw,48px)] gap-y-3">
-            <span
-              ref={intro.numberRef}
-              data-testid="numero-da-pergunta"
-              className={`inline-block font-hand text-[clamp(32px,3.4vw,72px)] leading-none ${morphClass(intro.playing)}`}
-            >
-              Pergunta <span className="text-crayon-red">{pad(question.index + 1)}</span>/
-              {pad(view.totalQuestions)}
-            </span>
+          <div className="flex flex-col items-center gap-[clamp(10px,1.6vh,24px)]">
+            <div className="flex flex-wrap items-center justify-center gap-x-[clamp(16px,2.4vw,44px)] gap-y-2">
+              <span
+                ref={intro.numberRef}
+                data-testid="numero-da-pergunta"
+                className={`inline-block font-hand text-[clamp(32px,3.4vw,72px)] leading-none ${morphClass(intro.playing)}`}
+              >
+                Pergunta <span className="text-crayon-red">{pad(question.index + 1)}</span>/
+                {pad(view.totalQuestions)}
+              </span>
+              <span
+                className={`rotate-2 rounded-full border-2 border-ink bg-white px-4 py-1 text-[clamp(18px,1.6vw,30px)] ${intro.fadeClass}`}
+              >
+                Sala {view.roomCode}
+              </span>
+            </div>
             {question.deadline !== null && (
-              <div className={`min-w-[220px] flex-1 ${intro.fadeClass}`}>
+              <div className={`w-full max-w-[1200px] ${intro.fadeClass}`}>
                 <Countdown opensAt={question.opensAt} deadline={question.deadline} size="tv" />
               </div>
             )}
-            <span
-              className={`ml-auto rotate-2 rounded-full border-2 border-ink bg-white px-4 py-1 text-[clamp(18px,1.6vw,30px)] ${intro.fadeClass}`}
-            >
-              Sala {view.roomCode}
-            </span>
           </div>
 
-          <div
-            className={`mx-auto w-full max-w-[1400px] px-[clamp(0px,3vw,80px)] ${intro.fadeClass}`}
-          >
-            <QuestionCard
-              text={question.text}
-              size="clamp(34px, 4.6vw, 96px)"
-              hint={MODES[view.mode].answerHint}
-              animationKey={question.index}
-            />
-          </div>
-
-          <div
-            className={`mt-auto flex flex-wrap items-end justify-between gap-6 ${intro.fadeClass}`}
-          >
-            <div className="flex flex-wrap items-center gap-x-[clamp(16px,2.4vw,40px)] gap-y-4">
-              <span
-                role="status"
-                className="font-hand text-[clamp(26px,2.6vw,52px)] leading-none whitespace-nowrap"
-              >
-                {progress.doneIds.length} de {progress.expectedIds.length}{' '}
-                {view.mode === 'likely'
-                  ? 'já escolheram'
-                  : view.mode === 'cards'
-                    ? 'já jogaram'
-                    : 'já responderam'}
-              </span>
-              <AnsweredRow
-                players={view.players}
-                progress={progress}
-                size="clamp(52px, 5.4vw, 110px)"
-                showNames
+          <div className={`flex flex-1 items-center justify-center ${intro.fadeClass}`}>
+            <div className="w-full max-w-[1400px] px-[clamp(0px,3vw,80px)]">
+              <QuestionCard
+                text={question.text}
+                size="clamp(34px, 4.6vw, 96px)"
+                hint={MODES[view.mode].answerHint}
+                animationKey={question.index}
               />
             </div>
-            {controls && <div className="flex flex-wrap gap-4">{controls}</div>}
+          </div>
+
+          <div
+            className={`flex flex-col items-center gap-[clamp(12px,1.6vh,26px)] ${intro.fadeClass}`}
+          >
+            <span
+              role="status"
+              className="font-hand text-[clamp(26px,2.6vw,52px)] leading-none whitespace-nowrap"
+            >
+              {progress.doneIds.length} de {progress.expectedIds.length}{' '}
+              {view.mode === 'likely'
+                ? 'já escolheram'
+                : view.mode === 'cards'
+                  ? 'já jogaram'
+                  : 'já responderam'}
+            </span>
+            <AnsweredRow
+              players={view.players}
+              progress={progress}
+              size="clamp(52px, 5.4vw, 110px)"
+              showNames
+            />
+            {controls && <div className="flex flex-wrap justify-center gap-4">{controls}</div>}
           </div>
         </>
       )}

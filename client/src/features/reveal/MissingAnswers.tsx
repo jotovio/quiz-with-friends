@@ -33,7 +33,7 @@ export function MissingAnswers({
   return (
     <ul
       aria-label="Sem resposta"
-      className={`m-0 flex list-none flex-wrap gap-x-6 gap-y-1 p-0 text-ink-soft ${className}`}
+      className={`m-0 flex list-none flex-wrap justify-center gap-x-6 gap-y-1 p-0 text-ink-soft ${className}`}
     >
       {groups.map((group) => (
         <li key={group.reason}>

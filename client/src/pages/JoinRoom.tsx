@@ -143,7 +143,7 @@ function JoinForm({ room }: { room: RoomSummary }) {
             }}
             className="min-h-13 rounded-[12px_16px_10px_14px] border-3 border-ink bg-white px-4 text-2xl"
           />
-          <span className="self-end text-base text-ink-soft">
+          <span className="self-center text-base text-ink-soft">
             {[...name].length}/{LIMITS.playerNameMaxLength}
           </span>
           {error && <ErrorText id={errorId}>{error}</ErrorText>}

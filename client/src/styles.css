@@ -48,6 +48,38 @@
     min-height: 100dvh;
   }
 
+  /*
+   * Nenhum texto fica encostado à esquerda ou à direita. Frases curtas, títulos, rótulos e
+   * botões ficam no centro (com as linhas equilibradas); textos corridos mais longos usam a
+   * classe .corrido: justificados, como "Justificar" no Word, com a última linha no centro.
+   */
+  body {
+    text-align: center;
+    text-wrap: pretty;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  legend,
+  label,
+  button,
+  a {
+    text-wrap: balance;
+  }
+
+  input,
+  select,
+  textarea {
+    text-align: center;
+    text-align-last: center;
+  }
+
+  legend {
+    margin-inline: auto;
+  }
+
   body {
     margin: 0;
     font-family: var(--font-body);
@@ -75,6 +107,15 @@
 }
 
 @layer components {
+  /* Texto corrido: justificado, com hifenização em português e a última linha no centro. */
+  .corrido,
+  .corrido p {
+    text-align: justify;
+    text-align-last: center;
+    hyphens: auto;
+    -webkit-hyphens: auto;
+  }
+
   /* Linha vermelha da margem do caderno. */
   .paper-margin::before {
     content: '';

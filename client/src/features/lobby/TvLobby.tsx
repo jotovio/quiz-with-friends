@@ -11,15 +11,15 @@ const TILTS = [-2, 1.5, -1, 2, -1.5, 1];
 function chipSize(count: number): { avatar: string; width: string; font: string } {
   if (count <= 8) {
     return {
-      avatar: 'clamp(64px, 6.4vw, 140px)',
-      width: 'clamp(120px, 10vw, 230px)',
-      font: 'clamp(20px, 1.6vw, 36px)',
+      avatar: 'clamp(44px, min(4.8vw, 8vh), 116px)',
+      width: 'clamp(120px, 9vw, 210px)',
+      font: 'clamp(18px, min(1.5vw, 2.6vh), 34px)',
     };
   }
   if (count <= 16) {
     return {
-      avatar: 'clamp(52px, 4.6vw, 104px)',
-      width: 'clamp(100px, 7.6vw, 176px)',
+      avatar: 'clamp(46px, 3.8vw, 92px)',
+      width: 'clamp(100px, 7.2vw, 170px)',
       font: 'clamp(18px, 1.3vw, 30px)',
     };
   }
@@ -42,26 +42,24 @@ export function TvLobby({ view }: { view: GameView }) {
   return (
     <>
       <BoardBackdrop />
-      <header className="flex flex-col items-center gap-[clamp(4px,0.6vw,14px)] text-center">
-        <Logo size="clamp(36px, 4.4vw, 104px)" as="h1" className="justify-center" />
-        <div className="flex flex-col items-center gap-1">
-          <p className="m-0 font-hand text-[clamp(28px,2.8vw,64px)] leading-tight text-ink">
-            {view.roomName}
-          </p>
-          <ModeBadge mode={view.mode} className="text-[clamp(18px,1.4vw,30px)]" />
+      <header className="flex flex-col items-center gap-[clamp(4px,0.6vw,14px)]">
+        <Logo size="clamp(30px, min(3.8vw, 7vh), 92px)" as="h1" className="justify-center" />
+        <div className="flex flex-wrap items-center justify-center gap-x-[0.8em] gap-y-1 text-[clamp(18px,1.4vw,30px)]">
+          <p className="m-0 font-hand text-[1.8em] leading-tight text-ink">{view.roomName}</p>
+          <ModeBadge mode={view.mode} />
         </div>
       </header>
 
       <section
         aria-label="Como entrar"
-        className="flex flex-1 items-center justify-center py-[clamp(8px,2vh,40px)]"
+        className="flex flex-1 items-center justify-center py-[clamp(4px,1.2vh,28px)]"
       >
         <JoinInfo roomCode={view.roomCode} tv />
       </section>
 
       <section
         aria-labelledby="tela-jogadores"
-        className="flex flex-col gap-[clamp(12px,1.4vw,28px)] border-t-3 border-dashed border-ink-soft/50 pt-[clamp(14px,1.6vw,32px)]"
+        className="flex flex-col gap-[clamp(10px,1.2vw,24px)] border-t-3 border-dashed border-ink-soft/50 pt-[clamp(10px,1.2vw,26px)]"
       >
         <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
           <h2 id="tela-jogadores" className="m-0 text-[clamp(26px,2.4vw,52px)] leading-tight">

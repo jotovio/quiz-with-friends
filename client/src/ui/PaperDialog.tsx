@@ -47,10 +47,10 @@ export function PaperDialog({
         <h2 id={titleId} className="m-0 text-[clamp(28px,4.4vw,38px)] leading-tight">
           {title}
         </h2>
-        <div className="flex flex-col gap-4 text-[clamp(19px,2.4vw,22px)] leading-snug">
+        <div className="corrido flex flex-col gap-4 text-[clamp(19px,2.4vw,22px)] leading-snug">
           {children}
         </div>
-        <div className="flex flex-wrap justify-end gap-3">{actions}</div>
+        <div className="flex flex-wrap justify-center gap-3">{actions}</div>
       </div>
     </dialog>
   );

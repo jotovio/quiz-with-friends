@@ -38,13 +38,13 @@ export function Display() {
   const { view, hostOnline } = room.update;
 
   return (
-    <main className="paper-margin mx-auto flex min-h-dvh max-w-[1800px] flex-col gap-8 px-[var(--margin-x)] py-[clamp(24px,4vw,64px)]">
+    <main className="paper-margin mx-auto flex min-h-dvh max-w-[1800px] flex-col gap-[clamp(16px,2.4vh,32px)] px-[var(--margin-x)] py-[clamp(18px,3vh,48px)]">
       {!hostOnline && (
         <p
           role="status"
-          className="m-0 self-start rounded-2xl border-2 border-dashed border-[#A35E00] bg-white px-5 py-2 text-[clamp(20px,1.8vw,32px)] text-[#8A4F00]"
+          className="m-0 self-center rounded-2xl border-2 border-dashed border-[#A35E00] bg-white px-5 py-2 text-[clamp(20px,1.8vw,32px)] text-[#8A4F00]"
         >
-          {view.hostName} está desconectado. A partida continua quando ele voltar.
+          {view.hostName} está sem conexão. A partida continua assim que voltar.
         </p>
       )}
       <DisplayContent view={view} />

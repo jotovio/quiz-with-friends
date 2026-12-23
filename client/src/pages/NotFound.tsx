@@ -10,7 +10,7 @@ export function NotFound() {
           <p className="m-0 text-[clamp(19px,2vw,24px)] leading-snug">
             Esse endereço não existe. Confira o link ou volte para o início.
           </p>
-          <CrayonLink to="/" variant="red" className="mt-2 self-start">
+          <CrayonLink to="/" variant="red" className="mt-2 self-center">
             Voltar ao início
           </CrayonLink>
         </div>

@@ -83,14 +83,12 @@ export function CardHand({ view, opened, timeUp }: CardHandProps) {
             Carta jogada!
           </p>
           <AnswerPlayingCard text={me.myAnswer ?? ''} tilt={-1.5} />
-          <p className="m-0 text-xl text-ink-soft">
-            Aguardando os outros jogadores... Ninguém vê quem jogou cada carta até o fim da votação.
-          </p>
+          <p className="m-0 text-xl text-ink-soft">Aguardando os outros jogadores...</p>
           {view.settings.allowEditAnswer && (
             <button
               type="button"
               onClick={() => setEditing(true)}
-              className="min-h-11 self-start text-xl underline decoration-dashed underline-offset-4"
+              className="min-h-11 self-center text-xl underline decoration-dashed underline-offset-4"
             >
               Trocar de carta
             </button>
@@ -107,10 +105,10 @@ export function CardHand({ view, opened, timeUp }: CardHandProps) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <div className="flex flex-wrap items-baseline justify-center gap-x-3">
         <h2 className="m-0 text-[26px] leading-tight">Sua mão</h2>
         <span className="text-lg text-ink-soft">
-          {hand.length} {hand.length === 1 ? 'carta' : 'cartas'}
+          ({hand.length} {hand.length === 1 ? 'carta' : 'cartas'})
         </span>
       </div>
       {hand.length === 0 ? (
@@ -192,7 +190,7 @@ function ResetHandControl({
       {confirming ? (
         <>
           <p className="m-0 text-xl">Trocar todas as cartas da mão por três novas?</p>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap justify-center gap-3">
             <CrayonButton variant="red" className="min-h-12 px-5 text-2xl" onClick={onConfirm}>
               Trocar
             </CrayonButton>
@@ -202,7 +200,7 @@ function ResetHandControl({
           </div>
         </>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
           <span className="text-lg text-ink-soft" data-testid="reinicializacoes">
             {remaining}
           </span>

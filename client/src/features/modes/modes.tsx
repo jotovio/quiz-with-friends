@@ -1,4 +1,8 @@
+import { useState } from 'react';
+import { SCORING } from '../../../../shared/game/scoring';
 import type { GameMode } from '../../../../shared/game/types';
+import { CrayonButton } from '../../ui/CrayonButton';
+import { PaperDialog } from '../../ui/PaperDialog';
 
 /** O que cada modo mostra para as pessoas: nome, explicação e a identidade visual. */
 export interface ModeInfo {
@@ -8,9 +12,15 @@ export interface ModeInfo {
   name: string;
   /** Uma frase para o cartão do modo. */
   tagline: string;
-  description: string;
-  /** Passos curtos, do jeito que a partida acontece. */
-  steps: string[];
+  /** Regras completas, na janela "Entenda as regras". */
+  rules: {
+    /** Parágrafo de abertura. */
+    intro: string;
+    /** Como a partida acontece, passo a passo. */
+    steps: string[];
+    /** Detalhes que costumam gerar dúvida. */
+    tips: string[];
+  };
   /** Fundo do cartão, cor de destaque e cor do texto sobre o destaque. */
   paper: string;
   accent: string;
@@ -22,15 +32,29 @@ export interface ModeInfo {
   answerHint: string;
 }
 
+const POINTS = `Cada voto vale ${SCORING.pointsPerVote} pontos. A mais votada de cada pergunta ganha ${SCORING.topAnswerBonus} pontos de bônus (${SCORING.twoWayTieBonus} para cada uma, se duas empatarem).`;
+
 export const MODES: Record<GameMode, ModeInfo> = {
   classic: {
     id: 'classic',
     slug: 'tradicional',
     name: 'Tradicional',
     tagline: 'Cada um escreve a sua resposta.',
-    description:
-      'Você escreve as perguntas, todo mundo responde com o que vier à cabeça e vocês votam na resposta mais engraçada.',
-    steps: ['Respondam', 'Vejam as respostas', 'Votem na mais engraçada'],
+    rules: {
+      intro:
+        'Você escreve as perguntas, todos respondem pelo celular com o que vier à cabeça e a turma vota na resposta mais engraçada.',
+      steps: [
+        'A pergunta aparece na TV e cada um escreve a sua resposta no celular.',
+        'Depois, as respostas aparecem na TV, uma pergunta por vez.',
+        'Cada um vota pelo celular na resposta mais engraçada. Não vale votar na própria.',
+        'No fim, o pódio mostra quem recebeu mais votos.',
+      ],
+      tips: [
+        POINTS,
+        'Com as respostas anônimas ligadas, ninguém sabe quem escreveu o quê até o fim da votação de cada pergunta.',
+        'A votação pode acontecer depois de cada pergunta ou só no final, como você preferir.',
+      ],
+    },
     paper: 'bg-postit',
     accent: 'var(--color-crayon-red)',
     tape: 'rgb(236 111 169 / 0.75)',
@@ -43,9 +67,21 @@ export const MODES: Record<GameMode, ModeInfo> = {
     slug: 'quem-e-mais-provavel',
     name: 'Quem é Mais Provável?',
     tagline: 'As respostas são as pessoas da roda.',
-    description:
-      'Você escreve situações e cada um escolhe, pelo celular, quem da turma tem mais cara de fazer aquilo. Vale escolher a si mesmo.',
-    steps: ['Leiam a situação', 'Escolham alguém da roda', 'Vejam quem foi o mais votado'],
+    rules: {
+      intro:
+        'Você escreve situações e cada um escolhe, pelo celular, quem da turma tem mais cara de fazer aquilo.',
+      steps: [
+        'A situação aparece na TV.',
+        'Cada um escolhe uma pessoa da roda no celular. Vale escolher a si mesmo.',
+        'O resultado mostra a pessoa mais escolhida e quantos votos cada um recebeu.',
+        'No fim, o pódio mostra quem foi escolhido mais vezes.',
+      ],
+      tips: [
+        `Cada escolha recebida vale ${SCORING.pointsPerVote} pontos. A pessoa mais escolhida em cada situação ganha ${SCORING.topAnswerBonus} pontos de bônus.`,
+        'Ninguém fica sabendo quem escolheu quem: só a contagem aparece.',
+        'O resultado pode aparecer depois de cada situação ou só no final.',
+      ],
+    },
     paper: 'bg-sky',
     accent: 'var(--color-crayon-blue)',
     tape: 'rgb(247 198 49 / 0.8)',
@@ -58,9 +94,21 @@ export const MODES: Record<GameMode, ModeInfo> = {
     slug: 'cartas-sem-filtro',
     name: 'Cartas Sem Filtro',
     tagline: 'Responda com uma das cartas da sua mão.',
-    description:
-      'Você escreve as perguntas e cada jogador recebe cartas com respostas prontas. Escolha a que encaixa melhor (ou pior) e vote na carta mais engraçada.',
-    steps: ['Olhem a mão de cartas', 'Joguem uma carta', 'Votem na mais engraçada'],
+    rules: {
+      intro:
+        'Você escreve as perguntas e cada jogador recebe cartas com respostas prontas. Vale escolher a que encaixa melhor, ou a pior possível.',
+      steps: [
+        'Cada um recebe três cartas no celular. Só você vê a sua mão.',
+        'A pergunta aparece na TV e cada um joga uma carta.',
+        'As cartas aparecem na TV sem mostrar quem jogou cada uma.',
+        'Todos votam na carta mais engraçada; os autores aparecem quando a votação termina.',
+      ],
+      tips: [
+        POINTS,
+        'A mão ganha duas cartas novas a cada pergunta. Dá para trocar a mão inteira, conforme o limite da sala.',
+        'Na modalidade +18 entram cartas de humor pesado. Use só com adultos.',
+      ],
+    },
     paper: 'bg-[#F4E9FF]',
     accent: 'var(--color-crayon-purple)',
     tape: 'rgb(61 174 107 / 0.7)',
@@ -90,6 +138,78 @@ export function ModeBadge({ mode, className = '' }: { mode: GameMode; className?
       <ModeArt mode={mode} className="h-[1.3em] w-auto" />
       Modo {info.name}
     </span>
+  );
+}
+
+/**
+ * Botão "Entenda as regras": as explicações longas ficam numa janela, e a tela continua limpa.
+ */
+export function RulesButton({ mode, className = '' }: { mode: GameMode; className?: string }) {
+  const [open, setOpen] = useState(false);
+  const info = MODES[mode];
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-full border-2 border-ink bg-white px-4 py-1 leading-tight whitespace-nowrap transition-transform hover:-rotate-1 ${className}`}
+      >
+        <span
+          aria-hidden="true"
+          className="flex size-[1.4em] shrink-0 items-center justify-center rounded-full border-2 border-ink bg-crayon-yellow font-hand text-[0.85em] leading-none"
+        >
+          ?
+        </span>
+        Entenda as regras
+        <span className="sr-only"> do modo {info.name}</span>
+      </button>
+      <PaperDialog
+        open={open}
+        title={info.name}
+        onClose={() => setOpen(false)}
+        actions={
+          <CrayonButton variant={info.button} onClick={() => setOpen(false)}>
+            Entendi
+          </CrayonButton>
+        }
+      >
+        <ModeArt mode={mode} className="mx-auto h-16 w-auto" />
+        <p className="m-0">{info.rules.intro}</p>
+        <section aria-labelledby={`regras-${info.slug}`} className="flex flex-col gap-3">
+          <h3 id={`regras-${info.slug}`} className="m-0 text-[1.3em] leading-tight">
+            Como funciona
+          </h3>
+          <ol className="m-0 flex list-none flex-col gap-3 p-0">
+            {info.rules.steps.map((step, index) => (
+              <li key={step} className="flex flex-col items-center gap-1">
+                <span
+                  aria-hidden="true"
+                  className="flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-crayon-yellow font-hand leading-none"
+                >
+                  {index + 1}
+                </span>
+                <span className="max-w-[34em]">{step}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+        <section aria-labelledby={`dicas-${info.slug}`} className="flex flex-col gap-3">
+          <h3 id={`dicas-${info.slug}`} className="m-0 text-[1.3em] leading-tight">
+            Bom saber
+          </h3>
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            {info.rules.tips.map((tip) => (
+              <li
+                key={tip}
+                className="corrido rounded-[12px_16px_10px_14px] border-2 border-dashed border-ink-soft/70 bg-white/80 px-4 py-2"
+              >
+                {tip}
+              </li>
+            ))}
+          </ul>
+        </section>
+      </PaperDialog>
+    </>
   );
 }
 

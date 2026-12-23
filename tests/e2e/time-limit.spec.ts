@@ -39,7 +39,9 @@ test('tempo para responder: contagem em todas as telas e o servidor fecha a perg
   await joinAs(ana, roomCode, 'Ana');
   await joinAs(bia, roomCode, 'Bia', 'Verde');
   await joinAs(caio, roomCode, 'Caio', 'Azul');
-  await expect(host.getByText(/tempo para responder: 10 s/)).toBeVisible();
+  await expect(
+    host.getByRole('list', { name: 'Resumo da sala' }).getByText('10 s por pergunta'),
+  ).toBeVisible();
   const tv = await openTv(host);
   await host.getByRole('button', { name: 'Começar partida' }).click();
 
