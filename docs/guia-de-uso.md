@@ -10,12 +10,19 @@
 ## Modos de jogo
 
 Na tela inicial, escolha o modo e clique em **Configurar**. O modo fica fixo na sala; para trocar,
-crie outra sala.
+crie outra sala. O botão **Entenda as regras** (na tela inicial, na criação da sala e nos lobbies
+do administrador e do celular) abre as regras completas do modo, para explicar para a turma.
 
 ### Tradicional
 
 Cada jogador escreve a própria resposta. Depois, as respostas aparecem com o autor e todos votam
 na mais engraçada (não dá para votar na própria).
+
+**Respostas anônimas** (opção da sala, com dica no "i"): durante a revelação e a votação, as
+respostas aparecem sem o nome de quem escreveu, para ninguém votar no amigo em vez da resposta.
+Nem a TV, nem o console, nem os outros celulares recebem o autor antes da hora: cada um só
+reconhece a própria resposta. Quando a votação daquela pergunta termina, os autores aparecem
+junto com os votos, sem as respostas trocarem de lugar.
 
 ### Quem é Mais Provável?
 
@@ -94,7 +101,7 @@ espera**. A folha do celular vira um quadro compartilhado:
 No console, os controles ficam num menu fixo no pé da tela, mesmo quando você rola a página:
 conexão, som, **Editar perguntas** (enquanto a sala espera os jogadores), **Exportar sala**, **Abrir
 tela da TV**, **Encerrar sala** e a ação principal do momento, como **Começar partida**. Em telas
-estreitas, o menu ocupa duas linhas.
+menores, as ferramentas ficam em **Mais opções**, e a ação principal continua sempre à vista.
 
 Em **Editar perguntas** dá para corrigir, apagar, adicionar e mudar a ordem das perguntas. As
 mudanças valem na hora.

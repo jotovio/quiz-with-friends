@@ -72,3 +72,20 @@ então sobrevive a recarregar a página.
 - Um modo novo exige mexer em `submit_answer`, `resultPhaseFor`, `questionResult` e nas telas do
   celular; o resto (tempo, reconexão, pódio, ranking) vem pronto.
 - Não há banco de dados: tudo continua na memória do servidor.
+
+## Adendo (1.4.0): respostas anônimas no modo Tradicional
+
+**Decisão.** A sala ganha a opção `anonymousAnswers`. Com ela ligada, o modo Tradicional esconde os
+autores da mesma forma que o Cartas Sem Filtro: até o resultado de cada pergunta, as visões levam
+`authorId: null` e a chave de cada resposta é um identificador sorteado no servidor (`revealId`,
+"r" seguido de 10 letras ou números), guardado na própria resposta. O voto chega como
+`cast_vote { answerId }` e o servidor descobre o autor. Trocar a resposta mantém o mesmo
+identificador.
+
+**Por quê.** Se a chave fosse o id do jogador, qualquer celular poderia descobrir o autor olhando os
+dados recebidos. Com a chave sorteada, o sigilo continua no servidor, como já acontecia com as
+cartas. A ordem das respostas segue as chaves sorteadas, inclusive depois do resultado, para a
+posição não entregar ninguém e os cartões não trocarem de lugar quando os autores aparecem.
+
+**Arquivo da sala.** O `.quizpack` passa para a versão 4, com a opção nova. Arquivos das versões 1
+a 3 são migrados com `anonymousAnswers: false`, ou seja, com os autores visíveis, como antes.

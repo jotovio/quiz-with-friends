@@ -1,5 +1,29 @@
 # Histórico de versões
 
+## 1.4.0 — 2026-12-22 (branch de testes `test/novos-modos-e-refinamentos`, ainda não publicada)
+
+- **Respostas anônimas** no modo Tradicional: nova opção da sala. Durante a revelação e a
+  votação, ninguém vê quem escreveu cada resposta (nem o administrador); os autores aparecem no
+  resultado de cada pergunta. O voto vai por uma chave sorteada da resposta, então o celular nem
+  recebe o autor antes da hora. As respostas mantêm a mesma posição quando os autores aparecem.
+- **Nenhum texto alinhado à esquerda ou à direita**: frases curtas, títulos e rótulos ficam no
+  centro; textos corridos (regras, avisos, dicas, pontuação) ficam justificados, com a última
+  linha no centro.
+- **Entenda as regras**: as explicações longas dos modos saíram das telas e foram para uma janela,
+  em texto e em tópicos (Como funciona e Bom saber). O botão aparece na tela inicial, na criação
+  da sala, no lobby do administrador e no lobby do celular.
+- Criação da sala centralizada e mais limpa: as explicações de cada opção ficam no "i".
+- Lobby do administrador com o resumo da sala em etiquetas curtas, no lugar de uma frase longa.
+- Menu do administrador centralizado; em telas menores, as ferramentas ficam em **Mais opções** e a
+  ação principal continua à mão.
+- Tela da TV: pergunta, respostas e controles centralizados; os cartões de resposta se dividem em
+  linhas equilibradas conforme a quantidade; no lobby, os jogadores cabem na tela junto com o QR
+  Code, também em TVs de 720p.
+- Cartões de resposta com o autor em cima e a resposta embaixo, centralizados.
+- Textos neutros de gênero no resultado do Quem é Mais Provável? ("foi a pessoa mais escolhida").
+- Arquivo `.quizpack` versão 4 (com a opção de respostas anônimas); arquivos das versões 1 a 3
+  continuam sendo importados, com os autores visíveis, como antes.
+
 ## 1.3.0 — 2026-12-22 (branch de testes `test/novos-modos-e-refinamentos`, ainda não publicada)
 
 - Escolha do modo de jogo na tela inicial: **Tradicional**, **Quem é Mais Provável?** e

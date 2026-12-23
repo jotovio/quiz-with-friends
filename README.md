@@ -6,10 +6,18 @@ ao mesmo Wi-Fi, respondem ao mesmo tempo e votam na resposta mais engraçada.
 
 Nada fica salvo: quando o servidor é fechado, a partida inteira é apagada.
 
-> Versão **1.3.0** (em avaliação na branch `test/novos-modos-e-refinamentos`; a `main` continua
+> Versão **1.4.0** (em avaliação na branch `test/novos-modos-e-refinamentos`; a `main` continua
 > na 1.2.0). A partida funciona do começo ao fim nos três modos e foi testada com a sala cheia
 > (20 jogadores), quedas de conexão, páginas recarregadas em todas as fases e verificação de
 > acessibilidade. Guia completo em [`docs/guia-de-uso.md`](docs/guia-de-uso.md).
+
+### Novidades da 1.4.0
+
+- **Respostas anônimas** no modo Tradicional: os autores só aparecem no resultado de cada pergunta.
+- **Textos centralizados ou justificados**, nunca encostados num canto.
+- **Entenda as regras**: as explicações de cada modo ficam numa janela, e as telas ficam mais limpas.
+- **Menu do administrador** centralizado, com **Mais opções** em telas menores.
+- **TV e celular** reorganizados para caber melhor em cada tamanho de tela.
 
 ### Novidades da 1.3.0
 
@@ -98,7 +106,7 @@ Opções úteis:
 Os passos acima são os do modo Tradicional com votação no final. Os outros modos e a votação a
 cada pergunta estão no [guia de uso](docs/guia-de-uso.md#modos-de-jogo).
 
-## Rodar a versão de testes (1.3.0)
+## Rodar a versão de testes (1.4.0)
 
 A versão nova fica na branch `test/novos-modos-e-refinamentos`, separada da `main`:
 
