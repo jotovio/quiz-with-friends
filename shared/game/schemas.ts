@@ -12,6 +12,7 @@ import type { GameSettings, HostCommand, PlayerCommand } from './types';
 
 const id = z.string().min(1).max(64);
 const cardId = z.string().regex(/^[na]\d{3}$/);
+const answerId = z.string().regex(/^r[0-9a-z]{10}$/);
 const shortText = z.string().max(1_000);
 const ids = <T extends readonly { id: string }[]>(items: T) =>
   z.enum(items.map((item) => item.id) as [T[number]['id'], ...T[number]['id'][]]);
@@ -32,6 +33,7 @@ const settingsSchema = z
     cardRating: z.enum(['normal', 'adult']),
     resetHandEachQuestion: z.boolean(),
     handResetLimit: z.number().int().nullable(),
+    anonymousAnswers: z.boolean(),
   })
   .partial();
 
@@ -109,9 +111,16 @@ export const playerCommandSchema = z.discriminatedUnion('type', [
       'Envie uma resposta só.',
     ),
   z
-    .object({ type: z.literal('cast_vote'), authorId: id.optional(), cardId: cardId.optional() })
+    .object({
+      type: z.literal('cast_vote'),
+      authorId: id.optional(),
+      cardId: cardId.optional(),
+      answerId: answerId.optional(),
+    })
     .refine(
-      (input) => (input.authorId === undefined) !== (input.cardId === undefined),
+      (input) =>
+        [input.authorId, input.cardId, input.answerId].filter((value) => value !== undefined)
+          .length === 1,
       'Escolha uma resposta para votar.',
     ),
   z.object({ type: z.literal('reset_hand') }),
@@ -135,6 +144,7 @@ function definedSettings(input: z.infer<typeof settingsSchema>): Partial<GameSet
     settings.resetHandEachQuestion = input.resetHandEachQuestion;
   }
   if (input.handResetLimit !== undefined) settings.handResetLimit = input.handResetLimit;
+  if (input.anonymousAnswers !== undefined) settings.anonymousAnswers = input.anonymousAnswers;
   return settings;
 }
 
@@ -152,9 +162,9 @@ export function toHostCommand(input: HostCommandInput, newId: () => string): Hos
 
 export function toPlayerCommand(input: PlayerCommandInput): PlayerCommand {
   if (input.type === 'cast_vote') {
-    return input.cardId !== undefined
-      ? { type: 'cast_vote', cardId: input.cardId }
-      : { type: 'cast_vote', authorId: input.authorId ?? '' };
+    if (input.cardId !== undefined) return { type: 'cast_vote', cardId: input.cardId };
+    if (input.answerId !== undefined) return { type: 'cast_vote', answerId: input.answerId };
+    return { type: 'cast_vote', authorId: input.authorId ?? '' };
   }
   if (input.type !== 'submit_answer') return input;
   const command: PlayerCommand = { type: 'submit_answer' };

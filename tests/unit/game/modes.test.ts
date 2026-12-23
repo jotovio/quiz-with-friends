@@ -430,3 +430,111 @@ describe('revisão das votações', () => {
     expect(buildView(state, 'display').review).toBeNull();
   });
 });
+
+describe('Respostas anônimas (tradicional)', () => {
+  const TEXTS: Record<string, string> = { ana: 'Rex', bia: 'Totó', caio: 'Bolinha' };
+
+  /** Todos respondem e a revelação da primeira pergunta começa. */
+  function revealing(settings: Partial<GameSettings> = {}): GameState {
+    let state = actAt(
+      game('classic', { anonymousAnswers: true, ...settings }, 1),
+      host,
+      { type: 'start_game' },
+      NOW,
+    );
+    for (const id of PEOPLE) {
+      state = actAt(state, player(id), { type: 'submit_answer', text: TEXTS[id]! }, NOW);
+    }
+    if (state.phase === 'answering') {
+      state = actAt(state, host, { type: 'close_question' }, NOW + 10);
+    }
+    if (state.phase === 'answers_closed') {
+      state = actAt(state, host, { type: 'start_reveal' }, NOW + 20);
+    }
+    expect(state.phase).toBe('revealing');
+    return state;
+  }
+
+  const keyOf = (state: GameState, text: string) =>
+    buildView(state, 'display').reveal!.answers.find((answer) => answer.text === text)!.key;
+
+  it('ninguém vê o autor durante a revelação e a votação, nem o administrador', () => {
+    let state = revealing();
+    for (const view of [
+      buildView(state, 'display'),
+      buildView(state, 'host'),
+      buildView(state, 'player', 'ana'),
+    ]) {
+      const answers = view.reveal!.answers;
+      expect(answers).toHaveLength(3);
+      for (const answer of answers) {
+        expect(answer.authorId).toBeNull();
+        // A chave da resposta é sorteada: não é o id de quem escreveu.
+        expect(answer.key).toMatch(/^r[0-9a-z]{10}$/);
+        expect(PEOPLE).not.toContain(answer.key);
+      }
+    }
+    // Cada um reconhece só a própria resposta.
+    expect(buildView(state, 'player', 'ana').me?.myRevealKey).toBe(keyOf(state, 'Rex'));
+
+    state = actAt(state, host, { type: 'open_voting' }, NOW + 30);
+    const ana = buildView(state, 'player', 'ana');
+    expect(ana.reveal!.answers.every((answer) => answer.authorId === null)).toBe(true);
+    expect([...ana.me!.voteTargets].sort()).toEqual(
+      [keyOf(state, 'Totó'), keyOf(state, 'Bolinha')].sort(),
+    );
+  });
+
+  it('o voto vai pela chave sorteada e os autores aparecem no resultado da pergunta', () => {
+    let state = actAt(revealing(), host, { type: 'open_voting' }, NOW + 30);
+    expect(
+      fail(state, player('ana'), { type: 'cast_vote', answerId: keyOf(state, 'Rex') }).code,
+    ).toBe('cannot_vote');
+    expect(fail(state, player('ana'), { type: 'cast_vote', answerId: 'rzzzzzzzzzz' }).code).toBe(
+      'cannot_vote',
+    );
+    state = actAt(
+      state,
+      player('ana'),
+      { type: 'cast_vote', answerId: keyOf(state, 'Totó') },
+      NOW + 40,
+    );
+    state = actAt(
+      state,
+      player('bia'),
+      { type: 'cast_vote', answerId: keyOf(state, 'Rex') },
+      NOW + 40,
+    );
+    state = actAt(
+      state,
+      player('caio'),
+      { type: 'cast_vote', answerId: keyOf(state, 'Totó') },
+      NOW + 40,
+    );
+    expect(state.phase).toBe('vote_closed');
+    const reveal = buildView(state, 'display').reveal!;
+    expect(reveal.result?.winnerIds).toEqual(['bia']);
+    expect(
+      Object.fromEntries(reveal.answers.map((answer) => [answer.text, answer.authorId])),
+    ).toEqual({ Rex: 'ana', Totó: 'bia', Bolinha: 'caio' });
+  });
+
+  it('sem a opção, o tradicional continua mostrando os autores', () => {
+    const state = revealing({ anonymousAnswers: false });
+    const answers = buildView(state, 'display').reveal!.answers;
+    expect(answers.map((answer) => answer.authorId).sort()).toEqual([...PEOPLE].sort());
+  });
+
+  it('trocar a resposta mantém a mesma chave sorteada', () => {
+    let state = actAt(
+      game('classic', { anonymousAnswers: true, allowEditAnswer: true }, 1),
+      host,
+      { type: 'start_game' },
+      NOW,
+    );
+    state = actAt(state, player('ana'), { type: 'submit_answer', text: 'Rex' }, NOW);
+    const first = state.answers[state.questions[0]!.id]!.ana!.revealId;
+    state = actAt(state, player('ana'), { type: 'submit_answer', text: 'Rexinho' }, NOW);
+    expect(state.answers[state.questions[0]!.id]!.ana!.revealId).toBe(first);
+  });
+});

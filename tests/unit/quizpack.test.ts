@@ -26,6 +26,7 @@ const CONFIG: RoomConfig = {
     cardRating: 'adult',
     resetHandEachQuestion: true,
     handResetLimit: null,
+    anonymousAnswers: true,
   },
   questions: [
     'Qual seria o pior nome para um cachorro?',
@@ -68,7 +69,7 @@ describe('exportar e importar (.quizpack)', () => {
   it('o arquivo tem o formato e a versão, e não tem jogadores, respostas nem votos', () => {
     const document = JSON.parse(exported()) as JsonDocument;
     expect(document.format).toBe('quizpack');
-    expect(document.version).toBe(3);
+    expect(document.version).toBe(4);
     expect(document.room.settings.answerTimeLimitSec).toBe(45);
     expect(document.room.questions[2]).toEqual({ order: 3, text: CONFIG.questions[2] });
     expect(exported()).not.toMatch(/"(players|answers|votes|scores|\w*token)"/i);
@@ -97,7 +98,13 @@ describe('exportar e importar (.quizpack)', () => {
   const toV2 = (d: JsonDocument) => {
     d.version = 2;
     delete d.room.mode;
-    for (const key of ['votingTiming', 'cardRating', 'resetHandEachQuestion', 'handResetLimit']) {
+    for (const key of [
+      'votingTiming',
+      'cardRating',
+      'resetHandEachQuestion',
+      'handResetLimit',
+      'anonymousAnswers',
+    ]) {
       delete d.room.settings[key];
     }
   };
@@ -123,6 +130,26 @@ describe('exportar e importar (.quizpack)', () => {
         }),
       ),
     ).toMatch(/não reconhece/);
+  });
+
+  it('arquivos da versão 3 (antes das respostas anônimas) mostram os autores', () => {
+    const result = parseQuizpack(
+      tampered((d) => {
+        d.version = 3;
+        delete d.room.settings.anonymousAnswers;
+      }),
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.config.settings.anonymousAnswers).toBe(false);
+    expect(result.config.mode).toBe('cards');
+    // Na versão 4, a opção é obrigatória e precisa ser sim ou não.
+    expect(rejectionOf(tampered((d) => delete d.room.settings.anonymousAnswers))).toMatch(
+      /respostas anônimas/,
+    );
+    expect(rejectionOf(tampered((d) => (d.room.settings.anonymousAnswers = 'sim')))).toMatch(
+      /respostas anônimas/,
+    );
   });
 
   it('modo e opções de cartas inválidos são recusados', () => {
@@ -191,7 +218,7 @@ describe('arquivos inválidos são recusados com uma mensagem clara', () => {
 
   it('outro formato ou versão desconhecida', () => {
     expect(rejectionOf(tampered((d) => (d.format = 'kahoot')))).toMatch(/não é uma configuração/);
-    expect(rejectionOf(tampered((d) => (d.version = 4)))).toMatch(/versão mais nova/);
+    expect(rejectionOf(tampered((d) => (d.version = 5)))).toMatch(/versão mais nova/);
     expect(rejectionOf(tampered((d) => (d.version = '1')))).toMatch(/versão do arquivo é inválida/);
     expect(rejectionOf(tampered((d) => (d.version = 0)))).toMatch(/versão do arquivo é inválida/);
   });

@@ -188,11 +188,21 @@ export function questionResult(state: GameState, questionId: string): QuestionRe
 const REVEAL_PHASES: ReadonlySet<Phase> = new Set(['revealing', 'voting', 'vote_closed']);
 const RESULT_PHASES: ReadonlySet<Phase> = new Set(['podium', 'ranking', 'finished']);
 
-/** Chave de votação da resposta de um autor: a carta no modo cards, o próprio autor nos outros. */
+/** Os autores ficam escondidos até o resultado: sempre no modo cards e, no tradicional, se a sala pedir. */
+export function hidesAuthors(mode: GameMode, settings: Pick<GameSettings, 'anonymousAnswers'>) {
+  return mode === 'cards' || (mode === 'classic' && settings.anonymousAnswers);
+}
+
+/**
+ * Chave de votação da resposta de um autor: a carta no modo cards, o identificador sorteado
+ * nas respostas anônimas e o próprio autor nos outros casos.
+ */
 function answerKey(state: GameState, questionId: string, authorId: string): string | null {
   const answer = state.answers[questionId]?.[authorId];
   if (!answer || answer.status !== 'submitted') return null;
-  return state.mode === 'cards' ? (answer.cardId ?? authorId) : authorId;
+  if (state.mode === 'cards') return answer.cardId ?? authorId;
+  if (hidesAuthors(state.mode, state.settings)) return answer.revealId ?? authorId;
+  return authorId;
 }
 
 function revealView(state: GameState, index: number): RevealView | null {
@@ -204,7 +214,7 @@ function revealView(state: GameState, index: number): RevealView | null {
   // ou uma anterior que o administrador voltou para ver (ou qualquer uma, na revisão final).
   const concluded =
     index < state.questionIndex || state.phase === 'vote_closed' || RESULT_PHASES.has(state.phase);
-  const anonymous = state.mode === 'cards' && !concluded;
+  const anonymous = hidesAuthors(state.mode, state.settings) && !concluded;
 
   const revealed: RevealedAnswer[] = [];
   const missingIds: string[] = [];
@@ -226,9 +236,12 @@ function revealView(state: GameState, index: number): RevealView | null {
       missingReasons[player.id] = answer?.missedReason ?? 'closed';
     }
   }
-  // Anônimas, as cartas seguem a ordem das cartas (sorteadas), e não a de entrada dos
-  // jogadores, para a posição não entregar quem jogou o quê.
-  if (anonymous) revealed.sort((a, b) => a.key.localeCompare(b.key));
+  // Com autores escondidos, as respostas seguem a ordem das chaves sorteadas, e não a de
+  // entrada dos jogadores, para a posição não entregar quem escreveu o quê. A ordem continua
+  // a mesma no resultado, para os cartões não trocarem de lugar quando os autores aparecem.
+  if (hidesAuthors(state.mode, state.settings)) {
+    revealed.sort((a, b) => a.key.localeCompare(b.key));
+  }
 
   return {
     index,

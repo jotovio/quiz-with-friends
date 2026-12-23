@@ -58,9 +58,23 @@ export const DEFAULT_SETTINGS: GameSettings = {
   cardRating: 'normal',
   resetHandEachQuestion: false,
   handResetLimit: 1,
+  anonymousAnswers: false,
 };
 
 export const GAME_MODES: readonly GameMode[] = ['classic', 'likely', 'cards'];
+
+const REVEAL_ID_ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyz';
+
+/** Identificador curto e sorteado de uma resposta (não revela quem a escreveu). */
+function newRevealId(random: Random, taken: ReadonlySet<string | undefined>): string {
+  for (;;) {
+    let id = 'r';
+    for (let i = 0; i < 10; i += 1) {
+      id += REVEAL_ID_ALPHABET[Math.floor(random() * REVEAL_ID_ALPHABET.length)] ?? '0';
+    }
+    if (!taken.has(id)) return id;
+  }
+}
 
 const HOST_COMMANDS: ReadonlySet<Command['type']> = new Set([
   'add_question',
@@ -150,7 +164,10 @@ function validateSettings(settings: GameSettings, currentPlayers = 0): GameError
   if (settings.cardRating !== 'normal' && settings.cardRating !== 'adult') {
     return error('invalid_input', 'Modalidade das cartas inválida.');
   }
-  if (typeof settings.resetHandEachQuestion !== 'boolean') {
+  if (
+    typeof settings.resetHandEachQuestion !== 'boolean' ||
+    typeof settings.anonymousAnswers !== 'boolean'
+  ) {
     return error('invalid_input', 'Configuração inválida.');
   }
   const limit = settings.handResetLimit;
@@ -688,7 +705,17 @@ function run(
       } else {
         const text = validateText(command.text, LIMITS.answerMaxLength, 'A resposta');
         if ('error' in text) return text.error;
-        answers[actorId] = { playerId: actorId, text: text.text, status: 'submitted', at: now };
+        // O identificador sorteado esconde o autor na votação anônima; trocar a resposta
+        // mantém o mesmo identificador.
+        const taken = new Set(Object.values(answers).map((answer) => answer.revealId));
+        const revealId = previous?.revealId ?? newRevealId(random, taken);
+        answers[actorId] = {
+          playerId: actorId,
+          text: text.text,
+          revealId,
+          status: 'submitted',
+          at: now,
+        };
       }
       checkAutoProgress(draft, now, random);
       return null;
@@ -702,16 +729,22 @@ function run(
       if (votes[actorId] !== undefined) {
         return error('already_voted', 'Você já votou nesta pergunta.');
       }
-      // No modo cards, o voto vem pela carta: o servidor descobre quem a jogou.
-      const answers = draft.answers[question.id] ?? {};
-      const target =
-        command.cardId !== undefined
-          ? draft.mode === 'cards'
-            ? Object.values(answers).find(
-                (answer) => answer.status === 'submitted' && answer.cardId === command.cardId,
-              )?.playerId
-            : undefined
-          : command.authorId;
+      // Com autores escondidos, o voto vem pela carta (modo cards) ou pelo identificador
+      // sorteado da resposta (anônimo): o servidor descobre quem a escreveu.
+      const answers = Object.values(draft.answers[question.id] ?? {}).filter(
+        (answer) => answer.status === 'submitted',
+      );
+      let target: string | undefined;
+      if (command.cardId !== undefined) {
+        target =
+          draft.mode === 'cards'
+            ? answers.find((answer) => answer.cardId === command.cardId)?.playerId
+            : undefined;
+      } else if (command.answerId !== undefined) {
+        target = answers.find((answer) => answer.revealId === command.answerId)?.playerId;
+      } else {
+        target = command.authorId;
+      }
       if (target === undefined) {
         return error('cannot_vote', 'Essa resposta não pode receber votos.');
       }

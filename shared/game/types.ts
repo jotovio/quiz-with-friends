@@ -51,6 +51,11 @@ export interface GameSettings {
   resetHandEachQuestion: boolean;
   /** Cartas Sem Filtro: quantas vezes cada jogador pode reiniciar a mão (null: sem limite). */
   handResetLimit: number | null;
+  /**
+   * Tradicional: respostas anônimas. Ninguém vê quem escreveu cada resposta até o resultado
+   * da votação daquela pergunta. (No Cartas Sem Filtro, as cartas são sempre anônimas.)
+   */
+  anonymousAnswers: boolean;
 }
 
 export interface Question {
@@ -86,6 +91,8 @@ export interface Answer {
   cardId?: string;
   /** Modo likely: jogador escolhido. */
   choiceId?: string;
+  /** Tradicional: identificador sorteado da resposta, usado na votação anônima. */
+  revealId?: string;
   status: 'submitted' | 'missed';
   missedReason?: MissedReason;
   at: number;
@@ -173,8 +180,11 @@ export type PlayerCommand =
   | { type: 'leave' }
   /** Resposta: texto (classic), carta (cards) ou jogador escolhido (likely). */
   | { type: 'submit_answer'; text?: string; cardId?: string; choiceId?: string }
-  /** Voto pelo autor ou, no modo cards, pela carta (os autores ficam escondidos). */
-  | { type: 'cast_vote'; authorId?: string; cardId?: string }
+  /**
+   * Voto pelo autor; no modo cards, pela carta; com respostas anônimas, pelo identificador
+   * sorteado da resposta (os autores ficam escondidos).
+   */
+  | { type: 'cast_vote'; authorId?: string; cardId?: string; answerId?: string }
   /** Cards: descarta a mão e recebe três cartas novas. */
   | { type: 'reset_hand' };
 

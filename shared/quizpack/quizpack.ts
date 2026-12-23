@@ -20,7 +20,7 @@ import { ANSWER_TIME_MAX_SEC, ANSWER_TIME_MIN_SEC } from '../game/timing';
  */
 
 export const QUIZPACK_FORMAT = 'quizpack';
-export const QUIZPACK_VERSION = 3;
+export const QUIZPACK_VERSION = 4;
 export const QUIZPACK_MAX_BYTES = 256 * 1024;
 export const QUIZPACK_EXTENSION = '.quizpack';
 
@@ -40,6 +40,8 @@ export interface RoomConfig {
     cardRating: 'normal' | 'adult';
     resetHandEachQuestion: boolean;
     handResetLimit: number | null;
+    /** Tradicional: autores escondidos até o resultado de cada pergunta. */
+    anonymousAnswers: boolean;
   };
   /** Textos das perguntas, na ordem, exatamente como foram digitados. */
   questions: string[];
@@ -148,6 +150,9 @@ export const quizpackSchema = z
               .min(0)
               .max(3, 'O limite de reinicializações pode ser no máximo 3.')
               .nullable(),
+            anonymousAnswers: z.boolean({
+              error: 'A opção de respostas anônimas precisa ser sim ou não.',
+            }),
           })
           .strict(),
         questions: z
@@ -179,6 +184,16 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * estiver estranha, a migração não mexe nela e o esquema recusa o arquivo depois.
  */
 const MIGRATIONS: Record<number, (input: Record<string, unknown>) => Record<string, unknown>> = {
+  // Versão 4: respostas anônimas. Arquivos antigos mostram os autores, como era antes.
+  3: (input) => {
+    const room = input.room;
+    if (!isRecord(room) || !isRecord(room.settings)) return { ...input, version: 4 };
+    return {
+      ...input,
+      version: 4,
+      room: { ...room, settings: { ...room.settings, anonymousAnswers: false } },
+    };
+  },
   // Versão 3: modos de jogo e opções de votação e de cartas. Arquivos antigos são do
   // modo tradicional, com votação no final, como era antes.
   2: (input) => {
@@ -230,6 +245,7 @@ const FIELD_NAMES: Record<string, string> = {
   cardRating: 'modalidade das cartas',
   resetHandEachQuestion: 'reiniciar cartas a cada pergunta',
   handResetLimit: 'limite de reinicializações da mão',
+  anonymousAnswers: 'respostas anônimas',
   questions: 'perguntas',
 };
 
@@ -366,6 +382,7 @@ export function buildQuizpack(
         cardRating: config.settings.cardRating,
         resetHandEachQuestion: config.settings.resetHandEachQuestion,
         handResetLimit: config.settings.handResetLimit,
+        anonymousAnswers: config.settings.anonymousAnswers,
       },
       questions: config.questions
         .filter((text) => text.trim().length > 0)

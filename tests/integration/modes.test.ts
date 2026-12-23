@@ -158,4 +158,51 @@ describe('modos de jogo pelo servidor de verdade', () => {
     await ana!.phone.until((d) => d.last?.view.phase === 'podium');
     expect(ana!.phone.last?.view.review).toBeNull();
   });
+
+  it('respostas anônimas: ninguém recebe o autor antes do resultado e o voto vai pela chave', async () => {
+    const { host, players, display } = await room(
+      'classic',
+      { votingTiming: 'each', autoAdvance: true, anonymousAnswers: true },
+      ['Única?'],
+    );
+    await host.call('host:command', { command: { type: 'start_game' } });
+    const [ana, bia, caio] = players;
+    for (const [person, text] of [
+      [ana!, 'Rex'],
+      [bia!, 'Totó'],
+      [caio!, 'Bolinha'],
+    ] as const) {
+      await person.phone.call('player:command', { type: 'submit_answer', text });
+    }
+    await host.until((d) => d.last?.view.phase === 'revealing');
+    await host.call('host:command', { command: { type: 'open_voting' } });
+    await ana!.phone.until((d) => (d.last?.view.me?.voteTargets.length ?? 0) === 2);
+    // Nenhum aparelho recebe o autor de nenhuma resposta antes do resultado.
+    for (const other of [host, display, ...players.map((p) => p.phone)]) {
+      for (const answer of other.last!.view.reveal!.answers) expect(answer.authorId).toBeNull();
+    }
+    const keyOf = (text: string) =>
+      display.last!.view.reveal!.answers.find((answer) => answer.text === text)!.key;
+    // Pedido forjado com a própria resposta é recusado.
+    const own = await ana!.phone.call('player:command', {
+      type: 'cast_vote',
+      answerId: keyOf('Rex'),
+    });
+    expect(own.ok).toBe(false);
+    for (const [person, text] of [
+      [ana!, 'Totó'],
+      [bia!, 'Bolinha'],
+      [caio!, 'Totó'],
+    ] as const) {
+      const sent = await person.phone.call('player:command', {
+        type: 'cast_vote',
+        answerId: keyOf(text),
+      });
+      expect(sent.ok).toBe(true);
+    }
+    await display.until((d) => d.last?.view.phase === 'vote_closed');
+    expect(display.last?.view.reveal?.result?.winnerIds).toEqual([bia!.id]);
+    const authors = display.last!.view.reveal!.answers.map((answer) => answer.authorId);
+    expect(authors.sort()).toEqual([ana!.id, bia!.id, caio!.id].sort());
+  });
 });
