@@ -6,10 +6,18 @@ ao mesmo Wi-Fi, respondem ao mesmo tempo e votam na resposta mais engraçada.
 
 Nada fica salvo: quando o servidor é fechado, a partida inteira é apagada.
 
-> Versão **1.4.0** (em avaliação na branch `test/novos-modos-e-refinamentos`; a `main` continua
-> na 1.2.0). A partida funciona do começo ao fim nos três modos e foi testada com a sala cheia
+> Versão **1.5.0** (em avaliação na branch `test/novos-modos-e-refinamentos`; a `main` continua
+> na 1.2.0). A partida funciona do começo ao fim nos quatro modos e foi testada com a sala cheia
 > (20 jogadores), quedas de conexão, páginas recarregadas em todas as fases e verificação de
 > acessibilidade. Guia completo em [`docs/guia-de-uso.md`](docs/guia-de-uso.md).
+
+### Novidades da 1.5.0
+
+- **Banco de perguntas** com 432 perguntas originais (normais e +18) para os três tipos.
+- **Modo Personalizado**: escrita, cartas e votação misturadas na mesma partida.
+- **Completar com o banco** até a quantidade desejada, e **embaralhar** a ordem das perguntas.
+- Regras **votar em si mesmo** e **votar na própria resposta**.
+- **Tomates no pódio**, lançados pelo celular e vistos em tempo real em todas as telas.
 
 ### Novidades da 1.4.0
 
@@ -106,7 +114,7 @@ Opções úteis:
 Os passos acima são os do modo Tradicional com votação no final. Os outros modos e a votação a
 cada pergunta estão no [guia de uso](docs/guia-de-uso.md#modos-de-jogo).
 
-## Rodar a versão de testes (1.4.0)
+## Rodar a versão de testes (1.5.0)
 
 A versão nova fica na branch `test/novos-modos-e-refinamentos`, separada da `main`:
 

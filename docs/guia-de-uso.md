@@ -24,6 +24,16 @@ Nem a TV, nem o console, nem os outros celulares recebem o autor antes da hora: 
 reconhece a própria resposta. Quando a votação daquela pergunta termina, os autores aparecem
 junto com os votos, sem as respostas trocarem de lugar.
 
+### Personalizado
+
+Mistura os três tipos de pergunta na mesma partida: **Escrita** (cada um escreve), **Cartas** (cada
+um joga uma carta da mão) e **Votação** (cada um escolhe uma pessoa da sala). Cada pergunta da
+lista tem o seu tipo, escolhido ao criar a pergunta ou mudado no seletor ao lado dela. Na TV, no
+console e nos celulares, o tipo aparece em texto e com um ícone antes de cada pergunta, e a tela
+muda sozinha de um tipo para o outro. As cartas de resposta só são entregues quando chega a
+primeira pergunta de cartas, e as opções de cada tipo (respostas anônimas, cartas, votos) aparecem
+na criação da sala só se houver pelo menos uma pergunta daquele tipo.
+
 ### Quem é Mais Provável?
 
 Você escreve situações, como "Quem é mais provável de dormir no cinema?". No celular, as opções
@@ -61,6 +71,44 @@ Opções do modo:
 
 Se o baralho acabar, as cartas descartadas são embaralhadas de novo. Se mesmo assim faltar carta,
 cada um recebe o que der, sem nunca repetir uma carta que já está em outra mão.
+
+## Banco de perguntas
+
+O botão **Banco de perguntas**, na criação da sala e em **Editar perguntas** no lobby, abre uma
+lista pronta com 72 perguntas normais e 72 +18 para cada tipo (no Personalizado, há uma aba por
+tipo). Escolha **Normais**, **+18** ou **Todas** e toque no **+** para colocar a pergunta na sala.
+Ela fica marcada com ✓ e não entra duas vezes; tocar no ✓ tira a pergunta da sala. Perguntas do
+banco podem ser editadas como qualquer outra.
+
+O botão **+ Nova pergunta** cria uma pergunta em branco (no Personalizado, primeiro escolha o
+tipo). Cada pergunta tem a classificação **Normal** ou **+18**.
+
+### Quantidade desejada e Completar com o banco
+
+Em **Quantidade desejada**, diga quantas perguntas a partida deve ter. O botão **Completar com o
+banco** abre uma janela que mostra quantas você já adicionou e pergunta o conteúdo: **Somente
+perguntas normais**, **Somente perguntas +18** ou **Perguntas normais e +18** (no Personalizado,
+também os tipos). O sorteio não repete nenhuma pergunta que já está na sala. Se faltar pergunta
+no banco, a janela avisa quantas existem e o botão adiciona só essas. O X e o **Cancelar** fecham
+sem adicionar nada.
+
+### Ordem das perguntas
+
+- **Na ordem da lista**: como está no editor.
+- **Embaralhar só as do banco**: as perguntas escritas por você ficam no lugar, e as do banco
+  trocam de lugar entre si.
+- **Embaralhar todas**: a ordem inteira é sorteada.
+
+O sorteio é feito pelo computador do jogo ao começar a partida, igual para todas as telas.
+
+### Votar em si mesmo e na própria resposta
+
+- **Permitir votar em si mesmo** (perguntas de votação, ligada por padrão): desligada, o próprio
+  nome aparece bloqueado no celular.
+- **Permitir votar na própria resposta** (perguntas de escrita e de cartas, desligada por padrão):
+  ligada, a própria resposta vira uma opção de voto e o voto conta pontos normalmente.
+
+As duas regras são conferidas pelo computador do jogo, e não só pela tela.
 
 ## Quando votar
 
@@ -110,7 +158,9 @@ mudanças valem na hora.
 
 Depois de criar a sala, o botão **Exportar sala**, no menu fixo do pé da tela, salva um arquivo
 `.quizpack` com o nome da sala, as opções e as perguntas, exatamente como estão naquele momento
-(com as edições, as perguntas novas e a ordem atual). Assim dá para preparar tudo com antecedência
+(com as edições, as perguntas novas e a ordem atual). O arquivo guarda também o modo, o tipo e a
+classificação de cada pergunta, a ordem, o embaralhamento, a quantidade desejada e as regras de
+voto. Jogadores, respostas, votos e pontos nunca vão para o arquivo. Assim dá para preparar tudo com antecedência
 ou repetir a mesma brincadeira em outra festa.
 
 Para usar o arquivo, clique em **Importar sala**, no topo da tela **Criar uma sala**, e escolha o
@@ -177,15 +227,32 @@ Aparece o 3º lugar e depois o 2º. Na vez do campeão, a tela escurece, dois c�
 durante o rufar do tambor e se juntam no 1º lugar, que aparece com festa e papel picado. Empatados
 sobem juntos no mesmo degrau.
 
-No fim, a TV mostra o pódio ao lado do ranking completo, e cada celular mostra o resultado de cada
-um. Se quiser pular a apresentação, use **Ver ranking completo** no console.
+No fim, o pódio fica aceso na TV e começa a guerra de tomates (veja abaixo). Durante a
+apresentação, os celulares acompanham o pódio. Depois, cada um alterna entre **Pódio** e **Lista
+completa** (com a própria colocação, os pontos e o melhor momento). No console, **Ver lista
+completa** mostra o ranking na TV, e **Voltar ao pódio** volta sem repetir a apresentação. Se
+quiser pular a apresentação, use **Ver lista completa**.
+
+### Tomates no pódio
+
+Com o pódio aberto no celular, toque em **Lançar tomate** e depois em alguém do pódio. O tomate
+voa em arco até o alvo em todas as telas ao mesmo tempo, e a mancha escorre e some em alguns
+segundos. De vez em quando (cerca de 4% das vezes), o computador do jogo sorteia um item especial
+no lugar do tomate: um ovo, um chinelo ou um cocô de desenho. Regras:
+
+- só jogadores lançam; o administrador e a TV assistem;
+- só dá para lançar com o pódio aberto: com a **Lista completa** aberta, não;
+- há um intervalo curto entre um lançamento e outro de cada jogador;
+- quem recarrega a página ou perde a conexão volta ao pódio e continua lançando; lançamentos de
+  quando a tela estava fechada não são reprisados.
 
 ## Pontuação
 
 - Cada voto recebido vale **10 pontos**.
 - Bônus da resposta mais votada de cada pergunta: **+3** se ela estiver sozinha no topo,
   **+2 para cada uma** se duas empatarem, e nenhum bônus com três ou mais empatadas.
-- Ninguém vota na própria resposta. Quem não respondeu também vota.
+- Por padrão, ninguém vota na própria resposta (dá para liberar na criação da sala). Quem não
+  respondeu também vota.
 - Os pontos só aparecem no pódio. Empatados no total dividem a colocação e o degrau.
 
 ## Dúvidas frequentes

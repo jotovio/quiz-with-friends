@@ -1,5 +1,34 @@
 # Histórico de versões
 
+## 1.5.0 — 2026-12-28 (branch de testes `test/novos-modos-e-refinamentos`, ainda não publicada)
+
+- **Bancos de perguntas** dos três tipos (Escrita, Cartas e Votação), separados do baralho de
+  cartas de resposta: 72 perguntas normais e 72 +18 em cada um (432 no total), originais, com ids
+  estáveis. Janela **Banco de perguntas** com filtro Normais, +18 e Todas, busca e botão **+**
+  para adicionar; a pergunta adicionada fica marcada e não entra duas vezes.
+- **Nova pergunta** pelo botão **+**: no Personalizado, primeiro se escolhe o tipo (Escrita,
+  Cartas ou Votação). Cada pergunta tem classificação **Normal** ou **+18**.
+- **Modo Personalizado**: mistura os três tipos na mesma partida. O tipo de cada pergunta aparece
+  em texto e ícone (não só por cor) na TV, no console e nos celulares; as mãos de cartas só são
+  entregues quando chega uma pergunta de cartas.
+- **Quantidade desejada** e **Completar com o banco**: janela com X, escolha entre somente
+  normais, somente +18 ou as duas, e (no Personalizado) os tipos. Fechar não adiciona nada; se o
+  banco não tiver perguntas suficientes, o aviso diz quantas existem e o botão adiciona só essas.
+- **Ordem das perguntas**: na ordem da lista, embaralhar só as do banco ou embaralhar todas,
+  sorteada no servidor ao começar a partida, sem repetir.
+- **Permitir votar em si mesmo** (perguntas de votação, ligada por padrão) e **Permitir votar na
+  própria resposta** (escrita e cartas, desligada por padrão), conferidas no servidor.
+- **Tomates no pódio**: depois da apresentação, os jogadores pegam um tomate no celular e tocam em
+  alguém do pódio. Todas as telas veem o lançamento com trajetória em arco, rotação e
+  perspectiva, e uma mancha que escorre e some. Itens especiais raros (cerca de 4%: ovo, chinelo
+  ou cocô de desenho) são sorteados pelo servidor. Só jogadores lançam, só com o pódio aberto,
+  com intervalo mínimo entre lançamentos; o administrador e a TV assistem.
+- **Pódio e Lista completa**: no celular, dá para alternar entre os dois a qualquer momento; o
+  console tem **Ver lista completa** e **Voltar ao pódio** (sem repetir a apresentação).
+- Janelas com botão **X** para fechar.
+- Arquivo `.quizpack` versão 5: modo, tipo e classificação de cada pergunta, ordem, embaralhamento,
+  quantidade desejada e as regras de voto. Arquivos das versões 1 a 4 continuam sendo importados.
+
 ## 1.4.0 — 2026-12-22 (branch de testes `test/novos-modos-e-refinamentos`, ainda não publicada)
 
 - **Respostas anônimas** no modo Tradicional: nova opção da sala. Durante a revelação e a
