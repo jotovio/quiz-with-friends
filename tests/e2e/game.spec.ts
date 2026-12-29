@@ -5,7 +5,7 @@ const Q1 = 'Qual seria o pior nome possível para um cachorro?';
 const Q2 = 'Qual o pior presente de Natal?';
 
 async function answer(page: Page, text: string): Promise<void> {
-  await page.getByLabel('Sua resposta').fill(text);
+  await page.getByLabel('Sua resposta', { exact: true }).fill(text);
   await page.getByRole('button', { name: 'Enviar resposta' }).click();
 }
 

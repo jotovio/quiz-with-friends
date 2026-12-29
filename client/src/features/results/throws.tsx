@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import type { ThrowEvent, ThrowItem } from '../../../../shared/game/types';
 import type { PublicPlayer } from '../../../../shared/game/views';
 import { audio } from '../../audio/AudioManager';
@@ -23,7 +23,7 @@ export const THROW_TOTAL_MS = FLIGHT_MS + STAY_MS + FADE_MS;
 /** Eventos que chegam atrasados demais (por exemplo, depois de reconectar) não são animados. */
 const TOO_OLD_MS = 4_000;
 /** Limite de lançamentos animados ao mesmo tempo num aparelho. */
-const MAX_ACTIVE = 12;
+const MAX_ACTIVE = 24;
 
 export const ITEM_NAMES: Record<ThrowItem, string> = {
   tomato: 'um tomate',
@@ -32,31 +32,56 @@ export const ITEM_NAMES: Record<ThrowItem, string> = {
   poop: 'um cocô',
 };
 
+export interface ThrowFeed {
+  /** Lançamentos na tela agora (os próprios, os de todos e os ainda sem resposta). */
+  events: ThrowEvent[];
+  /** Mostra na hora um lançamento deste celular, antes da resposta do servidor. */
+  addLocal: (event: ThrowEvent) => void;
+  /** O servidor recusou: o lançamento some sem deixar nada preso na tela. */
+  dropLocal: (id: string) => void;
+}
+
 /**
- * Lançamentos recebidos desta partida, cada um uma vez só (pelo id), enquanto estão na tela.
+ * Lançamentos desta partida, cada um uma vez só (pelo id), enquanto estão na tela.
+ * O lançamento do próprio celular aparece na hora (com o tomate); quando o mesmo evento volta
+ * do servidor, só o objeto sorteado é atualizado, sem recomeçar a animação.
  */
-export function useThrows(round: number): ThrowEvent[] {
-  const [active, setActive] = useState<ThrowEvent[]>([]);
+export function useThrows(round: number): ThrowFeed {
+  const [events, setEvents] = useState<ThrowEvent[]>([]);
   const seen = useRef(new Set<string>());
+
+  const show = useCallback((event: ThrowEvent) => {
+    seen.current.add(event.id);
+    setEvents((list) => [...list, event].slice(-MAX_ACTIVE));
+    window.setTimeout(
+      () => setEvents((list) => list.filter((item) => item.id !== event.id)),
+      THROW_TOTAL_MS + 200,
+    );
+  }, []);
 
   useEffect(() => {
     const onThrow = (event: ThrowEvent) => {
-      if (event.round !== round || seen.current.has(event.id)) return;
-      seen.current.add(event.id);
+      if (event.round !== round) return;
+      if (seen.current.has(event.id)) {
+        // O próprio lançamento voltando: vale o objeto que o servidor sorteou.
+        setEvents((list) => list.map((item) => (item.id === event.id ? event : item)));
+        return;
+      }
       if (serverNow() - event.at > TOO_OLD_MS) return;
-      setActive((list) => [...list, event].slice(-MAX_ACTIVE));
-      window.setTimeout(
-        () => setActive((list) => list.filter((item) => item.id !== event.id)),
-        THROW_TOTAL_MS + 200,
-      );
+      show(event);
     };
     socket.on('podium:throw', onThrow);
     return () => {
       socket.off('podium:throw', onThrow);
     };
-  }, [round]);
+  }, [round, show]);
 
-  return active;
+  const dropLocal = useCallback(
+    (id: string) => setEvents((list) => list.filter((item) => item.id !== id)),
+    [],
+  );
+
+  return { events, addLocal: show, dropLocal };
 }
 
 /** Número estável a partir do id do lançamento: todos os aparelhos sorteiam o mesmo desvio. */
@@ -153,7 +178,11 @@ function Flight({ event, stage }: { event: ThrowEvent; stage: RefObject<HTMLElem
   if (!geometry) return null;
   const { target } = geometry;
   return (
-    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[55]">
+    <div
+      aria-hidden="true"
+      data-throw-flight=""
+      className="pointer-events-none fixed inset-0 z-[55]"
+    >
       {!landed && (
         <div ref={projectile} className="absolute top-0 left-0 size-[clamp(40px,5vw,84px)]">
           <ItemSprite item={event.item} />

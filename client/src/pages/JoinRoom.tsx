@@ -149,7 +149,7 @@ function JoinForm({ room }: { room: RoomSummary }) {
           {error && <ErrorText id={errorId}>{error}</ErrorText>}
         </div>
 
-        <CrayonButton type="submit" variant="red" className="mt-auto w-full" disabled={sending}>
+        <CrayonButton type="submit" variant="green" className="mt-auto w-full" disabled={sending}>
           {sending ? 'Entrando...' : 'Entrar no lobby'}
         </CrayonButton>
       </form>

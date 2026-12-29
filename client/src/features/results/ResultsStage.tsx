@@ -27,7 +27,7 @@ export function ResultsStage({ view, live, size = 'tv' }: ResultsStageProps) {
   const done = !live || now - view.phaseStartedAt >= PODIUM_CUES.end;
   const big = size === 'tv';
   const stage = useRef<HTMLDivElement>(null);
-  const throws = useThrows(view.round);
+  const throws = useThrows(view.round).events;
   const podiumView = view.phase === 'podium';
 
   if (!done) {

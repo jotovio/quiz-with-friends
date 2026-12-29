@@ -158,7 +158,7 @@ test('personalização: novos personagens, cores e acessórios aparecem para tod
   const overflow = await ana.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   expect(overflow).toBeLessThanOrEqual(1);
   await ana.screenshot({ path: `${SCREENS}/83-celular-personalizacao.png`, fullPage: true });
-  await ana.getByLabel('Seu apelido').fill('Ana');
+  await ana.getByLabel('Seu apelido', { exact: true }).fill('Ana');
   await ana.getByRole('button', { name: 'Entrar no lobby' }).click();
 
   const bia = await phone(browser);

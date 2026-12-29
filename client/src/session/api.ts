@@ -45,5 +45,6 @@ export const api = {
     call<{ version: number }>('player:command', command),
   resume: (credentials: Credentials) => call<{ role: SessionRole }>('session:resume', credentials),
   /** Lança um tomate em alguém do pódio (o objeto é sorteado pelo servidor). */
-  throwAt: (targetId: string) => call<{ throw: ThrowEvent }>('podium:throw', { targetId }),
+  throwAt: (targetId: string, ref: string) =>
+    call<{ throw: ThrowEvent }>('podium:throw', { targetId, ref }),
 };

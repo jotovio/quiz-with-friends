@@ -29,10 +29,12 @@ test('exportar a sala e importar de novo devolve tudo igual, mesmo com o arquivo
   browser,
 }) => {
   const source = await editor(browser);
-  await source.getByLabel('Nome da sala').fill('Churrasco do sábado');
-  await source.getByLabel('Seu nome').fill('João');
-  await source.getByLabel('Máximo de jogadores').fill('7');
-  await source.getByLabel('Deixar trocar a resposta antes de fechar a pergunta').check();
+  await source.getByLabel('Nome da sala', { exact: true }).fill('Churrasco do sábado');
+  await source.getByLabel('Seu nome', { exact: true }).fill('João');
+  await source.getByLabel('Máximo de jogadores', { exact: true }).fill('7');
+  await source
+    .getByLabel('Deixar trocar a resposta antes de fechar a pergunta', { exact: true })
+    .check();
   const typed = [MULTILINE, SPACED, ACCENTS];
   for (const [index, question] of typed.entries()) {
     if (index > 0) await source.getByRole('button', { name: 'Nova pergunta', exact: true }).click();
@@ -74,7 +76,7 @@ test('exportar a sala e importar de novo devolve tudo igual, mesmo com o arquivo
     };
   };
   expect(document.format).toBe('quizpack');
-  expect(document.version).toBe(5);
+  expect(document.version).toBe(6);
   expect(document.room.questions.every((q) => q.kind === 'write' && q.rating === 'normal')).toBe(
     true,
   );
@@ -83,7 +85,7 @@ test('exportar a sala e importar de novo devolve tudo igual, mesmo com o arquivo
 
   // Outro computador, com algo já escrito no editor, importa o arquivo renomeado para backup.json.
   const target = await editor(browser, 390, 844);
-  await target.getByLabel('Nome da sala').fill('Sala antiga');
+  await target.getByLabel('Nome da sala', { exact: true }).fill('Sala antiga');
   await target.getByLabel('Pergunta 1', { exact: true }).fill('Pergunta antiga');
   await target.getByRole('button', { name: 'Importar sala' }).click();
   const importDialog = target.getByRole('dialog', { name: 'Importar configuração da sala' });
@@ -97,19 +99,23 @@ test('exportar a sala e importar de novo devolve tudo igual, mesmo com o arquivo
   await expectNoHorizontalScroll(target);
   await target.screenshot({ path: `${SCREENS}/31-importar-previa-celular.png` });
   // Até confirmar, nada muda no editor.
-  await expect(target.getByLabel('Nome da sala')).toHaveValue('Sala antiga');
+  await expect(target.getByLabel('Nome da sala', { exact: true })).toHaveValue('Sala antiga');
 
   await importDialog.getByRole('button', { name: 'Substituir e importar' }).click();
   await expect(importDialog).toBeHidden();
   await expect(target.getByText(/importada com 3 perguntas/)).toBeVisible();
   await expect(target).toHaveURL(/\/criar(\?modo=tradicional)?$/);
-  await expect(target.getByLabel('Nome da sala')).toHaveValue('Churrasco do sábado');
-  await expect(target.getByLabel('Seu nome')).toHaveValue('João');
-  await expect(target.getByLabel('Máximo de jogadores')).toHaveValue('7');
+  await expect(target.getByLabel('Nome da sala', { exact: true })).toHaveValue(
+    'Churrasco do sábado',
+  );
+  await expect(target.getByLabel('Seu nome', { exact: true })).toHaveValue('João');
+  await expect(target.getByLabel('Máximo de jogadores', { exact: true })).toHaveValue('7');
   await expect(
-    target.getByLabel('Deixar trocar a resposta antes de fechar a pergunta'),
+    target.getByLabel('Deixar trocar a resposta antes de fechar a pergunta', { exact: true }),
   ).toBeChecked();
-  await expect(target.getByLabel('Avançar sozinho quando todos responderem')).not.toBeChecked();
+  await expect(
+    target.getByLabel('Avançar sozinho quando todos responderem', { exact: true }),
+  ).not.toBeChecked();
   for (const [index, question] of questions.entries()) {
     await expect(target.getByLabel(`Pergunta ${index + 1}`, { exact: true })).toHaveValue(question);
   }
@@ -119,7 +125,7 @@ test('arquivos inválidos ou maliciosos são recusados e o editor continua intac
   browser,
 }) => {
   const page = await editor(browser);
-  await page.getByLabel('Nome da sala').fill('Minha sala');
+  await page.getByLabel('Nome da sala', { exact: true }).fill('Minha sala');
   await page.getByLabel('Pergunta 1', { exact: true }).fill('Minha pergunta');
 
   const valid = {
@@ -159,7 +165,7 @@ test('arquivos inválidos ou maliciosos são recusados e o editor continua intac
   await dialog.getByRole('button', { name: 'Cancelar' }).click();
   await expect(dialog).toBeHidden();
 
-  await expect(page.getByLabel('Nome da sala')).toHaveValue('Minha sala');
+  await expect(page.getByLabel('Nome da sala', { exact: true })).toHaveValue('Minha sala');
   await expect(page.getByLabel('Pergunta 1', { exact: true })).toHaveValue('Minha pergunta');
   await expect(page).toHaveURL(/\/criar$/);
 
@@ -189,7 +195,7 @@ test('quebras de linha aparecem na TV e a exportação sai com as perguntas edit
   await editor.getByRole('button', { name: 'Apagar a pergunta 2' }).click();
   await expect(editor.getByText('Pergunta que vai sumir?')).toHaveCount(0);
   await editor.getByRole('button', { name: 'Editar' }).nth(1).click();
-  await editor.getByLabel('Texto da pergunta 2').fill('Terceira, agora editada?');
+  await editor.getByLabel('Texto da pergunta 2', { exact: true }).fill('Terceira, agora editada?');
   await editor.getByRole('button', { name: 'Salvar' }).click();
   await expect(editor.getByText('2. Terceira, agora editada?')).toBeVisible();
   await editor.getByLabel('Nova pergunta', { exact: true }).fill('Novinha?');

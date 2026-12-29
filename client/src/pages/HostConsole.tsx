@@ -14,7 +14,7 @@ import { hostStorage } from '../session/storage';
 import { useRoom } from '../session/useRoom';
 import { useWakeLock } from '../ui/useWakeLock';
 import { isRoomSpeaker, useRoomSounds } from '../audio/useRoomSounds';
-import { CrayonButton, CrayonLink } from '../ui/CrayonButton';
+import { CrayonButton, CrayonLink, type ButtonVariant } from '../ui/CrayonButton';
 import { JoinInfo } from '../ui/JoinInfo';
 import { Logo } from '../ui/Logo';
 import { ErrorText, Notice } from '../ui/Notice';
@@ -37,7 +37,7 @@ export function HostConsole() {
       <Notice
         title={room.status === 'ended' ? 'A sala foi encerrada' : 'Nenhuma sala aberta'}
         actions={
-          <CrayonLink to="/criar" variant="red">
+          <CrayonLink to="/criar" variant="green">
             Criar uma sala
           </CrayonLink>
         }
@@ -84,11 +84,7 @@ function HostScreen({ view, displayToken }: { view: GameView; displayToken: stri
   const viewQuestion = (index: number) =>
     void command({ expectedVersion: view.version, command: { type: 'view_question', index } });
 
-  const button = (
-    label: string,
-    type: PhaseCommand,
-    variant: 'red' | 'blue' | 'green' = 'blue',
-  ) => (
+  const button = (label: string, type: PhaseCommand, variant: ButtonVariant = 'blue') => (
     <CrayonButton variant={variant} disabled={busy} onClick={() => step(type)}>
       {label}
     </CrayonButton>
@@ -109,7 +105,7 @@ function HostScreen({ view, displayToken }: { view: GameView; displayToken: stri
           {...frame}
           actions={
             <CrayonButton
-              variant="red"
+              variant="green"
               disabled={busy || active < LIMITS.minPlayers}
               onClick={() => step('start_game')}
             >
@@ -147,7 +143,7 @@ function HostScreen({ view, displayToken }: { view: GameView; displayToken: stri
           actions={button(
             view.mode === 'likely' ? 'Ver os resultados' : 'Começar a revelação',
             'start_reveal',
-            'red',
+            'green',
           )}
         >
           <div className="flex flex-1 items-center justify-center">
@@ -199,10 +195,10 @@ function HostScreen({ view, displayToken }: { view: GameView; displayToken: stri
         </>
       );
       let main = null;
-      if (view.phase === 'revealing') main = button('Abrir votação', 'open_voting', 'red');
-      if (view.phase === 'voting') main = button('Encerrar votação', 'close_voting', 'red');
+      if (view.phase === 'revealing') main = button('Abrir votação', 'open_voting', 'green');
+      if (view.phase === 'voting') main = button('Encerrar votação', 'close_voting', 'green');
       if (view.phase === 'vote_closed') {
-        main = button(last ? 'Ver o pódio' : 'Próxima pergunta', 'next_reveal', 'red');
+        main = button(last ? 'Ver o pódio' : 'Próxima pergunta', 'next_reveal', 'green');
       }
       return (
         <HostFrame {...frame} compact>
@@ -221,7 +217,11 @@ function HostScreen({ view, displayToken }: { view: GameView; displayToken: stri
 
     case 'podium':
       return (
-        <HostFrame {...frame} compact actions={button('Ver lista completa', 'show_ranking', 'red')}>
+        <HostFrame
+          {...frame}
+          compact
+          actions={button('Ver lista completa', 'show_ranking', 'blue')}
+        >
           <ResultsStage view={view} live size="console" />
         </HostFrame>
       );
@@ -328,6 +328,7 @@ function HostLobby({
     ...(settings.anonymousAnswers && modeHasKind(view.mode, 'write', view.questions)
       ? ['Respostas anônimas']
       : []),
+    ...(settings.anonymousVotes ? ['Votação anônima'] : []),
     ...(modeHasKind(view.mode, 'vote', view.questions)
       ? [settings.allowSelfVote ? 'Pode votar em si mesmo' : 'Não vota em si mesmo']
       : []),

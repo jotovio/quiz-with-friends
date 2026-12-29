@@ -80,6 +80,7 @@ test('completar com o banco: o X fecha sem adicionar e a escolha de conteúdo é
   // Sem quantidade desejada, não há o que completar.
   await expect(page.getByRole('button', { name: 'Completar com o banco' })).toBeDisabled();
   await page.getByRole('spinbutton', { name: 'Quantidade desejada' }).fill('6');
+  await page.keyboard.press('Enter');
   await expect(page.getByText('1 de 6 desejadas')).toBeVisible();
 
   await page.getByRole('button', { name: 'Completar com o banco' }).click();
@@ -101,18 +102,26 @@ test('completar com o banco: o X fecha sem adicionar e a escolha de conteúdo é
 
   // Somente +18: entram 5, todas +18 e do banco, sem repetir.
   await page.getByRole('button', { name: 'Completar com o banco' }).click();
-  await dialog.getByLabel('Somente perguntas +18').check();
+  await dialog.getByLabel('Somente perguntas +18', { exact: true }).check();
   await dialog.getByRole('button', { name: 'Completar com 5' }).click();
   await expect(page.getByTestId('pergunta-do-editor')).toHaveCount(6);
   await expect(page.getByText('6 de 6 desejadas')).toBeVisible();
   const texts: string[] = [];
+  const rows = page.getByTestId('pergunta-do-editor');
   for (let index = 2; index <= 6; index += 1) {
-    await expect(page.getByLabel(`Classificação da pergunta ${index}`)).toHaveValue('adult');
-    texts.push(await page.getByLabel(`Pergunta ${index}`, { exact: true }).inputValue());
+    // Do banco: classificação e texto travados (só leitura), mas a linha continua na lista.
+    const row = rows.nth(index - 1);
+    await expect(row.getByText('+18', { exact: true })).toBeVisible();
+    await expect(row.getByText('Do banco · texto fixo')).toBeVisible();
+    const field = page.getByLabel(`Pergunta ${index}`, { exact: true });
+    await expect(field).toHaveAttribute('readonly', '');
+    texts.push(await field.inputValue());
   }
   expect(new Set(texts).size).toBe(5);
   for (const text of texts) expect(text).toMatch(/^Quem /);
-  await expect(page.getByLabel('Classificação da pergunta 1')).toHaveValue('normal');
+  await expect(page.getByLabel('Classificação da pergunta 1', { exact: true })).toHaveValue(
+    'normal',
+  );
 });
 
 test('Personalizado: escrita, votação e cartas na mesma partida, com tipo visível e transições sincronizadas', async ({
@@ -122,13 +131,13 @@ test('Personalizado: escrita, votação e cartas na mesma partida, com tipo vis�
   const { host, roomCode } = await createRoom(browser, [WRITE], {
     mode: 'personalizado',
     configure: async (page) => {
-      await expect(page.getByLabel('Tipo da pergunta 1')).toHaveValue('write');
+      await expect(page.getByLabel('Tipo da pergunta 1', { exact: true })).toHaveValue('write');
       // Nova pergunta: o + pergunta o tipo antes.
       await page.getByRole('button', { name: 'Nova pergunta', exact: true }).click();
       const menu = page.getByRole('group', { name: 'Tipo da nova pergunta' });
       await menu.getByRole('button', { name: /Votação/ }).click();
       await page.getByLabel('Pergunta 2', { exact: true }).fill(VOTE);
-      await expect(page.getByLabel('Tipo da pergunta 2')).toHaveValue('vote');
+      await expect(page.getByLabel('Tipo da pergunta 2', { exact: true })).toHaveValue('vote');
       // A terceira vem do banco de Cartas.
       await page.getByRole('button', { name: 'Banco de perguntas' }).click();
       const bank = page.getByRole('dialog', { name: 'Banco de perguntas' });
@@ -138,10 +147,16 @@ test('Personalizado: escrita, votação e cartas na mesma partida, com tipo vis�
         .first()
         .click();
       await bank.getByRole('button', { name: 'Pronto' }).click();
-      await expect(page.getByLabel('Tipo da pergunta 3')).toHaveValue('cards');
+      // A do banco mostra o tipo como etiqueta: não dá para trocar.
+      await expect(
+        page.getByTestId('pergunta-do-editor').nth(2).getByText('Cartas', { exact: true }),
+      ).toBeVisible();
+      await expect(page.getByLabel('Tipo da pergunta 3', { exact: true })).toHaveCount(0);
       // Votar em si mesmo desligado; votar na própria resposta continua desligado.
-      await page.getByLabel('Permitir votar em si mesmo').uncheck();
-      await expect(page.getByLabel('Permitir votar na própria resposta')).not.toBeChecked();
+      await page.getByLabel('Permitir votar em si mesmo', { exact: true }).uncheck();
+      await expect(
+        page.getByLabel('Permitir votar na própria resposta', { exact: true }),
+      ).not.toBeChecked();
       await page.screenshot({ path: `${SCREENS}/103-criar-personalizado.png`, fullPage: true });
     },
   });
@@ -164,7 +179,7 @@ test('Personalizado: escrita, votação e cartas na mesma partida, com tipo vis�
     [bia, 'Meia furada'],
     [caio, 'Nada'],
   ] as const) {
-    await page.getByLabel('Sua resposta').fill(text);
+    await page.getByLabel('Sua resposta', { exact: true }).fill(text);
     await page.getByRole('button', { name: 'Enviar resposta' }).click();
   }
 
@@ -237,11 +252,12 @@ test('Personalizado: exportar e importar mantém modo, tipos, classificação, o
         .getByRole('button', { name: /Votação/ })
         .click();
       await page.getByLabel('Pergunta 2', { exact: true }).fill(VOTE);
-      await page.getByLabel('Classificação da pergunta 2').selectOption('adult');
-      await page.getByLabel('Permitir votar em si mesmo').uncheck();
-      await page.getByLabel('Permitir votar na própria resposta').check();
-      await page.getByLabel('Ordem das perguntas').selectOption('all');
+      await page.getByLabel('Classificação da pergunta 2', { exact: true }).selectOption('adult');
+      await page.getByLabel('Permitir votar em si mesmo', { exact: true }).uncheck();
+      await page.getByLabel('Permitir votar na própria resposta', { exact: true }).check();
+      await page.getByLabel('Ordem das perguntas', { exact: true }).selectOption('all');
       await page.getByRole('spinbutton', { name: 'Quantidade desejada' }).fill('2');
+      await page.keyboard.press('Enter');
     },
   });
 
@@ -260,7 +276,7 @@ test('Personalizado: exportar e importar mantém modo, tipos, classificação, o
       settings: Record<string, unknown>;
     };
   };
-  expect(document.version).toBe(5);
+  expect(document.version).toBe(6);
   expect(document.room.mode).toBe('custom');
   expect(document.room.questions).toEqual([
     { order: 1, text: WRITE, kind: 'write', rating: 'normal' },
@@ -269,6 +285,7 @@ test('Personalizado: exportar e importar mantém modo, tipos, classificação, o
   expect(document.room.settings).toMatchObject({
     allowSelfVote: false,
     allowOwnAnswerVote: true,
+    anonymousVotes: false,
     shuffleOrder: 'all',
     questionTarget: 2,
   });
@@ -293,12 +310,16 @@ test('Personalizado: exportar e importar mantém modo, tipos, classificação, o
   await expect(importDialog.getByTestId('resumo-configuracao')).toContainText('Personalizado');
   await importDialog.getByRole('button', { name: /^(Substituir e importar|Importar)$/ }).click();
   await expect(target).toHaveURL(/modo=personalizado/);
-  await expect(target.getByLabel('Tipo da pergunta 1')).toHaveValue('write');
-  await expect(target.getByLabel('Tipo da pergunta 2')).toHaveValue('vote');
-  await expect(target.getByLabel('Classificação da pergunta 2')).toHaveValue('adult');
+  await expect(target.getByLabel('Tipo da pergunta 1', { exact: true })).toHaveValue('write');
+  await expect(target.getByLabel('Tipo da pergunta 2', { exact: true })).toHaveValue('vote');
+  await expect(target.getByLabel('Classificação da pergunta 2', { exact: true })).toHaveValue(
+    'adult',
+  );
   await expect(target.getByLabel('Pergunta 2', { exact: true })).toHaveValue(VOTE);
-  await expect(target.getByLabel('Permitir votar em si mesmo')).not.toBeChecked();
-  await expect(target.getByLabel('Permitir votar na própria resposta')).toBeChecked();
-  await expect(target.getByLabel('Ordem das perguntas')).toHaveValue('all');
+  await expect(target.getByLabel('Permitir votar em si mesmo', { exact: true })).not.toBeChecked();
+  await expect(
+    target.getByLabel('Permitir votar na própria resposta', { exact: true }),
+  ).toBeChecked();
+  await expect(target.getByLabel('Ordem das perguntas', { exact: true })).toHaveValue('all');
   await expect(target.getByRole('spinbutton', { name: 'Quantidade desejada' })).toHaveValue('2');
 });

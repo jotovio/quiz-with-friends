@@ -1,28 +1,49 @@
 import { useRef, useState } from 'react';
 import { PODIUM_CUES } from '../../../../shared/game/podium';
+import { allowThrow, throwId } from '../../../../shared/game/throws';
 import type { GameView } from '../../../../shared/game/views';
-import { useServerNow } from '../../realtime/clock';
+import { serverNow, useServerNow } from '../../realtime/clock';
 import { api } from '../../session/api';
-import { ErrorText } from '../../ui/Notice';
 import { PlayerResult } from './PlayerResult';
 import { Podium } from './Podium';
 import { ItemSprite, ThrowLayer, useThrows } from './throws';
+
+const REF_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
+
+/** Referência sorteada de um lançamento (vira o id dele, junto com o id do jogador). */
+function newRef(): string {
+  let ref = '';
+  for (let i = 0; i < 12; i += 1) {
+    ref += REF_ALPHABET[Math.floor(Math.random() * REF_ALPHABET.length)] ?? 'a';
+  }
+  return ref;
+}
 
 /**
  * Resultado no celular do jogador. Durante a apresentação, o pódio aparece junto com a TV.
  * Depois, dá para alternar entre o pódio (onde se lançam tomates) e a lista completa com o
  * resultado de cada um. Com a lista aberta, não há lançamento.
+ *
+ * Lançar é só tocar em alguém do pódio: o tomate sai na hora, sem esperar o anterior nem a
+ * resposta do servidor. Se o servidor recusar, aquele tomate some e aparece um aviso curto.
  */
 export function PlayerResults({ view }: { view: GameView }) {
   const now = useServerNow(250, view.phase === 'podium');
   const showing = view.phase === 'podium' && now - view.phaseStartedAt < PODIUM_CUES.end;
   const [tab, setTab] = useState<'podium' | 'list'>(view.phase === 'ranking' ? 'list' : 'podium');
-  const [armed, setArmed] = useState(false);
-  const [waiting, setWaiting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setErrorText] = useState<string | null>(null);
+  const errorTimer = useRef<number | undefined>(undefined);
+  // O aviso some sozinho: lançar é uma brincadeira, não um formulário.
+  const setError = (message: string | null) => {
+    window.clearTimeout(errorTimer.current);
+    setErrorText(message);
+    if (message) errorTimer.current = window.setTimeout(() => setErrorText(null), 2_500);
+  };
   const stage = useRef<HTMLDivElement>(null);
-  const throws = useThrows(view.round);
+  const recent = useRef<number[]>([]);
+  const feed = useThrows(view.round);
   const ranking = view.ranking ?? [];
+  const me = view.me?.playerId ?? null;
 
   if (showing) {
     return (
@@ -33,18 +54,29 @@ export function PlayerResults({ view }: { view: GameView }) {
     );
   }
 
-  async function throwAt(targetId: string) {
-    if (waiting) return;
-    setWaiting(true);
-    const result = await api.throwAt(targetId);
-    setError(result.ok ? null : result.error.message);
-    // Um intervalo curto entre lançamentos (o servidor confere o mesmo limite).
-    window.setTimeout(() => setWaiting(false), 700);
+  function throwAt(targetId: string) {
+    if (!me) return;
+    // O mesmo limite do servidor, conferido aqui: o excesso nem sai do celular.
+    const at = serverNow();
+    const allowed = allowThrow(recent.current, at);
+    if (!allowed.ok) {
+      setError('Calma! Espere um instante para lançar de novo.');
+      return;
+    }
+    recent.current = allowed.recent;
+    setError(null);
+    const ref = newRef();
+    const id = throwId(me, ref);
+    feed.addLocal({ id, byId: me, targetId, item: 'tomato', round: view.round, at });
+    void api.throwAt(targetId, ref).then((result) => {
+      if (result.ok) return;
+      feed.dropLocal(id);
+      setError(result.error.message);
+    });
   }
 
   const choose = (next: 'podium' | 'list') => {
     setTab(next);
-    setArmed(false);
     setError(null);
   };
 
@@ -82,34 +114,22 @@ export function PlayerResults({ view }: { view: GameView }) {
             startedAt={view.phaseStartedAt}
             live={false}
             compact
-            armed={armed}
-            onThrow={(id) => void throwAt(id)}
+            armed
+            onThrow={throwAt}
           />
-          <button
-            type="button"
-            aria-pressed={armed}
-            onClick={() => setArmed((value) => !value)}
-            className={`inline-flex min-h-13 items-center gap-2 rounded-full border-3 border-ink px-5 text-xl shadow-sticker transition-transform active:scale-95 ${
-              armed ? 'bg-crayon-red text-white' : 'bg-white'
-            }`}
-          >
-            <ItemSprite item="tomato" className="size-9" />
-            {armed ? 'Guardar o tomate' : 'Lançar tomate'}
-          </button>
-          <p role="status" className="m-0 text-lg text-ink-soft">
-            {armed
-              ? waiting
-                ? 'Pegando outro tomate...'
-                : 'Toque em quem está no pódio!'
-              : 'Pegue um tomate e toque em quem está no pódio.'}
+          <p className="m-0 inline-flex items-center gap-2 text-lg text-ink-soft">
+            <ItemSprite item="tomato" className="size-8 shrink-0" />
+            Toque em quem está no pódio para jogar um tomate!
           </p>
-          {error && <ErrorText>{error}</ErrorText>}
-          <ThrowLayer events={throws} players={view.players} stage={stage} animate />
+          <p role="alert" className="m-0 min-h-[1.5em] text-lg text-crayon-red">
+            {error}
+          </p>
+          <ThrowLayer events={feed.events} players={view.players} stage={stage} animate />
         </div>
       ) : (
         <>
           <PlayerResult view={view} />
-          <ThrowLayer events={throws} players={view.players} stage={stage} animate={false} />
+          <ThrowLayer events={feed.events} players={view.players} stage={stage} animate={false} />
         </>
       )}
     </div>

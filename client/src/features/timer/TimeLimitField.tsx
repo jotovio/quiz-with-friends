@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import {
   ANSWER_TIME_MAX_SEC,
   ANSWER_TIME_MIN_SEC,
@@ -12,6 +12,8 @@ interface TimeLimitFieldProps {
   /** Avisa se o tempo personalizado digitado é válido (para bloquear a criação da sala). */
   onValidityChange?: (valid: boolean) => void;
   inputClass: string;
+  /** Explicação ("i") ao lado do nome do campo. */
+  tip?: ReactNode;
 }
 
 const isPreset = (value: number | null) =>
@@ -23,6 +25,7 @@ export function TimeLimitField({
   onChange,
   onValidityChange,
   inputClass,
+  tip,
 }: TimeLimitFieldProps) {
   const selectId = useId();
   const customId = useId();
@@ -37,7 +40,10 @@ export function TimeLimitField({
 
   return (
     <div className="flex flex-col gap-2 text-xl">
-      <label htmlFor={selectId}>Tempo para responder</label>
+      <span className="inline-flex items-center justify-center gap-2">
+        <label htmlFor={selectId}>Tempo para responder</label>
+        {tip}
+      </span>
       <select
         id={selectId}
         className={inputClass}

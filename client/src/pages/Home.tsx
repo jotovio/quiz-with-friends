@@ -10,7 +10,7 @@ import { PaperCard } from '../ui/PaperCard';
 import { MODE_LIST, ModeArt, RulesButton, type ModeInfo } from '../features/modes/modes';
 
 const STEPS = ['1. Escolham o modo', '2. Respondam pelo celular', '3. Votem e vejam o pódio'];
-const MODE_TILTS = [-1.4, 0.9, -0.6];
+const MODE_TILTS = [-1.2, 0.8, 0.7, -0.9];
 
 export function Home() {
   const navigate = useNavigate();
@@ -34,7 +34,7 @@ export function Home() {
   const lanUrl = info?.lanUrls[0];
 
   return (
-    <main className="paper-margin mx-auto flex min-h-dvh max-w-6xl flex-col gap-10 px-[var(--margin-x)] pt-[max(40px,env(safe-area-inset-top))] pb-[max(32px,env(safe-area-inset-bottom))] sm:gap-12 lg:pt-16">
+    <main className="paper-margin mx-auto flex min-h-dvh max-w-6xl flex-col 3xl:max-w-[1840px] gap-10 px-[var(--margin-x)] pt-[max(40px,env(safe-area-inset-top))] pb-[max(32px,env(safe-area-inset-bottom))] sm:gap-12 lg:pt-16">
       <header className="flex flex-col items-center gap-3">
         <Logo as="h1" className="justify-center" />
         <p className="m-0 max-w-3xl text-[clamp(20px,2.4vw,30px)] leading-snug">
@@ -51,7 +51,9 @@ export function Home() {
             Escolha o modo de jogo.
           </p>
         </div>
-        <ul className="m-0 grid list-none grid-cols-1 gap-10 p-0 md:grid-cols-2 xl:grid-cols-4">
+        {/* Uma coluna no celular, duas (2 × 2) na maioria das telas e as quatro lado a lado
+            só onde cabem sem espremer os cartões. */}
+        <ul className="m-0 grid list-none grid-cols-1 gap-x-10 gap-y-12 p-0 sm:grid-cols-2 3xl:grid-cols-4 3xl:gap-x-8">
           {MODE_LIST.map((mode, index) => (
             <ModeCard key={mode.id} mode={mode} tilt={MODE_TILTS[index] ?? 0} />
           ))}
@@ -125,11 +127,14 @@ export function Home() {
   );
 }
 
-/** Cartão de um modo de jogo: desenho, nome, uma frase e os botões de regras e configurar. */
+/**
+ * Cartão de um modo de jogo, quase quadrado: desenho, nome, uma frase e, embaixo, os botões
+ * de regras e de configurar (lado a lado quando cabem).
+ */
 function ModeCard({ mode, tilt }: { mode: ModeInfo; tilt: number }) {
   return (
     <li
-      className={`relative flex flex-col items-center gap-4 px-6 pt-9 pb-7 shadow-paper sm:px-8 ${mode.paper}`}
+      className={`relative flex flex-col items-center gap-4 px-[clamp(20px,3vw,36px)] pt-10 pb-7 shadow-paper sm:aspect-[5/4] 3xl:aspect-[4/5] ${mode.paper}`}
       style={{ rotate: `${tilt}deg` }}
       data-testid={`modo-${mode.slug}`}
     >
@@ -138,20 +143,20 @@ function ModeCard({ mode, tilt }: { mode: ModeInfo; tilt: number }) {
         className="tape"
         style={{ ['--tape-color' as string]: mode.tape, rotate: `${tilt * -2}deg` }}
       />
-      <ModeArt mode={mode.id} className="h-[clamp(72px,8vw,96px)] w-auto" />
-      <div className="flex min-w-0 flex-col items-center gap-2">
+      <div className="flex flex-1 flex-col items-center justify-center gap-3">
+        <ModeArt mode={mode.id} className="h-[clamp(72px,7vw,100px)] w-auto" />
         <h3
-          className="m-0 text-[clamp(30px,2.8vw,40px)] leading-tight text-balance"
+          className="m-0 text-[clamp(30px,3vw,42px)] leading-[1.1] text-balance [overflow-wrap:normal] [word-break:keep-all]"
           style={{ color: mode.accent }}
         >
           {mode.name}
         </h3>
-        <p className="m-0 font-hand text-[clamp(21px,1.9vw,26px)] leading-tight text-balance">
+        <p className="m-0 max-w-[18em] font-hand text-[clamp(21px,1.8vw,26px)] leading-snug text-balance">
           {mode.tagline}
         </p>
       </div>
-      <div className="mt-auto flex flex-col items-center gap-3 pt-2">
-        <RulesButton mode={mode.id} className="text-[clamp(17px,1.5vw,20px)]" />
+      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-3">
+        <RulesButton mode={mode.id} className="text-[clamp(17px,1.4vw,20px)]" />
         <CrayonLink to={`/criar?modo=${mode.slug}`} variant={mode.button}>
           Configurar
           <span className="sr-only"> o modo {mode.name}</span>

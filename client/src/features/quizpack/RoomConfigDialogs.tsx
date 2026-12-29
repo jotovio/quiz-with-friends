@@ -56,6 +56,10 @@ function ConfigSummary({ config, exportedAt }: { config: RoomConfig; exportedAt?
         <dd className="m-0">
           {config.settings.autoAdvance ? 'avança sozinho' : 'avanço manual'};{' '}
           {config.settings.allowEditAnswer ? 'pode trocar a resposta' : 'resposta não muda'}
+          {config.settings.anonymousVotes ? '; votação anônima' : ''}
+          {config.settings.questionTarget !== null
+            ? `; ${config.settings.questionTarget} perguntas desejadas`
+            : ''}
         </dd>
         {exportedAt && (
           <>

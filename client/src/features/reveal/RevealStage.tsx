@@ -59,7 +59,7 @@ export function RevealStage({ view, controls }: RevealStageProps) {
     status = (
       <div className="flex flex-wrap items-center gap-x-[clamp(16px,2.4vw,40px)] gap-y-3">
         <span role="status" className="font-hand text-[clamp(24px,2.4vw,48px)] whitespace-nowrap">
-          Votem pelo celular! {view.voteProgress.doneIds.length} de{' '}
+          Votem pelo celular! {view.voteProgress.doneCount} de{' '}
           {view.voteProgress.expectedIds.length} já votaram
         </span>
         <AnsweredRow

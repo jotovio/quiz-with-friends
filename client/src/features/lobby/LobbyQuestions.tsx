@@ -9,6 +9,9 @@ import type {
   QuestionKind,
 } from '../../../../shared/game/types';
 import type { BankQuestion } from '../../../../shared/questions/catalog';
+import { planTrim } from '../../../../shared/questions/target';
+import { CrayonButton } from '../../ui/CrayonButton';
+import { PaperDialog } from '../../ui/PaperDialog';
 import type { HostRequest } from '../../../../shared/events';
 import { KINDS, KindTag, RatingTag } from '../modes/modes';
 import { CompleteDialog } from '../questions/CompleteDialog';
@@ -40,9 +43,22 @@ export function LobbyQuestions({ mode, settings, questions, onCommand }: LobbyQu
   const [newKind, setNewKind] = useState<QuestionKind>(kinds[0]!);
   const [newRating, setNewRating] = useState<ContentRating>('normal');
   const [dialog, setDialog] = useState<'bank' | 'complete' | null>(null);
+  const [pendingTrim, setPendingTrim] = useState<{ target: number; manual: string[] } | null>(null);
   const targetId = useId();
   const target = settings.questionTarget;
-  const full = questions.length >= LIMITS.maxQuestions;
+  // A lista não passa do limite do jogo nem da quantidade desejada.
+  const full = questions.length >= Math.min(LIMITS.maxQuestions, target ?? LIMITS.maxQuestions);
+  const setTarget = (next: number | null) =>
+    onCommand({ command: { type: 'update_settings', settings: { questionTarget: next } } });
+  /** Diminuir a meta tira perguntas: as do banco saem direto; as suas, só confirmando. */
+  const changeTarget = (next: number | null) => {
+    if (next === target) return;
+    if (next !== null && questions.length > next) {
+      const manual = planTrim(questions, next).removedManual.map((question) => question.text);
+      if (manual.length > 0) return setPendingTrim({ target: next, manual });
+    }
+    setTarget(next);
+  };
   const bankIds = new Set(
     questions.flatMap((question) => (question.bankId ? [question.bankId] : [])),
   );
@@ -95,26 +111,11 @@ export function LobbyQuestions({ mode, settings, questions, onCommand }: LobbyQu
       <div className="flex flex-wrap items-end justify-center gap-3">
         <label htmlFor={targetId} className="flex flex-col items-center gap-1 text-lg">
           Quantidade desejada
-          <input
+          <TargetInput
+            key={`${target}-${pendingTrim === null}`}
             id={targetId}
-            type="number"
-            min={1}
-            max={LIMITS.maxQuestions}
-            placeholder="Sem meta"
-            defaultValue={target ?? ''}
-            onBlur={(event) => {
-              const value = event.target.value;
-              const next =
-                value === ''
-                  ? null
-                  : Math.min(LIMITS.maxQuestions, Math.max(1, Math.round(Number(value)) || 1));
-              if (next !== target) {
-                onCommand({
-                  command: { type: 'update_settings', settings: { questionTarget: next } },
-                });
-              }
-            }}
-            className="min-h-11 w-[7em] rounded-xl border-2 border-ink bg-white px-2 text-lg"
+            target={target}
+            onCommit={changeTarget}
           />
         </label>
         <button type="button" className={smallButton} onClick={() => setDialog('bank')}>
@@ -123,7 +124,7 @@ export function LobbyQuestions({ mode, settings, questions, onCommand }: LobbyQu
         <button
           type="button"
           className={smallButton}
-          disabled={target === null || questions.length >= target || full}
+          disabled={target === null || full}
           onClick={() => setDialog('complete')}
         >
           Completar com o banco
@@ -193,7 +194,7 @@ export function LobbyQuestions({ mode, settings, questions, onCommand }: LobbyQu
                     <RatingTag rating={question.rating} />
                     {question.bankId && (
                       <span className="rounded-full border-2 border-dashed border-ink-soft px-2 text-ink-soft">
-                        Do banco
+                        Do banco · texto fixo
                       </span>
                     )}
                   </span>
@@ -232,18 +233,21 @@ export function LobbyQuestions({ mode, settings, questions, onCommand }: LobbyQu
                 >
                   ↓
                 </button>
-                <button
-                  type="button"
-                  className={smallButton}
-                  onClick={() => {
-                    setEditingId(question.id);
-                    setDraft(question.text);
-                    setDraftKind(question.kind);
-                    setDraftRating(question.rating);
-                  }}
-                >
-                  Editar
-                </button>
+                {/* Perguntas do banco não são editadas: só mudam de lugar ou saem. */}
+                {!question.bankId && (
+                  <button
+                    type="button"
+                    className={smallButton}
+                    onClick={() => {
+                      setEditingId(question.id);
+                      setDraft(question.text);
+                      setDraftKind(question.kind);
+                      setDraftRating(question.rating);
+                    }}
+                  >
+                    Editar
+                  </button>
+                )}
                 <button
                   type="button"
                   className={smallButton}
@@ -260,7 +264,12 @@ export function LobbyQuestions({ mode, settings, questions, onCommand }: LobbyQu
           </li>
         ))}
       </ol>
-      {questions.length < LIMITS.maxQuestions && (
+      {full && target !== null && questions.length >= target && (
+        <p className="m-0 text-lg text-ink-soft">
+          A lista chegou à quantidade desejada. Para adicionar mais, aumente a quantidade.
+        </p>
+      )}
+      {!full && (
         <form className="mt-3 flex flex-wrap justify-center gap-2" onSubmit={add}>
           {kinds.length > 1 && (
             <select
@@ -318,6 +327,46 @@ export function LobbyQuestions({ mode, settings, questions, onCommand }: LobbyQu
           }}
         />
       )}
+      <PaperDialog
+        open={pendingTrim !== null}
+        title={`Diminuir para ${pendingTrim?.target ?? ''} ${pendingTrim?.target === 1 ? 'pergunta' : 'perguntas'}?`}
+        onClose={() => setPendingTrim(null)}
+        actions={
+          <>
+            <CrayonButton variant="white" onClick={() => setPendingTrim(null)}>
+              Cancelar
+            </CrayonButton>
+            <CrayonButton
+              variant="red"
+              onClick={() => {
+                if (pendingTrim) setTarget(pendingTrim.target);
+                setPendingTrim(null);
+              }}
+            >
+              Ajustar a lista
+            </CrayonButton>
+          </>
+        }
+      >
+        {pendingTrim && (
+          <>
+            <p className="m-0">
+              Primeiro saem as perguntas do banco; como ainda sobram, também saem as últimas
+              escritas por você:
+            </p>
+            <ul className="m-0 flex list-none flex-col gap-2 p-0">
+              {pendingTrim.manual.map((text) => (
+                <li
+                  key={text}
+                  className="rounded-[12px_16px_10px_14px] border-2 border-dashed border-crayon-red/60 bg-white px-4 py-2"
+                >
+                  “{text}”
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </PaperDialog>
       {dialog === 'complete' && (
         <CompleteDialog
           open
@@ -333,5 +382,45 @@ export function LobbyQuestions({ mode, settings, questions, onCommand }: LobbyQu
         />
       )}
     </div>
+  );
+}
+
+/** Campo da quantidade: a meta só muda ao confirmar (Enter ou sair do campo). */
+function TargetInput({
+  id,
+  target,
+  onCommit,
+}: {
+  id: string;
+  target: number | null;
+  onCommit: (next: number | null) => void;
+}) {
+  const [text, setText] = useState(target === null ? '' : String(target));
+  const commit = () => {
+    const value = text.trim();
+    onCommit(
+      value === ''
+        ? null
+        : Math.min(LIMITS.maxQuestions, Math.max(1, Math.round(Number(value)) || 1)),
+    );
+  };
+  return (
+    <input
+      id={id}
+      type="number"
+      min={1}
+      max={LIMITS.maxQuestions}
+      placeholder="Sem meta"
+      value={text}
+      onChange={(event) => setText(event.target.value)}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          commit();
+        }
+      }}
+      className="min-h-11 w-[7em] rounded-xl border-2 border-ink bg-white px-2 text-lg"
+    />
   );
 }

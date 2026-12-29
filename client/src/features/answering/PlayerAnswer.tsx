@@ -237,7 +237,7 @@ export function PlayerAnswer({ view }: { view: GameView }) {
 
             <div className="rounded-2xl border-2 border-dashed border-ink-soft/60 bg-white/70 px-4 py-3">
               <p className="m-0 mb-2 text-xl">
-                {progress.doneIds.length} de {progress.expectedIds.length}{' '}
+                {progress.doneCount} de {progress.expectedIds.length}{' '}
                 {kind === 'vote'
                   ? 'já escolheram'
                   : kind === 'cards'

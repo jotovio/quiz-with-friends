@@ -6,7 +6,7 @@ const Q2 = 'Qual o pior presente de Natal?';
 const SECRET = 'Wi-Fi da vizinha';
 
 async function answer(page: Page, text: string): Promise<void> {
-  await page.getByLabel('Sua resposta').fill(text);
+  await page.getByLabel('Sua resposta', { exact: true }).fill(text);
   await page.getByRole('button', { name: 'Enviar resposta' }).click();
   await expect(page.getByText('Resposta enviada!')).toBeVisible();
 }
@@ -36,7 +36,7 @@ test('rodada de respostas: celulares, console e TV em sincronia', async ({ brows
   await ana.screenshot({ path: `${SCREENS}/06-celular-pergunta.png`, fullPage: true });
 
   // Resposta acima do limite é bloqueada antes de sair do celular.
-  await caio.getByLabel('Sua resposta').fill('x'.repeat(151));
+  await caio.getByLabel('Sua resposta', { exact: true }).fill('x'.repeat(151));
   await expect(caio.getByText('151/150')).toBeVisible();
   await caio.getByRole('button', { name: 'Enviar resposta' }).click();
   await expect(caio.getByRole('alert')).toHaveText(/no máximo 150 caracteres/);
@@ -56,14 +56,14 @@ test('rodada de respostas: celulares, console e TV em sincronia', async ({ brows
   await host.screenshot({ path: `${SCREENS}/09-console-pergunta.png` });
 
   // A Bia começa a escrever, o celular recarrega, e o rascunho continua lá.
-  await bia.getByLabel('Sua resposta').fill('Roberto');
+  await bia.getByLabel('Sua resposta', { exact: true }).fill('Roberto');
   await bia.reload();
-  await expect(bia.getByLabel('Sua resposta')).toHaveValue('Roberto');
+  await expect(bia.getByLabel('Sua resposta', { exact: true })).toHaveValue('Roberto');
   await bia.getByRole('button', { name: 'Enviar resposta' }).click();
   await expect(bia.getByText('Resposta enviada!')).toBeVisible();
 
   // Quando o último responde, a próxima pergunta chega sozinha para todos.
-  await caio.getByLabel('Sua resposta').fill('Imposto de Renda');
+  await caio.getByLabel('Sua resposta', { exact: true }).fill('Imposto de Renda');
   await caio.getByRole('button', { name: 'Enviar resposta' }).click();
   for (const page of [ana, bia, caio, tv, host]) {
     await expect(page.getByRole('heading', { name: Q2 })).toBeVisible();
@@ -73,7 +73,7 @@ test('rodada de respostas: celulares, console e TV em sincronia', async ({ brows
 
   // Pergunta 2: a Ana responde, o Caio fica no rascunho e o administrador encerra.
   await answer(ana, 'Meia');
-  await caio.getByLabel('Sua resposta').fill('Ainda pensando');
+  await caio.getByLabel('Sua resposta', { exact: true }).fill('Ainda pensando');
   await host.getByRole('button', { name: 'Encerrar respostas' }).click();
 
   for (const page of [ana, bia, caio]) {

@@ -122,7 +122,7 @@ function StageContent({ view, controls }: QuestionStageProps) {
               role="status"
               className="font-hand text-[clamp(26px,2.6vw,52px)] leading-none whitespace-nowrap"
             >
-              {progress.doneIds.length} de {progress.expectedIds.length}{' '}
+              {progress.doneCount} de {progress.expectedIds.length}{' '}
               {question.kind === 'vote'
                 ? 'já escolheram'
                 : question.kind === 'cards'

@@ -203,7 +203,7 @@ export function PlayerReveal({ view }: { view: GameView }) {
 
       {canVote && (
         <CrayonButton
-          variant="red"
+          variant="green"
           className="w-full"
           disabled={!selected || sending}
           onClick={() => void confirmVote()}
@@ -215,7 +215,7 @@ export function PlayerReveal({ view }: { view: GameView }) {
       {voting && view.voteProgress && (
         <div className="rounded-2xl border-2 border-dashed border-ink-soft/60 bg-white/70 px-4 py-3">
           <p className="m-0 mb-2 text-xl">
-            {view.voteProgress.doneIds.length} de {view.voteProgress.expectedIds.length} já votaram
+            {view.voteProgress.doneCount} de {view.voteProgress.expectedIds.length} já votaram
           </p>
           <AnsweredRow
             players={view.players}

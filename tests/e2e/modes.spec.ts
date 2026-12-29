@@ -33,7 +33,9 @@ test('tela inicial: três modos, cada um com descrição e botão para configura
   await desktop.getByRole('link', { name: 'Configurar o modo Cartas Sem Filtro' }).click();
   await expect(desktop).toHaveURL(/\/criar\?modo=cartas-sem-filtro$/);
   await expect(desktop.getByRole('heading', { name: 'Cartas de resposta' })).toBeVisible();
-  await expect(desktop.getByLabel('Reiniciar cartas de resposta a cada pergunta')).toBeVisible();
+  await expect(
+    desktop.getByLabel('Reiniciar cartas de resposta a cada pergunta', { exact: true }),
+  ).toBeVisible();
 });
 
 test('Quem é Mais Provável?: as opções são as pessoas, vale votar em si e o resultado sai na hora', async ({
@@ -46,7 +48,7 @@ test('Quem é Mais Provável?: as opções são as pessoas, vale votar em si e o
     {
       mode: 'quem-e-mais-provavel',
       configure: async (page) => {
-        await page.getByLabel('Votação a cada pergunta').check();
+        await page.getByLabel('Votação a cada pergunta', { exact: true }).check();
       },
     },
   );
@@ -64,7 +66,7 @@ test('Quem é Mais Provável?: as opções são as pessoas, vale votar em si e o
   await expect(ana.getByRole('button', { name: /Ana\s*\(você\)/ })).toBeEnabled({
     timeout: 6_000,
   });
-  await expect(ana.getByLabel('Sua resposta')).toHaveCount(0);
+  await expect(ana.getByLabel('Sua resposta', { exact: true })).toHaveCount(0);
   await expect(ana.getByRole('list', { name: 'Pessoas da sala' }).getByRole('button')).toHaveCount(
     3,
   );
@@ -143,7 +145,7 @@ test('Cartas Sem Filtro: mão privada, carta anônima, reiniciar mão com limite
         await page.keyboard.press('Escape');
         await expect(page.getByRole('tooltip')).toHaveCount(0);
         await page
-          .getByLabel('Quantas vezes cada jogador pode reiniciar a mão')
+          .getByLabel('Quantas vezes cada jogador pode reiniciar a mão', { exact: true })
           .selectOption({ label: '1 vez' });
       },
     },
@@ -247,12 +249,14 @@ test('Cartas Sem Filtro +18: cartas da coleção adulta entram no jogo', async (
   const { host, roomCode } = await createRoom(browser, ['Pergunta?'], {
     mode: 'cartas-sem-filtro',
     configure: async (page) => {
-      await page.getByLabel('+18').check();
-      await page.getByLabel('Reiniciar cartas de resposta a cada pergunta').check();
+      await page.getByLabel('+18', { exact: true }).check();
+      await page
+        .getByLabel('Reiniciar cartas de resposta a cada pergunta', { exact: true })
+        .check();
       // Com reinício automático, não há limite de reinicializações para escolher.
-      await expect(page.getByLabel('Quantas vezes cada jogador pode reiniciar a mão')).toHaveCount(
-        0,
-      );
+      await expect(
+        page.getByLabel('Quantas vezes cada jogador pode reiniciar a mão', { exact: true }),
+      ).toHaveCount(0);
     },
   });
   const players = [await phone(browser), await phone(browser)];
@@ -364,7 +368,7 @@ test('personalização: editor centralizado com novos personagens, cores e acess
   await ana.getByRole('button', { name: 'Robozinho', exact: true }).click();
   await ana.getByRole('button', { name: 'Lilás', exact: true }).click();
   await ana.getByRole('button', { name: 'Máscara', exact: true }).click();
-  await ana.getByLabel('Seu apelido').fill('Ana');
+  await ana.getByLabel('Seu apelido', { exact: true }).fill('Ana');
   await ana.getByRole('button', { name: 'Entrar no lobby' }).click();
   // Todos veem o mesmo personagem: a TV desenha a mesma combinação.
   await expect(tv.locator('[data-avatar="robozinho-lilas-mascara"]')).toBeVisible();
@@ -380,7 +384,7 @@ test('telas dos modos em TV, projetor, notebook, tablet e celular, sem rolagem l
     {
       mode: 'cartas-sem-filtro',
       configure: async (page) => {
-        await page.getByLabel('Votação a cada pergunta').check();
+        await page.getByLabel('Votação a cada pergunta', { exact: true }).check();
       },
     },
   );
@@ -462,7 +466,7 @@ test('Tradicional com respostas anônimas: autores escondidos até o resultado d
     [bia, 'Peixe Frito'],
     [caio, 'Sushi'],
   ] as const) {
-    await page.getByLabel('Sua resposta').fill(text);
+    await page.getByLabel('Sua resposta', { exact: true }).fill(text);
     await page.getByRole('button', { name: 'Enviar resposta' }).click();
   }
   await host.getByRole('button', { name: 'Começar a revelação' }).click();

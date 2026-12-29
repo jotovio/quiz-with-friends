@@ -11,6 +11,8 @@
   --font-hand: 'Gochi Hand', 'Comic Sans MS', cursive;
   --font-body: 'Patrick Hand', 'Comic Sans MS', cursive;
 
+  /* Telas bem largas (TV, monitor grande): os quatro modos lado a lado na tela inicial. */
+  --breakpoint-3xl: 100rem;
   --color-paper: #fffdf6;
   --color-paper-line: #cfe0f2;
   --color-paper-margin: #f2a0a0;
@@ -27,6 +29,8 @@
   --color-crayon-yellow: #f7c631;
   --color-crayon-orange: #f59e2b;
   --color-crayon-purple: #8a5cd1;
+  /* Roxo mais escuro para botões com texto branco (contraste acima de 4,5:1). */
+  --color-crayon-purple-deep: #7548c4;
   --color-crayon-pink: #ec6fa9;
 
   --radius-sketch: 18px 24px 16px 22px;

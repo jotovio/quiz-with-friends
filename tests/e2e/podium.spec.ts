@@ -44,7 +44,7 @@ test('pódio: luzes, holofotes, 3º, 2º, rufar e campeão em sincronia, sem rec
     [caio, 'Meias'],
   ];
   for (const [page, text] of answers) {
-    await page.getByLabel('Sua resposta').fill(text);
+    await page.getByLabel('Sua resposta', { exact: true }).fill(text);
     await page.getByRole('button', { name: 'Enviar resposta' }).click();
   }
   await host.getByRole('button', { name: 'Começar a revelação' }).click();
@@ -134,7 +134,7 @@ test('pódio: luzes, holofotes, 3º, 2º, rufar e campeão em sincronia, sem rec
   });
   await expect(tv.locator('.podium-dim')).toHaveCount(0);
   for (const page of [ana, caio]) {
-    await expect(page.getByRole('button', { name: 'Lançar tomate' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Lançar tomate em / })).toHaveCount(3);
     await page.getByRole('tab', { name: 'Lista completa' }).click();
   }
   await expect(ana.getByRole('heading', { name: '1º lugar' })).toBeVisible();

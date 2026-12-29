@@ -33,10 +33,10 @@ export async function createRoom(
   const context = await browser.newContext({ viewport: { width: 1366, height: 768 } });
   const host = await context.newPage();
   await host.goto(options.mode ? `/criar?modo=${options.mode}` : '/criar');
-  await host.getByLabel('Nome da sala').fill('Churrasco do sábado');
-  await host.getByLabel('Seu nome').fill('João');
+  await host.getByLabel('Nome da sala', { exact: true }).fill('Churrasco do sábado');
+  await host.getByLabel('Seu nome', { exact: true }).fill('João');
   // Começa desmarcado; os testes de partida usam o avanço automático.
-  const autoAdvance = host.getByLabel('Avançar sozinho quando todos responderem');
+  const autoAdvance = host.getByLabel('Avançar sozinho quando todos responderem', { exact: true });
   await expect(autoAdvance).not.toBeChecked();
   await autoAdvance.check();
   for (const [index, question] of questions.entries()) {
@@ -69,7 +69,7 @@ export async function joinAs(
   await expect(page.getByRole('heading', { name: 'Quem é você?' })).toBeVisible();
   await page.getByRole('button', { name: color, exact: true }).click();
   await page.getByRole('button', { name: accessory, exact: true }).click();
-  await page.getByLabel('Seu apelido').fill(name);
+  await page.getByLabel('Seu apelido', { exact: true }).fill(name);
   await page.getByRole('button', { name: 'Entrar no lobby' }).click();
   await expect(page).toHaveURL(new RegExp(`/sala/${roomCode}$`));
 }

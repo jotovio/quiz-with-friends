@@ -9,7 +9,7 @@ function caption(by: string, target: string): RegExp {
 }
 
 async function answer(page: Page, text: string): Promise<void> {
-  await page.getByLabel('Sua resposta').fill(text);
+  await page.getByLabel('Sua resposta', { exact: true }).fill(text);
   await page.getByRole('button', { name: 'Enviar resposta' }).click();
 }
 
@@ -45,12 +45,12 @@ test('tomates no pódio: só jogadores lançam, só no pódio, em tempo real em 
   await vote(caio, 'Sabor Duvidoso');
   await expect(tv.getByTestId('resultado-da-pergunta')).toBeVisible();
 
+  const targets = (page: Page) => page.getByRole('button', { name: /^Lançar tomate em / });
+
   // Durante a apresentação do pódio, ninguém lança nada.
   await host.getByRole('button', { name: 'Ver o pódio' }).click();
   await expect(ana.getByRole('heading', { name: 'Pódio' })).toBeVisible();
-  for (const page of [ana, bia, caio, host, tv]) {
-    await expect(page.getByRole('button', { name: 'Lançar tomate' })).toHaveCount(0);
-  }
+  for (const page of [ana, bia, caio, host, tv]) await expect(targets(page)).toHaveCount(0);
 
   // O administrador abre a lista completa: os celulares acompanham e não há tomates na lista.
   await host.getByRole('button', { name: 'Ver lista completa' }).click();
@@ -60,33 +60,26 @@ test('tomates no pódio: só jogadores lançam, só no pódio, em tempo real em 
       'aria-selected',
       'true',
     );
-    await expect(page.getByRole('button', { name: 'Lançar tomate' })).toHaveCount(0);
+    await expect(targets(page)).toHaveCount(0);
   }
   // Mesmo assim, cada jogador pode voltar ao pódio no próprio celular.
   await ana.getByRole('tab', { name: 'Pódio' }).click();
-  await expect(ana.getByRole('button', { name: 'Lançar tomate' })).toBeVisible();
+  await expect(targets(ana)).toHaveCount(3);
 
   // De volta ao pódio para todos, sem repetir a apresentação.
   await host.getByRole('button', { name: 'Voltar ao pódio' }).click();
   await expect(tv.getByText('Lancem tomates pelo celular em quem está no pódio!')).toBeVisible();
-  for (const page of [ana, bia, caio]) {
-    await expect(page.getByRole('button', { name: 'Lançar tomate' })).toBeVisible();
-  }
+  for (const page of [ana, bia, caio]) await expect(targets(page)).toHaveCount(3);
   // O administrador e a TV só assistem.
   await expect(host.getByRole('button', { name: /Lançar tomate/ })).toHaveCount(0);
   await expect(tv.getByRole('button', { name: /Lançar tomate/ })).toHaveCount(0);
 
-  // Sem pegar o tomate, os avatares não são alvos.
-  await expect(ana.getByRole('button', { name: /^Lançar tomate em / })).toHaveCount(0);
-  await ana.getByRole('button', { name: 'Lançar tomate' }).click();
-  await expect(ana.getByRole('button', { name: 'Guardar o tomate' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await expect(ana.getByRole('button', { name: /^Lançar tomate em / })).toHaveCount(3);
-  await ana.screenshot({ path: `${SCREENS}/110-celular-tomate-armado.png`, fullPage: true });
+  // Tocar em alguém do pódio já lança: sem pegar o tomate antes nem esperar.
+  await ana.screenshot({ path: `${SCREENS}/110-celular-podio-alvos.png`, fullPage: true });
   await expectNoHorizontalScroll(ana);
   await ana.getByRole('button', { name: 'Lançar tomate em Bia' }).click();
+  // No próprio celular, o tomate sai na hora (antes de qualquer resposta).
+  await expect(ana.locator('[data-throw-flight]')).toHaveCount(1, { timeout: 300 });
 
   // Todas as telas recebem o mesmo lançamento, quase ao mesmo tempo.
   for (const page of [tv, ana, bia, caio]) {
@@ -98,28 +91,39 @@ test('tomates no pódio: só jogadores lançam, só no pódio, em tempo real em 
   // A mancha some sozinha depois de alguns segundos.
   await expect(tv.locator('.throw-impact')).toHaveCount(0, { timeout: 6_000 });
 
+  // Vários seguidos, rápido, em alvos diferentes: todos voam juntos, sem esperar o anterior,
+  // e as manchas convivem na tela.
+  for (const name of ['Bia', 'Caio', 'Ana', 'Bia']) {
+    await ana.getByRole('button', { name: `Lançar tomate em ${name}` }).click();
+    await ana.waitForTimeout(120);
+  }
+  await expect(ana.locator('[data-throw-flight]')).toHaveCount(4);
+  await expect(tv.locator('[data-throw-flight]')).toHaveCount(4, { timeout: 2_000 });
+  await expect(tv.locator('.throw-impact')).toHaveCount(4, { timeout: 3_000 });
+  await tv.screenshot({ path: `${SCREENS}/112-tv-varios-tomates.png` });
+  // Lançar de novo enquanto ainda há manchas na tela também vale.
+  await ana.getByRole('button', { name: 'Lançar tomate em Caio' }).click();
+  await expect(tv.getByTestId('aviso-de-lancamento')).toHaveText(caption('Ana', 'Caio'));
+  await expect(tv.locator('.throw-impact')).toHaveCount(0, { timeout: 8_000 });
+
   // Lançamentos simultâneos de dois jogadores chegam a todos.
-  await bia.getByRole('button', { name: 'Lançar tomate' }).click();
-  await caio.getByRole('button', { name: 'Lançar tomate' }).click();
   await Promise.all([
     bia.getByRole('button', { name: 'Lançar tomate em Ana' }).click(),
     caio.getByRole('button', { name: 'Lançar tomate em Bia' }).click(),
   ]);
   await expect(tv.locator('.throw-impact')).toHaveCount(2, { timeout: 3_000 });
   await expect(caio.locator('.throw-impact')).toHaveCount(2, { timeout: 3_000 });
-  await tv.screenshot({ path: `${SCREENS}/112-tv-tomates-simultaneos.png` });
   await caio.screenshot({ path: `${SCREENS}/113-computador-tomates.png` });
 
   // Com a lista aberta, não dá para lançar e nada é animado nessa tela.
   await bia.getByRole('tab', { name: 'Lista completa' }).click();
-  await expect(bia.getByRole('button', { name: /Lançar tomate/ })).toHaveCount(0);
+  await expect(targets(bia)).toHaveCount(0);
   await ana.getByRole('button', { name: 'Lançar tomate em Caio' }).click();
   await expect(bia.getByTestId('aviso-de-lancamento')).toHaveText(caption('Ana', 'Caio'));
   await expect(bia.locator('.throw-impact')).toHaveCount(0);
 
   // Reconectar: quem recarrega volta ao pódio e continua lançando.
   await caio.reload();
-  await caio.getByRole('button', { name: 'Lançar tomate' }).click();
   await caio.getByRole('button', { name: 'Lançar tomate em Ana' }).click();
   await expect(tv.getByTestId('aviso-de-lancamento')).toHaveText(caption('Caio', 'Ana'));
 

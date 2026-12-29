@@ -4,7 +4,7 @@ import { createRoom, joinAs, openTv, phone } from './helpers';
 const Q1 = 'Qual seria o pior nome possível para um cachorro?';
 
 async function answer(page: Page, text: string): Promise<void> {
-  await page.getByLabel('Sua resposta').fill(text);
+  await page.getByLabel('Sua resposta', { exact: true }).fill(text);
   await page.getByRole('button', { name: 'Enviar resposta' }).click();
 }
 

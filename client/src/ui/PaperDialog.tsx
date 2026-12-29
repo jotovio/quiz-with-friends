@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { lockScroll } from './scrollLock';
 
 interface PaperDialogProps {
   open: boolean;
@@ -32,6 +33,9 @@ export function PaperDialog({
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
+  // Com a janela aberta, a página de trás não rola; ao fechar (ou sumir), volta ao lugar.
+  useEffect(() => (open ? lockScroll() : undefined), [open]);
+
   return (
     <dialog
       ref={ref}
@@ -43,7 +47,7 @@ export function PaperDialog({
       }}
       className={`paper-dialog m-auto ${wide ? 'w-[min(980px,calc(100vw-24px))]' : 'w-[min(640px,calc(100vw-24px))]'} max-w-none rounded-[18px_24px_16px_22px] border-3 border-ink bg-paper p-0 text-ink shadow-sticker`}
     >
-      <div className="relative flex max-h-[calc(100dvh-48px)] flex-col gap-5 overflow-y-auto p-[clamp(18px,4vw,32px)]">
+      <div className="relative flex max-h-[calc(100dvh-48px)] flex-col gap-5 overflow-y-auto overscroll-contain p-[clamp(18px,4vw,32px)]">
         {/* X no canto: fecha sem fazer nada, como a tecla Esc. */}
         <button
           type="button"
