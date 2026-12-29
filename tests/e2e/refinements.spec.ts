@@ -10,13 +10,17 @@ async function editor(page: Page, mode: string): Promise<void> {
   await page.reload();
 }
 
-test('Home: quatro cartões quase quadrados, sem texto cortado, e um botão de cada cor', async ({
+test('Home: quatro quadrados iguais, alinhados, sem texto cortado, um botão de cada cor', async ({
   browser,
 }) => {
   for (const [width, height, columns] of [
-    [1366, 900, 2],
-    [1920, 1080, 4],
+    [320, 640, 1],
     [390, 844, 1],
+    [768, 1024, 1],
+    [1024, 768, 2],
+    [1366, 768, 2],
+    [1920, 1080, 4],
+    [2560, 1440, 4],
   ] as const) {
     const page = await browser.newPage({ viewport: { width, height } });
     await page.goto('/');
@@ -27,28 +31,40 @@ test('Home: quatro cartões quase quadrados, sem texto cortado, e um botão de c
         const box = item.getBoundingClientRect();
         const title = item.querySelector('h3')!;
         const line = parseFloat(getComputedStyle(title).lineHeight);
+        const buttons = item.querySelector('a')!.getBoundingClientRect();
         return {
           x: Math.round(box.x),
-          ratio: box.width / box.height,
+          y: Math.round(box.y),
+          width: Math.round(box.width),
+          height: Math.round(box.height),
           titleLines: Math.round(title.getBoundingClientRect().height / line),
-          overflow: item.scrollWidth > item.clientWidth + 1,
+          configureTop: Math.round(buttons.top - box.top),
+          overflow:
+            item.scrollHeight > item.clientHeight + 1 || item.scrollWidth > item.clientWidth + 1,
         };
       }),
     );
-    // Colunas: quantos cartões começam em posições diferentes (os papéis ficam um pouco
-    // tortos, então posições a menos de 60 px contam como a mesma coluna).
-    const starts = [...new Set(boxes.map((box) => box.x))].sort((a, b) => a - b);
-    const groups = starts.filter((x, index) => index === 0 || x - starts[index - 1]! > 60);
-    expect(groups.length).toBe(columns);
+    const label = `${width}×${height}`;
+    // Mesma largura e mesma altura nos quatro, e quadrados.
+    expect(new Set(boxes.map((box) => box.width)).size, label).toBe(1);
+    expect(new Set(boxes.map((box) => box.height)).size, label).toBe(1);
+    if (width >= 390)
+      expect(Math.abs(boxes[0]!.width - boxes[0]!.height), label).toBeLessThanOrEqual(1);
+    // Colunas e linhas certas, com o mesmo espaço entre elas.
+    const xs = [...new Set(boxes.map((box) => box.x))].sort((a, b) => a - b);
+    const ys = [...new Set(boxes.map((box) => box.y))].sort((a, b) => a - b);
+    expect(xs.length, label).toBe(columns);
+    expect(ys.length, label).toBe(4 / columns);
+    const gaps = xs.slice(1).map((x, index) => x - xs[index]! - boxes[0]!.width);
+    // (arredondamento de subpixel: até 1 px de diferença)
+    if (gaps.length > 0) {
+      expect(Math.max(...gaps) - Math.min(...gaps), label).toBeLessThanOrEqual(1);
+    }
+    // O botão Configurar fica na mesma altura dentro de todos os cartões.
+    expect(new Set(boxes.map((box) => box.configureTop)).size, label).toBe(1);
     for (const box of boxes) {
-      expect(box.overflow).toBe(false);
-      // Nada de uma palavra por linha: o nome cabe em até duas linhas.
-      expect(box.titleLines).toBeLessThanOrEqual(2);
-      // Fora do celular, proporção perto de um quadrado (nada de tira comprida).
-      if (columns > 1) {
-        expect(box.ratio).toBeGreaterThan(0.72);
-        expect(box.ratio).toBeLessThan(1.45);
-      }
+      expect(box.overflow, label).toBe(false);
+      expect(box.titleLines, label).toBeLessThanOrEqual(2);
     }
     await expectNoHorizontalScroll(page);
     await page.screenshot({ path: `${SCREENS}/120-home-${width}.png`, fullPage: true });
@@ -80,12 +96,12 @@ test('Entenda as regras: guia organizado, botão Entendi verde e o fundo não ro
     const dialog = page.getByRole('dialog', { name: 'Tradicional' });
     await expect(dialog).toBeVisible();
     // Todos os textos continuam: abertura, as quatro etapas e as três observações.
+    // Só as regras: a abertura e as quatro etapas, sem a seção "Bom saber".
     await expect(dialog).toContainText('a turma vota na resposta mais engraçada');
-    await expect(dialog.getByRole('listitem')).toHaveCount(7);
+    await expect(dialog.getByRole('listitem')).toHaveCount(4);
     await expect(dialog).toContainText('Não vale votar na própria.');
-    await expect(dialog).toContainText('Com as respostas anônimas ligadas');
     await expect(dialog.getByRole('heading', { name: 'Como funciona' })).toBeVisible();
-    await expect(dialog.getByRole('heading', { name: 'Bom saber' })).toBeVisible();
+    await expect(dialog.getByText('Bom saber')).toHaveCount(0);
     const understood = dialog.getByRole('button', { name: 'Entendi' });
     expect(await understood.evaluate((button) => getComputedStyle(button).backgroundColor)).toBe(
       GREEN,
@@ -174,7 +190,9 @@ test('configurações: em grupos, todas com o "i" discreto, e a explicação nã
     // Toque no "i" mais à direita: a explicação abre inteira dentro da tela.
     await page.getByRole('button', { name: 'Como funciona a votação anônima' }).click();
     const tooltip = page.getByRole('tooltip');
-    await expect(tooltip).toContainText('nunca em quem');
+    await expect(tooltip).toHaveText(
+      'Oculta a identidade de quem já votou: as telas mostram só quantos votaram.',
+    );
     const box = (await tooltip.boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);

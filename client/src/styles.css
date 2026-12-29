@@ -12,7 +12,7 @@
   --font-body: 'Patrick Hand', 'Comic Sans MS', cursive;
 
   /* Telas bem largas (TV, monitor grande): os quatro modos lado a lado na tela inicial. */
-  --breakpoint-3xl: 100rem;
+  --breakpoint-3xl: 106rem;
   --color-paper: #fffdf6;
   --color-paper-line: #cfe0f2;
   --color-paper-margin: #f2a0a0;

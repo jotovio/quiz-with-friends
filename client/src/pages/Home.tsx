@@ -10,7 +10,6 @@ import { PaperCard } from '../ui/PaperCard';
 import { MODE_LIST, ModeArt, RulesButton, type ModeInfo } from '../features/modes/modes';
 
 const STEPS = ['1. Escolham o modo', '2. Respondam pelo celular', '3. Votem e vejam o pódio'];
-const MODE_TILTS = [-1.2, 0.8, 0.7, -0.9];
 
 export function Home() {
   const navigate = useNavigate();
@@ -51,11 +50,12 @@ export function Home() {
             Escolha o modo de jogo.
           </p>
         </div>
-        {/* Uma coluna no celular, duas (2 × 2) na maioria das telas e as quatro lado a lado
-            só onde cabem sem espremer os cartões. */}
-        <ul className="m-0 grid list-none grid-cols-1 gap-x-10 gap-y-12 p-0 sm:grid-cols-2 3xl:grid-cols-4 3xl:gap-x-8">
-          {MODE_LIST.map((mode, index) => (
-            <ModeCard key={mode.id} mode={mode} tilt={MODE_TILTS[index] ?? 0} />
+        {/* Quatro quadrados iguais: uma coluna no celular, 2 × 2 a partir do tablet deitado e os quatro
+            numa linha só em telas largas. As colunas têm sempre a mesma largura (e as linhas a
+            mesma altura), e os cartões não ficam tortos, para começar e terminar alinhados. */}
+        <ul className="m-0 mx-auto grid w-full max-w-[24rem] list-none auto-rows-fr grid-cols-1 gap-10 p-0 lg:max-w-[60rem] lg:grid-cols-2 3xl:max-w-none 3xl:grid-cols-4 3xl:gap-8">
+          {MODE_LIST.map((mode) => (
+            <ModeCard key={mode.id} mode={mode} />
           ))}
         </ul>
       </section>
@@ -128,39 +128,45 @@ export function Home() {
 }
 
 /**
- * Cartão de um modo de jogo, quase quadrado: desenho, nome, uma frase e, embaixo, os botões
- * de regras e de configurar (lado a lado quando cabem).
+ * Cartão de um modo de jogo: um quadrado, igual nos quatro modos. Tudo dentro dele é medido
+ * pela largura do próprio cartão (unidades cqw), então o desenho, o nome, a frase e os dois
+ * botões ficam sempre nas mesmas posições e cabem no quadrado em qualquer tela. O nome e a
+ * frase têm espaço reservado para duas linhas, para os botões não mudarem de altura de um
+ * cartão para o outro.
  */
-function ModeCard({ mode, tilt }: { mode: ModeInfo; tilt: number }) {
+function ModeCard({ mode }: { mode: ModeInfo }) {
   return (
     <li
-      className={`relative flex flex-col items-center gap-4 px-[clamp(20px,3vw,36px)] pt-10 pb-7 shadow-paper sm:aspect-[5/4] 3xl:aspect-[4/5] ${mode.paper}`}
-      style={{ rotate: `${tilt}deg` }}
+      className={`@container relative flex min-w-0 flex-col aspect-square shadow-paper ${mode.paper}`}
       data-testid={`modo-${mode.slug}`}
     >
       <span
         aria-hidden="true"
         className="tape"
-        style={{ ['--tape-color' as string]: mode.tape, rotate: `${tilt * -2}deg` }}
+        style={{ ['--tape-color' as string]: mode.tape, rotate: '-2deg' }}
       />
-      <div className="flex flex-1 flex-col items-center justify-center gap-3">
-        <ModeArt mode={mode.id} className="h-[clamp(72px,7vw,100px)] w-auto" />
+      <div className="flex flex-1 flex-col items-center justify-between gap-[2.5cqw] px-[7cqw] pt-[8cqw] pb-[6.5cqw] text-center">
+        <ModeArt mode={mode.id} className="h-[clamp(52px,16cqw,104px)] w-auto shrink-0" />
         <h3
-          className="m-0 text-[clamp(30px,3vw,42px)] leading-[1.1] text-balance [overflow-wrap:normal] [word-break:keep-all]"
+          className="m-0 flex min-h-[2.16em] items-center justify-center text-[clamp(26px,8.4cqw,46px)] leading-[1.08] text-balance [overflow-wrap:normal]"
           style={{ color: mode.accent }}
         >
           {mode.name}
         </h3>
-        <p className="m-0 max-w-[18em] font-hand text-[clamp(21px,1.8vw,26px)] leading-snug text-balance">
+        <p className="m-0 flex min-h-[2.7em] items-center justify-center font-hand text-[clamp(18px,5.3cqw,28px)] leading-[1.35] text-balance">
           {mode.tagline}
         </p>
-      </div>
-      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-3">
-        <RulesButton mode={mode.id} className="text-[clamp(17px,1.4vw,20px)]" />
-        <CrayonLink to={`/criar?modo=${mode.slug}`} variant={mode.button}>
-          Configurar
-          <span className="sr-only"> o modo {mode.name}</span>
-        </CrayonLink>
+        <div className="flex flex-col items-center gap-[2.5cqw]">
+          <RulesButton mode={mode.id} className="text-[clamp(16px,4.6cqw,24px)]" />
+          <CrayonLink
+            to={`/criar?modo=${mode.slug}`}
+            variant={mode.button}
+            className="min-h-[clamp(46px,12.5cqw,66px)]! px-[clamp(20px,7cqw,40px)]! text-[clamp(21px,6cqw,32px)]!"
+          >
+            Configurar
+            <span className="sr-only"> o modo {mode.name}</span>
+          </CrayonLink>
+        </div>
       </div>
     </li>
   );

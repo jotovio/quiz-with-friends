@@ -11,6 +11,8 @@ import type {
 import type { BankQuestion } from '../../../../shared/questions/catalog';
 import { planTrim } from '../../../../shared/questions/target';
 import { CrayonButton } from '../../ui/CrayonButton';
+import { InfoTip } from '../../ui/InfoTip';
+import { TIPS } from '../settings/tips';
 import { PaperDialog } from '../../ui/PaperDialog';
 import type { HostRequest } from '../../../../shared/events';
 import { KINDS, KindTag, RatingTag } from '../modes/modes';
@@ -109,15 +111,18 @@ export function LobbyQuestions({ mode, settings, questions, onCommand }: LobbyQu
         partida.
       </p>
       <div className="flex flex-wrap items-end justify-center gap-3">
-        <label htmlFor={targetId} className="flex flex-col items-center gap-1 text-lg">
-          Quantidade desejada
+        <div className="flex flex-col items-center gap-1 text-lg">
+          <span className="inline-flex items-center gap-2">
+            <label htmlFor={targetId}>Quantidade desejada</label>
+            <InfoTip label="Como funciona a quantidade desejada" text={TIPS.target} />
+          </span>
           <TargetInput
             key={`${target}-${pendingTrim === null}`}
             id={targetId}
             target={target}
             onCommit={changeTarget}
           />
-        </label>
+        </div>
         <button type="button" className={smallButton} onClick={() => setDialog('bank')}>
           Banco de perguntas
         </button>

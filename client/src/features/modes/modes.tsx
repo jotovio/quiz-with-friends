@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { SCORING } from '../../../../shared/game/scoring';
 import type { GameMode, QuestionKind } from '../../../../shared/game/types';
 import { CrayonButton, type ButtonVariant } from '../../ui/CrayonButton';
 import { PaperDialog } from '../../ui/PaperDialog';
@@ -19,7 +18,6 @@ export interface ModeInfo {
     /** Como a partida acontece, passo a passo. */
     steps: string[];
     /** Detalhes que costumam gerar dúvida. */
-    tips: string[];
   };
   /** Fundo do cartão, cor de destaque e cor do texto sobre o destaque. */
   paper: string;
@@ -32,8 +30,6 @@ export interface ModeInfo {
   /** Aviso na TV durante as respostas. */
   answerHint: string;
 }
-
-const POINTS = `Cada voto vale ${SCORING.pointsPerVote} pontos. A mais votada de cada pergunta ganha ${SCORING.topAnswerBonus} pontos de bônus (${SCORING.twoWayTieBonus} para cada uma, se duas empatarem).`;
 
 export const MODES: Record<GameMode, ModeInfo> = {
   classic: {
@@ -49,11 +45,6 @@ export const MODES: Record<GameMode, ModeInfo> = {
         'Depois, as respostas aparecem na TV, uma pergunta por vez.',
         'Cada um vota pelo celular na resposta mais engraçada. Não vale votar na própria.',
         'No fim, o pódio mostra quem recebeu mais votos.',
-      ],
-      tips: [
-        POINTS,
-        'Com as respostas anônimas ligadas, ninguém sabe quem escreveu o quê até o fim da votação de cada pergunta.',
-        'A votação pode acontecer depois de cada pergunta ou só no final, como você preferir.',
       ],
     },
     paper: 'bg-postit',
@@ -77,11 +68,6 @@ export const MODES: Record<GameMode, ModeInfo> = {
         'O resultado mostra a pessoa mais escolhida e quantos votos cada um recebeu.',
         'No fim, o pódio mostra quem foi escolhido mais vezes.',
       ],
-      tips: [
-        `Cada escolha recebida vale ${SCORING.pointsPerVote} pontos. A pessoa mais escolhida em cada situação ganha ${SCORING.topAnswerBonus} pontos de bônus.`,
-        'Ninguém fica sabendo quem escolheu quem: só a contagem aparece.',
-        'O resultado pode aparecer depois de cada situação ou só no final.',
-      ],
     },
     paper: 'bg-sky',
     accent: 'var(--color-crayon-blue)',
@@ -104,11 +90,6 @@ export const MODES: Record<GameMode, ModeInfo> = {
         'As cartas aparecem na TV sem mostrar quem jogou cada uma.',
         'Todos votam na carta mais engraçada; os autores aparecem quando a votação termina.',
       ],
-      tips: [
-        POINTS,
-        'A mão ganha duas cartas novas a cada pergunta. Dá para trocar a mão inteira, conforme o limite da sala.',
-        'Na modalidade +18 entram cartas de humor pesado. Use só com adultos.',
-      ],
     },
     paper: 'bg-[#F4E9FF]',
     accent: 'var(--color-crayon-purple)',
@@ -130,11 +111,6 @@ export const MODES: Record<GameMode, ModeInfo> = {
         'Cartas: cada um joga uma carta da própria mão, e todos votam na mais engraçada.',
         'Votação: cada um escolhe uma pessoa da roda, e a contagem já é o resultado.',
         'No fim, o pódio soma os pontos de todas as perguntas.',
-      ],
-      tips: [
-        POINTS,
-        'Dá para escrever perguntas próprias, pegar perguntas prontas do banco ou pedir para o jogo completar a quantidade que você quiser.',
-        'Quando houver perguntas de cartas, cada um recebe uma mão no começo da partida.',
       ],
     },
     paper: 'bg-[#E4F6E8]',
@@ -374,9 +350,8 @@ export function ModeArt({ mode, className = '' }: { mode: GameMode; className?: 
 }
 
 /**
- * As regras de um modo como um pequeno guia: a abertura em destaque, as etapas numeradas em
- * blocos ligados por uma linha e as observações numa seção própria. Os textos são os mesmos
- * de MODES; aqui só muda a apresentação.
+ * As regras de um modo como um pequeno guia: a abertura em destaque e as etapas numeradas em
+ * blocos ligados por uma linha. Só as regras: nada de observações extras aqui.
  */
 function RulesGuide({ mode }: { mode: GameMode }) {
   const info = MODES[mode];
@@ -418,42 +393,6 @@ function RulesGuide({ mode }: { mode: GameMode }) {
             </li>
           ))}
         </ol>
-      </section>
-
-      <section
-        aria-labelledby={`dicas-${info.slug}`}
-        className="flex flex-col gap-3 rounded-[16px_20px_14px_18px] border-2 border-dashed border-ink-soft/70 bg-white/70 px-4 py-4"
-      >
-        <h3
-          id={`dicas-${info.slug}`}
-          className="m-0 inline-flex items-center justify-center gap-2 text-[1.3em] leading-tight"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            className="size-[1em] shrink-0"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" />
-          </svg>
-          Bom saber
-        </h3>
-        <ul className="m-0 flex list-none flex-col gap-3 p-0">
-          {info.rules.tips.map((tip) => (
-            <li key={tip} className="flex items-start gap-3">
-              <span
-                aria-hidden="true"
-                className="mt-[0.45em] size-2.5 shrink-0 rotate-45 rounded-[2px] border-2 border-ink"
-                style={{ background: info.accent }}
-              />
-              <span className="corrido min-w-0 flex-1">{tip}</span>
-            </li>
-          ))}
-        </ul>
       </section>
     </div>
   );
