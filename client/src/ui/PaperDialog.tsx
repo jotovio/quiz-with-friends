@@ -25,12 +25,18 @@ export function PaperDialog({
 }: PaperDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  // Fechamentos pedidos pela própria tela (open passou a false): o aviso "close" que o navegador
+  // manda depois, numa tarefa separada, não deve fechar mais nada.
+  const closingByProp = useRef(0);
 
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
     if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
+    if (!open && dialog.open) {
+      closingByProp.current += 1;
+      dialog.close();
+    }
   }, [open]);
 
   // Com a janela aberta, a página de trás não rola; ao fechar (ou sumir), volta ao lugar.
@@ -40,7 +46,15 @@ export function PaperDialog({
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      onClose={onClose}
+      onClose={() => {
+        if (closingByProp.current > 0) {
+          closingByProp.current -= 1;
+          return;
+        }
+        // Aviso atrasado de um fechamento anterior, com a janela já aberta de novo: ignora.
+        if (ref.current?.open) return;
+        onClose();
+      }}
       onCancel={(event) => {
         event.preventDefault();
         onClose();
