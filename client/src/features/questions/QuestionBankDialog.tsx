@@ -1,5 +1,7 @@
 import { useId, useMemo, useState } from 'react';
-import type { QuestionKind } from '../../../../shared/game/types';
+import type { PackId, QuestionKind } from '../../../../shared/game/types';
+import { packName } from '../../../../shared/questions/packs';
+import { PackChips } from './PackChips';
 import {
   bankQuestions,
   type BankQuestion,
@@ -26,6 +28,9 @@ interface QuestionBankDialogProps {
   onRemove: (bankId: string) => void;
   /** A sala já chegou ao limite de perguntas. */
   full: boolean;
+  /** Pacotes temáticos escolhidos para a sala (vazio: todos). */
+  packs: readonly PackId[];
+  onPacksChange: (packs: PackId[]) => void;
 }
 
 /**
@@ -40,6 +45,8 @@ export function QuestionBankDialog({
   onAdd,
   onRemove,
   full,
+  packs,
+  onPacksChange,
 }: QuestionBankDialogProps) {
   const [kind, setKind] = useState<QuestionKind>(kinds[0] ?? 'write');
   const [filter, setFilter] = useState<RatingFilter>('normal');
@@ -48,10 +55,10 @@ export function QuestionBankDialog({
   const current = kinds.includes(kind) ? kind : (kinds[0] ?? 'write');
   const list = useMemo(() => {
     const term = search.trim().toLocaleLowerCase('pt-BR');
-    return bankQuestions(current, filter).filter(
+    return bankQuestions(current, filter, packs).filter(
       (question) => !term || question.text.toLocaleLowerCase('pt-BR').includes(term),
     );
-  }, [current, filter, search]);
+  }, [current, filter, search, packs]);
   const added = list.filter((question) => selected.has(question.id)).length;
 
   return (
@@ -123,6 +130,8 @@ export function QuestionBankDialog({
         />
       </div>
 
+      <PackChips value={packs} onChange={onPacksChange} className="text-lg" />
+
       <p role="status" className="m-0 text-lg text-ink-soft">
         {list.length} {list.length === 1 ? 'pergunta' : 'perguntas'}
         {added > 0 && ` · ${added} já na sala`}
@@ -144,7 +153,12 @@ export function QuestionBankDialog({
             >
               <span className="flex min-w-0 flex-1 flex-col items-center gap-1">
                 <span className="leading-snug">{question.text}</span>
-                <RatingTag rating={question.rating} className="text-sm" />
+                <span className="flex flex-wrap items-center justify-center gap-2">
+                  <RatingTag rating={question.rating} className="text-sm" />
+                  <span className="text-[max(14px,0.8em)] text-ink-soft">
+                    {question.packs.map(packName).join(' · ')}
+                  </span>
+                </span>
               </span>
               {inRoom ? (
                 <button

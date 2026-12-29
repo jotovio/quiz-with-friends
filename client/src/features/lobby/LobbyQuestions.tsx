@@ -324,6 +324,10 @@ export function LobbyQuestions({ mode, settings, questions, onCommand }: LobbyQu
           selected={bankIds}
           full={full}
           onAdd={(question) => addFromBank([question])}
+          packs={settings.packs}
+          onPacksChange={(packs) =>
+            onCommand({ command: { type: 'update_settings', settings: { packs } } })
+          }
           onRemove={(bankId) => {
             const question = questions.find((item) => item.bankId === bankId);
             if (question && questions.length > 1) {
@@ -380,6 +384,10 @@ export function LobbyQuestions({ mode, settings, questions, onCommand }: LobbyQu
           current={questions.length}
           target={target ?? questions.length}
           selected={bankIds}
+          packs={settings.packs}
+          onPacksChange={(packs) =>
+            onCommand({ command: { type: 'update_settings', settings: { packs } } })
+          }
           onComplete={(list) => {
             addFromBank(list);
             setDialog(null);

@@ -8,6 +8,7 @@ import { CrayonButton, CrayonLink } from '../ui/CrayonButton';
 import { Logo } from '../ui/Logo';
 import { PaperCard } from '../ui/PaperCard';
 import { MODE_LIST, ModeArt, RulesButton, type ModeInfo } from '../features/modes/modes';
+import { QuickMatchDialog } from '../features/quick/QuickMatch';
 
 const STEPS = ['1. Escolham o modo', '2. Respondam pelo celular', '3. Votem e vejam o pódio'];
 
@@ -19,6 +20,7 @@ export function Home() {
   const errorId = useId();
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [quick, setQuick] = useState(false);
 
   function handleJoin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -41,13 +43,32 @@ export function Home() {
         </p>
       </header>
 
+      <section aria-labelledby="partida-rapida" className="mx-auto w-full max-w-3xl">
+        <PaperCard color="postit" tilt={-0.8} tape="rgb(59 125 216 / 0.6)">
+          <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-between sm:gap-6">
+            <div className="flex flex-col items-center gap-1 sm:items-start">
+              <h2 id="partida-rapida" className="m-0 text-[clamp(30px,3.2vw,42px)] leading-tight">
+                Partida rápida
+              </h2>
+              <p className="m-0 text-[clamp(18px,1.8vw,22px)] leading-snug sm:text-left">
+                Escolha o modo e a quantidade: as perguntas saem do banco.
+              </p>
+            </div>
+            <CrayonButton variant="green" onClick={() => setQuick(true)} className="shrink-0">
+              Jogar agora
+            </CrayonButton>
+          </div>
+        </PaperCard>
+        <QuickMatchDialog open={quick} onClose={() => setQuick(false)} />
+      </section>
+
       <section aria-labelledby="modos" className="flex flex-col gap-8">
         <div className="flex flex-col items-center gap-1">
           <h2 id="modos" className="m-0 text-[clamp(32px,3.4vw,44px)] leading-tight">
             Criar uma sala
           </h2>
           <p className="m-0 text-[clamp(19px,1.9vw,24px)] leading-snug text-ink-soft">
-            Escolha o modo de jogo.
+            Ou monte a sala personalizada: escolha o modo de jogo.
           </p>
         </div>
         {/* Quatro quadrados iguais: uma coluna no celular, 2 × 2 a partir do tablet deitado e os quatro

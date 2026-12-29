@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import type { QuestionKind } from '../../../../shared/game/types';
+import type { PackId, QuestionKind } from '../../../../shared/game/types';
+import { PackChips } from './PackChips';
 import {
   availableBankCount,
   drawBankQuestions,
@@ -28,6 +29,9 @@ interface CompleteDialogProps {
   selected: ReadonlySet<string>;
   /** Recebe as perguntas sorteadas, já sem repetição. */
   onComplete: (questions: BankQuestion[]) => void;
+  /** Pacotes temáticos escolhidos para a sala (vazio: todos). */
+  packs: readonly PackId[];
+  onPacksChange: (packs: PackId[]) => void;
 }
 
 /**
@@ -44,12 +48,14 @@ export function CompleteDialog({
   target,
   selected,
   onComplete,
+  packs,
+  onPacksChange,
 }: CompleteDialogProps) {
   const [content, setContent] = useState<RatingFilter>('normal');
   const [chosenKinds, setChosenKinds] = useState<QuestionKind[]>([...kinds]);
   const useKinds = chosenKinds.filter((kind) => kinds.includes(kind));
   const missing = Math.max(0, target - current);
-  const available = availableBankCount(useKinds, content, selected);
+  const available = availableBankCount(useKinds, content, selected, packs);
   const short = available < missing;
   const count = Math.min(missing, available);
 
@@ -66,7 +72,9 @@ export function CompleteDialog({
           <CrayonButton
             variant="green"
             disabled={count === 0}
-            onClick={() => onComplete(drawBankQuestions(useKinds, content, count, selected))}
+            onClick={() =>
+              onComplete(drawBankQuestions(useKinds, content, count, selected, Math.random, packs))
+            }
           >
             {short ? `Adicionar as ${count} disponíveis` : `Completar com ${count}`}
           </CrayonButton>
@@ -80,6 +88,7 @@ export function CompleteDialog({
         Escolha quais tipos de conteúdo deseja utilizar para completar a quantidade configurada de{' '}
         {target} perguntas. Faltam <strong>{missing}</strong>.
       </p>
+      <PackChips value={packs} onChange={onPacksChange} />
 
       <fieldset className="m-0 flex flex-col items-center gap-2 border-0 p-0">
         <legend className="mb-2 p-0">Conteúdo</legend>

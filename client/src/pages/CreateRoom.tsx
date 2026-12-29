@@ -46,6 +46,8 @@ import {
   RulesButton,
 } from '../features/modes/modes';
 import { ThemePicker } from '../features/themes/ThemePicker';
+import { PackChips } from '../features/questions/PackChips';
+import { rememberHostName } from '../features/quick/QuickMatch';
 import { lastTheme, useTheme } from '../features/themes/theme';
 
 const SHUFFLE_LABELS: Array<[ShuffleOrder, string]> = [
@@ -413,6 +415,7 @@ export function CreateRoom() {
       roomCode: result.roomCode,
       displayToken: result.displayToken,
     });
+    rememberHostName(draft.hostName);
     localStorage.removeItem(DRAFT_KEY);
     navigate('/host');
   }
@@ -867,6 +870,12 @@ export function CreateRoom() {
               </FieldSetting>
             </div>
 
+            <PackChips
+              value={draft.packs}
+              onChange={(packs) => update({ packs })}
+              tip={TIPS.packs}
+              className="text-[clamp(18px,1.7vw,20px)]"
+            />
             <div className="flex flex-wrap justify-center gap-3">
               <button
                 type="button"
@@ -937,6 +946,8 @@ export function CreateRoom() {
             selected={bankIds}
             full={bankFull}
             onAdd={(question) => addFromBank([question])}
+            packs={draft.packs}
+            onPacksChange={(packs) => update({ packs })}
             onRemove={(bankId) => {
               const questions = draft.questions.filter((question) => question.bankId !== bankId);
               // A lista nunca fica vazia: sobra um campo em branco para escrever.
@@ -952,6 +963,8 @@ export function CreateRoom() {
             current={filled.length}
             target={target ?? filled.length}
             selected={bankIds}
+            packs={draft.packs}
+            onPacksChange={(packs) => update({ packs })}
             onComplete={(list) => {
               addFromBank(list);
               setDialog(null);

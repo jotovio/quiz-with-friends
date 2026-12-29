@@ -253,7 +253,7 @@ export function AdminBar({
             </CrayonButton>
           }
         >
-          <HostPlayerCard view={view} hostJoinKey={hostJoinKey} />
+          {dialog === 'player' && <HostPlayerCard view={view} hostJoinKey={hostJoinKey} />}
         </PaperDialog>
       )}
 
@@ -261,7 +261,8 @@ export function AdminBar({
         open={dialog === 'night'}
         title="Placar da noite"
         wide
-        onClose={() => setDialog(null)}
+        // Fechar esta janela para abrir a confirmação não pode fechar a confirmação também.
+        onClose={() => setDialog((current) => (current === 'night' ? null : current))}
         actions={
           <>
             <CrayonButton variant="white" onClick={() => setDialog('reset')}>
@@ -277,7 +278,7 @@ export function AdminBar({
           Os pontos de todas as partidas seguidas desta sala, somados. Quem faltou a uma partida
           continua com o que já tinha; quem chegou agora começa do zero.
         </p>
-        <NightBoard night={view.night} size="20px" />
+        {dialog === 'night' && <NightBoard night={view.night} size="20px" />}
       </PaperDialog>
 
       <PaperDialog

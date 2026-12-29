@@ -46,6 +46,8 @@ export function PlayerResults({ view }: { view: GameView }) {
   const me = view.me?.playerId ?? null;
   // Os tomates valem só com o pódio aberto na TV (o servidor confere a mesma coisa).
   const open = view.phase === 'podium';
+  // O administrador que também joga não lança tomates (a regra de sempre do pódio).
+  const hostPlayer = view.players.some((player) => player.id === me && player.isHost);
 
   if (showing) {
     return (
@@ -116,14 +118,16 @@ export function PlayerResults({ view }: { view: GameView }) {
             startedAt={view.phaseStartedAt}
             live={false}
             compact
-            armed={open}
+            armed={open && !hostPlayer}
             onThrow={throwAt}
           />
           <p className="m-0 inline-flex items-center gap-2 text-lg text-ink-soft">
             <ItemSprite item="tomato" className="size-8 shrink-0" />
-            {open
-              ? 'Toque em quem está no pódio para jogar um tomate!'
-              : 'A TV está mostrando a lista completa: os tomates voltam junto com o pódio.'}
+            {hostPlayer
+              ? 'Como administrador, você só assiste aos tomates voando.'
+              : open
+                ? 'Toque em quem está no pódio para jogar um tomate!'
+                : 'A TV está mostrando a lista completa: os tomates voltam junto com o pódio.'}
           </p>
           <p role="alert" className="m-0 min-h-[1.5em] text-lg text-crayon-red">
             {error}
