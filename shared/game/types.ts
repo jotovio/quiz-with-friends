@@ -77,6 +77,8 @@ export interface GameSettings {
    * da votação daquela pergunta. (No Cartas Sem Filtro, as cartas são sempre anônimas.)
    */
   anonymousAnswers: boolean;
+  /** Votação anônima: nenhuma tela recebe quem já votou ou escolheu, só quantos. */
+  anonymousVotes: boolean;
   /** Perguntas de votação: o jogador pode escolher a si mesmo. */
   allowSelfVote: boolean;
   /** Perguntas de escrita e de cartas: o jogador pode votar na própria resposta. */

@@ -7,6 +7,13 @@ import {
   type ConfigQuestion,
   type RoomConfig,
 } from '../../shared/quizpack/quizpack';
+import { findBankQuestion } from '../../shared/questions/catalog';
+
+/** Uma pergunta do banco exatamente como está no catálogo. */
+const fromBank = (id: string): ConfigQuestion => {
+  const original = findBankQuestion(id)!;
+  return { text: original.text, kind: original.kind, rating: original.rating, bankId: id };
+};
 
 /** Pergunta de cartas normal (o tipo do modo da sala de exemplo). */
 const card = (text: string, extra: Partial<ConfigQuestion> = {}): ConfigQuestion => ({
@@ -36,6 +43,7 @@ const CONFIG: RoomConfig = {
     resetHandEachQuestion: true,
     handResetLimit: null,
     anonymousAnswers: true,
+    anonymousVotes: true,
     allowSelfVote: false,
     allowOwnAnswerVote: true,
     shuffleOrder: 'bank',
@@ -44,13 +52,14 @@ const CONFIG: RoomConfig = {
   questions: [
     card('Qual seria o pior nome para um cachorro?'),
     card('  Espaços  no começo, no meio   e no fim  ', { rating: 'adult' }),
-    card('Complete a frase:\n"Eu nunca..."\n\nResponda rápido!', { bankId: 'cn001' }),
+    card('Complete a frase:\n"Eu nunca..."\n\nResponda rápido!'),
     card('Acentuação: ação, pão, você, crème brûlée, ñ, ü — e emoji 🐶🎉'),
     card('Pontuação estranha?!... (sim) [não] {talvez} <b>negrito?</b> & "aspas" \'simples\'', {
       rating: 'adult',
-      bankId: 'ca002',
     }),
     card('Tabulação\taqui'),
+    fromBank('cn001'),
+    fromBank('ca002'),
   ],
 };
 
@@ -85,7 +94,7 @@ describe('exportar e importar (.quizpack)', () => {
   it('o arquivo tem o formato e a versão, e não tem jogadores, respostas nem votos', () => {
     const document = JSON.parse(exported()) as JsonDocument;
     expect(document.format).toBe('quizpack');
-    expect(document.version).toBe(5);
+    expect(document.version).toBe(6);
     expect(document.room.settings.answerTimeLimitSec).toBe(45);
     expect(document.room.questions[2]).toEqual({ order: 3, ...CONFIG.questions[2] });
     expect(exported()).not.toMatch(/"(players|answers|votes|scores|\w*token)"/i);
@@ -113,7 +122,13 @@ describe('exportar e importar (.quizpack)', () => {
   /** Volta o documento atual para o formato da versão 4 (antes dos tipos de pergunta). */
   const toV4 = (d: JsonDocument) => {
     d.version = 4;
-    for (const key of ['allowSelfVote', 'allowOwnAnswerVote', 'shuffleOrder', 'questionTarget']) {
+    for (const key of [
+      'allowSelfVote',
+      'allowOwnAnswerVote',
+      'shuffleOrder',
+      'questionTarget',
+      'anonymousVotes',
+    ]) {
       delete d.room.settings[key];
     }
     for (const question of d.room.questions) {
@@ -256,7 +271,7 @@ describe('arquivos inválidos são recusados com uma mensagem clara', () => {
 
   it('outro formato ou versão desconhecida', () => {
     expect(rejectionOf(tampered((d) => (d.format = 'kahoot')))).toMatch(/não é uma configuração/);
-    expect(rejectionOf(tampered((d) => (d.version = 6)))).toMatch(/versão mais nova/);
+    expect(rejectionOf(tampered((d) => (d.version = 7)))).toMatch(/versão mais nova/);
     expect(rejectionOf(tampered((d) => (d.version = '1')))).toMatch(/versão do arquivo é inválida/);
     expect(rejectionOf(tampered((d) => (d.version = 0)))).toMatch(/versão do arquivo é inválida/);
   });
@@ -337,7 +352,7 @@ describe('arquivos inválidos são recusados com uma mensagem clara', () => {
   });
 });
 
-describe('exportar e importar salas de cada modo (versão 5)', () => {
+describe('exportar e importar salas de cada modo (versão 5 e 6)', () => {
   const base = CONFIG.settings;
   const room = (mode: RoomConfig['mode'], questions: ConfigQuestion[]): RoomConfig => ({
     ...CONFIG,
@@ -352,28 +367,23 @@ describe('exportar e importar salas de cada modo (versão 5)', () => {
   };
 
   const classic = room('classic', [
-    { text: 'Pior nome para um peixe?', kind: 'write', rating: 'normal', bankId: 'wn010' },
+    fromBank('wn010'),
     { text: 'O que nunca se diz no primeiro encontro?', kind: 'write', rating: 'adult' },
   ]);
   const cards = room('cards', [
-    { text: 'O segredo do churrasco é ______.', kind: 'cards', rating: 'normal', bankId: 'cn004' },
+    fromBank('cn004'),
     { text: 'Minha terapeuta desistiu por causa de ______.', kind: 'cards', rating: 'adult' },
   ]);
   const likely = room('likely', [
     { text: 'Quem dormiria no próprio aniversário?', kind: 'vote', rating: 'normal' },
-    {
-      text: 'Quem já mandou mensagem para o ex bêbado?',
-      kind: 'vote',
-      rating: 'adult',
-      bankId: 'va003',
-    },
+    fromBank('va003'),
   ]);
   const custom: RoomConfig = {
     ...room('custom', [
       { text: 'Escrita minha?', kind: 'write', rating: 'normal' },
-      { text: 'Votação do banco?', kind: 'vote', rating: 'adult', bankId: 'va011' },
-      { text: 'Carta do banco ______.', kind: 'cards', rating: 'normal', bankId: 'cn020' },
-      { text: 'Outra escrita +18?', kind: 'write', rating: 'adult', bankId: 'wa005' },
+      fromBank('va011'),
+      fromBank('cn020'),
+      fromBank('wa005'),
       { text: 'Carta minha ______.', kind: 'cards', rating: 'adult' },
       { text: 'Votação minha?', kind: 'vote', rating: 'normal' },
     ]),
@@ -449,7 +459,13 @@ describe('exportar e importar salas de cada modo (versão 5)', () => {
   it('arquivos da versão 4 viram perguntas normais do tipo do modo, com as regras de antes', () => {
     const document = JSON.parse(exported(likely)) as JsonDocument;
     document.version = 4;
-    for (const key of ['allowSelfVote', 'allowOwnAnswerVote', 'shuffleOrder', 'questionTarget']) {
+    for (const key of [
+      'allowSelfVote',
+      'allowOwnAnswerVote',
+      'shuffleOrder',
+      'questionTarget',
+      'anonymousVotes',
+    ]) {
       delete document.room.settings[key];
     }
     for (const question of document.room.questions) {
@@ -471,5 +487,54 @@ describe('exportar e importar salas de cada modo (versão 5)', () => {
     // Um arquivo da versão 4 não tinha o modo Personalizado.
     document.room.mode = 'custom';
     expect(rejectionOf(JSON.stringify(document))).toMatch(/tipo da pergunta/);
+  });
+});
+
+describe('versão 6: votação anônima, perguntas do banco e quantidade desejada', () => {
+  const base: RoomConfig = {
+    ...CONFIG,
+    mode: 'classic',
+    settings: { ...CONFIG.settings, questionTarget: 3, anonymousVotes: true },
+    questions: [fromBank('wn001'), { text: 'Minha?', kind: 'write', rating: 'normal' }],
+  };
+
+  it('a votação anônima vai e volta no arquivo', () => {
+    const result = parseQuizpack(exported(base));
+    expect(result.ok && result.config.settings.anonymousVotes).toBe(true);
+  });
+
+  it('uma pergunta do banco alterada é recusada, com a mensagem certa', () => {
+    const document = JSON.parse(exported(base)) as JsonDocument;
+    document.room.questions[0].text = 'Texto mexido?';
+    expect(rejectionOf(JSON.stringify(document))).toMatch(/igual à original/);
+    document.room.questions[0].text = base.questions[0]!.text;
+    document.room.questions[0].rating = 'adult';
+    expect(rejectionOf(JSON.stringify(document))).toMatch(/igual à original/);
+  });
+
+  it('mais perguntas do que a quantidade desejada é recusado', () => {
+    const document = JSON.parse(exported(base)) as JsonDocument;
+    document.room.settings.questionTarget = 1;
+    expect(rejectionOf(JSON.stringify(document))).toMatch(/mais do que a quantidade desejada/);
+  });
+
+  it('arquivos da versão 5 ganham a votação anônima desligada e não perdem perguntas', () => {
+    const document = JSON.parse(exported(base)) as JsonDocument;
+    document.version = 5;
+    delete document.room.settings.anonymousVotes;
+    // Na 1.5.0 dava para mudar a classificação de uma pergunta do banco...
+    document.room.questions[0].rating = 'adult';
+    // ...e ficar com mais perguntas do que a quantidade desejada.
+    document.room.settings.questionTarget = 1;
+    const result = parseQuizpack(JSON.stringify(document));
+    if (!result.ok) throw new Error(result.error);
+    expect(result.config.settings.anonymousVotes).toBe(false);
+    expect(result.config.settings.questionTarget).toBe(2);
+    expect(result.config.questions[0]).toEqual({
+      text: base.questions[0]!.text,
+      kind: 'write',
+      rating: 'adult',
+    });
+    expect(result.config.questions[1]).toEqual(base.questions[1]);
   });
 });

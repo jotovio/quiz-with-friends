@@ -2,7 +2,7 @@ import { randomBytes, randomInt } from 'node:crypto';
 import { nanoid } from 'nanoid';
 import type { z } from 'zod';
 import { applyCommand, createGame } from '../../shared/game/machine';
-import { checkThrow, drawThrowItem, THROW_RULES } from '../../shared/game/throws';
+import { allowThrow, checkThrow, drawThrowItem, throwId } from '../../shared/game/throws';
 import {
   definedQuestion,
   definedSettings,
@@ -54,8 +54,10 @@ interface Room {
   finishedAt: number | null;
   /** Quadro de desenho da sala de espera. */
   board: Board;
-  /** Último lançamento de cada jogador no pódio, para o intervalo mínimo. */
-  lastThrowAt: Map<string, number>;
+  /** Horários dos últimos lançamentos de cada jogador (para o limite). */
+  recentThrows: Map<string, number[]>;
+  /** Ids de lançamentos já aceitos, para não repetir o mesmo duas vezes. */
+  throwIds: Set<string>;
 }
 
 export interface RoomManagerOptions {
@@ -162,7 +164,8 @@ export class RoomManager {
       hostSeenAt: now,
       finishedAt: null,
       board: new Board(),
-      lastThrowAt: new Map(),
+      recentThrows: new Map(),
+      throwIds: new Set(),
     };
 
     return {
@@ -246,21 +249,26 @@ export class RoomManager {
    * Lançamento no pódio: confere as regras e o intervalo mínimo do jogador e sorteia o
    * objeto. Não muda a partida; quem chama envia o evento para todos os aparelhos.
    */
-  throwAt(playerId: string, targetId: string): Result<ThrowEvent> {
+  throwAt(playerId: string, targetId: string, ref?: string): Result<ThrowEvent> {
     const room = this.room;
     if (!room) return fail('not_found', ROOM_NOT_FOUND);
     const now = this.now();
     const refused = checkThrow(room.state, playerId, targetId, now);
     if (refused) return { ok: false, error: refused };
-    const last = room.lastThrowAt.get(playerId);
-    if (last !== undefined && now - last < THROW_RULES.cooldownMs) {
+    const allowed = allowThrow(room.recentThrows.get(playerId) ?? [], now);
+    if (!allowed.ok) {
       return fail('rate_limited', 'Calma! Espere um instante para lançar de novo.');
     }
-    room.lastThrowAt.set(playerId, now);
+    const id = ref === undefined ? this.newId() : throwId(playerId, ref);
+    if (room.throwIds.has(id)) return fail('invalid_input', 'Esse lançamento já foi feito.');
+    room.recentThrows.set(playerId, allowed.recent);
+    // Só os ids recentes importam (para não repetir um lançamento reenviado).
+    if (room.throwIds.size > 2_000) room.throwIds.clear();
+    room.throwIds.add(id);
     return {
       ok: true,
       value: {
-        id: this.newId(),
+        id,
         byId: playerId,
         targetId,
         item: drawThrowItem(this.random),

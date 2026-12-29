@@ -10,8 +10,13 @@ import type { GameError, GameState, Phase, ThrowItem } from './types';
  */
 
 export const THROW_RULES = {
-  /** Intervalo mínimo entre dois lançamentos do mesmo jogador. */
-  cooldownMs: 700,
+  /**
+   * Limite por jogador: dá para lançar vários seguidos, bem rápido, mas não sem parar.
+   * No máximo `burst` lançamentos a cada `windowMs`, com pelo menos `minGapMs` entre dois.
+   */
+  burst: 8,
+  windowMs: 2_000,
+  minGapMs: 80,
   /** Chance de sair um objeto especial no lugar do tomate (dividida entre eles). */
   specialChance: 0.04,
   /** Objetos especiais, todos com a mesma chance entre si. */
@@ -52,6 +57,27 @@ export function checkThrow(
     return { code: 'invalid_input', message: 'Escolha alguém que está no pódio.' };
   }
   return null;
+}
+
+/**
+ * Confere o limite de lançamentos de um jogador. `recent` são os horários dos últimos
+ * lançamentos aceitos; a resposta traz a lista atualizada quando o lançamento vale.
+ * O servidor decide com esta função, e o celular usa a mesma para nem enviar o excesso.
+ */
+export function allowThrow(
+  recent: readonly number[],
+  now: number,
+): { ok: true; recent: number[] } | { ok: false } {
+  const inWindow = recent.filter((at) => now - at < THROW_RULES.windowMs);
+  const last = inWindow[inWindow.length - 1];
+  if (last !== undefined && now - last < THROW_RULES.minGapMs) return { ok: false };
+  if (inWindow.length >= THROW_RULES.burst) return { ok: false };
+  return { ok: true, recent: [...inWindow, now] };
+}
+
+/** Id de um lançamento: o celular cria a referência para animar antes da resposta. */
+export function throwId(playerId: string, ref: string): string {
+  return `${playerId}.${ref}`;
 }
 
 /** Sorteia o objeto do lançamento: quase sempre um tomate. */

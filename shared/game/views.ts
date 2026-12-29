@@ -44,10 +44,27 @@ export interface PublicPlayer {
 }
 
 export interface Progress {
-  /** Quem já respondeu ou votou (só quem, nunca o quê). */
+  /**
+   * Quem já respondeu ou votou (só quem, nunca o quê). Vazio quando é um voto e a votação
+   * é anônima: aí só a contagem sai do servidor.
+   */
   doneIds: string[];
+  /** Quantos já responderam ou votaram. */
+  doneCount: number;
   /** Quem ainda deveria responder ou votar. */
   expectedIds: string[];
+  /** Votação anônima: a lista de quem já votou não é enviada. */
+  anonymous: boolean;
+}
+
+/** Monta o progresso; com a votação anônima, um voto vira só um número. */
+function progressOf(doneIds: string[], expectedIds: string[], anonymous: boolean): Progress {
+  return {
+    doneIds: anonymous ? [] : doneIds,
+    doneCount: doneIds.length,
+    expectedIds,
+    anonymous,
+  };
 }
 
 export interface RevealedAnswer {
@@ -371,19 +388,22 @@ export function buildView(state: GameState, role: ViewRole, playerId?: string): 
           deadline: state.answerWindow?.deadline ?? null,
         }
       : null,
+    // Numa pergunta de votação, responder já é votar: com a votação anônima, só a contagem.
     answerProgress: answering
-      ? {
-          doneIds: playersWhoAnswered(state, question.id),
-          expectedIds: activePlayers(state).map((item) => item.id),
-        }
+      ? progressOf(
+          playersWhoAnswered(state, question.id),
+          activePlayers(state).map((item) => item.id),
+          state.settings.anonymousVotes && question.kind === 'vote',
+        )
       : null,
     reveal: inReveal ? revealView(state, state.viewIndex) : null,
     voteProgress:
       inReveal && question && state.phase !== 'revealing' && question.kind !== 'vote'
-        ? {
-            doneIds: playersWhoVoted(state, question.id),
-            expectedIds: eligibleVoters(state, question.id),
-          }
+        ? progressOf(
+            playersWhoVoted(state, question.id),
+            eligibleVoters(state, question.id),
+            state.settings.anonymousVotes,
+          )
         : null,
     ranking,
     review: role === 'host' && inResults ? reviewOf(state) : null,

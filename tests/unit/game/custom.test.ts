@@ -3,7 +3,14 @@ import { HAND_RULES } from '../../../shared/game/cards';
 import { applyCommand, createGame } from '../../../shared/game/machine';
 import { PODIUM_CUES } from '../../../shared/game/podium';
 import { computeRanking } from '../../../shared/game/ranking';
-import { checkThrow, drawThrowItem, podiumTargets, THROW_RULES } from '../../../shared/game/throws';
+import {
+  allowThrow,
+  checkThrow,
+  drawThrowItem,
+  podiumTargets,
+  THROW_RULES,
+} from '../../../shared/game/throws';
+import { planTrim } from '../../../shared/questions/target';
 import type {
   Actor,
   Command,
@@ -13,9 +20,16 @@ import type {
   QuestionKind,
 } from '../../../shared/game/types';
 import { buildView } from '../../../shared/game/views';
+import { findBankQuestion } from '../../../shared/questions/catalog';
 import { actWith, guest, host, NOW, player, seeded } from './helpers';
 
 const PEOPLE = ['ana', 'bia', 'caio'];
+
+/** Uma pergunta do banco exatamente como está no catálogo. */
+function bank(id: string): QuestionInput {
+  const original = findBankQuestion(id)!;
+  return { text: original.text, kind: original.kind, rating: original.rating, bankId: id };
+}
 
 /** Sala Personalizada (ou de outro modo) com as perguntas indicadas e três jogadores. */
 function room(
@@ -225,27 +239,57 @@ describe('Personalizado: cada pergunta com a sua mecânica', () => {
     expect(classic.questions.at(-1)?.kind).toBe('write');
   });
 
-  it('a mesma pergunta do banco não entra duas vezes; editar o texto a torna própria', () => {
-    let state = room([{ text: 'Do banco?', kind: 'write', bankId: 'wn001' }]);
+  it('perguntas do banco: não entram duas vezes, não podem ser editadas, mas podem mudar de lugar e sair', () => {
+    let state = room([bank('wn001'), { text: 'Minha?', kind: 'write' }]);
+    expect(
+      refuse(state, host, { type: 'add_question', questionId: 'x', ...bank('wn001') }).message,
+    ).toMatch(/já está na lista/);
+    // Texto, tipo ou classificação diferentes do original: recusado.
+    for (const changed of [
+      { ...bank('wn002'), text: 'Texto mexido?' },
+      { ...bank('wn002'), rating: 'adult' as const },
+      { ...bank('wn002'), kind: 'vote' as const },
+      { ...bank('wn002'), bankId: 'wn999' },
+    ]) {
+      expect(refuse(state, host, { type: 'add_question', questionId: 'y', ...changed }).code).toBe(
+        'invalid_input',
+      );
+    }
+    // Editar uma pergunta do banco é recusado, mesmo só a classificação.
+    expect(
+      refuse(state, host, { type: 'edit_question', questionId: 'q1', text: 'Agora é minha?' })
+        .message,
+    ).toMatch(/não podem ser editadas/);
     expect(
       refuse(state, host, {
-        type: 'add_question',
-        questionId: 'x',
-        text: 'Do banco?',
-        kind: 'write',
-        bankId: 'wn001',
-      }).message,
-    ).toMatch(/já está na lista/);
-    state = run(state, host, {
-      type: 'edit_question',
-      questionId: 'q1',
-      text: 'Do banco?',
-      rating: 'adult',
-    });
-    expect(state.questions[0]).toMatchObject({ bankId: 'wn001', rating: 'adult' });
-    state = run(state, host, { type: 'edit_question', questionId: 'q1', text: 'Agora é minha?' });
-    expect(state.questions[0]!.bankId).toBeUndefined();
-    expect(state.questions[0]!.rating).toBe('adult');
+        type: 'edit_question',
+        questionId: 'q1',
+        text: bank('wn001').text,
+        rating: 'adult',
+      }).code,
+    ).toBe('invalid_input');
+    // As perguntas escritas à mão continuam editáveis.
+    state = run(state, host, { type: 'edit_question', questionId: 'q2', text: 'Minha, editada?' });
+    expect(state.questions[1]!.text).toBe('Minha, editada?');
+    // A do banco muda de lugar e sai da lista normalmente, sem perder a origem.
+    state = run(state, host, { type: 'move_question', questionId: 'q1', toIndex: 1 });
+    expect(state.questions.map((question) => question.bankId)).toEqual([undefined, 'wn001']);
+    state = run(state, host, { type: 'remove_question', questionId: 'q1' });
+    expect(state.questions).toHaveLength(1);
+    // Criar a sala com a mesma pergunta do banco duas vezes também é recusado.
+    expect(
+      createGame({
+        mode: 'custom',
+        roomCode: 'K7RX4P',
+        roomName: 'Sala',
+        hostName: 'João',
+        now: NOW,
+        questions: [
+          { id: 'a', ...bank('vn001') },
+          { id: 'b', ...bank('vn001') },
+        ],
+      }).ok,
+    ).toBe(false);
   });
 });
 
@@ -308,11 +352,11 @@ describe('Votar em si mesmo e na própria resposta', () => {
 describe('Embaralhar a ordem das perguntas', () => {
   const mixed: QuestionInput[] = [
     { text: 'Minha 1', kind: 'write' },
-    { text: 'Banco A', kind: 'write', bankId: 'wn001' },
+    bank('wn001'),
     { text: 'Minha 2', kind: 'vote' },
-    { text: 'Banco B', kind: 'vote', bankId: 'vn002' },
-    { text: 'Banco C', kind: 'cards', bankId: 'cn003' },
-    { text: 'Banco D', kind: 'write', bankId: 'wn004' },
+    bank('vn002'),
+    bank('cn003'),
+    bank('wn004'),
   ];
   const texts = (state: GameState) => state.questions.map((question) => question.text);
 
@@ -388,6 +432,31 @@ describe('Tomates no pódio', () => {
     expect(checkThrow(ranking, 'ana', 'bia', clock)).toBeNull();
   });
 
+  it('dá para lançar vários seguidos, rápido, mas com limite contra abuso', () => {
+    let recent: number[] = [];
+    const accepted: number[] = [];
+    // Um clique a cada 100 ms durante 3 segundos.
+    for (let at = 0; at < 3_000; at += 100) {
+      const result = allowThrow(recent, at);
+      if (result.ok) {
+        recent = result.recent;
+        accepted.push(at);
+      }
+    }
+    // Os primeiros cliques passam todos, sem esperar a animação anterior.
+    expect(accepted.slice(0, THROW_RULES.burst)).toEqual(
+      Array.from({ length: THROW_RULES.burst }, (_, index) => index * 100),
+    );
+    // Em qualquer janela, nunca mais do que o limite.
+    for (const at of accepted) {
+      const inWindow = accepted.filter((other) => other >= at && other < at + THROW_RULES.windowMs);
+      expect(inWindow.length).toBeLessThanOrEqual(THROW_RULES.burst);
+    }
+    // Dois cliques praticamente juntos (robô): o segundo é barrado.
+    const first = allowThrow([], 5_000);
+    expect(first.ok && allowThrow(first.recent, 5_010).ok).toBe(false);
+  });
+
   it('fora dos resultados, não há lançamento', () => {
     const state = run(room(['write']), host, { type: 'start_game' });
     expect(checkThrow(state, 'ana', 'bia', clock)?.code).toBe('wrong_phase');
@@ -428,5 +497,107 @@ describe('Pódio e lista completa', () => {
     const target = podiumTargets(state)[0]!;
     expect(checkThrow(state, 'ana', target, clock)).toBeNull();
     expect(refuse(state, host, { type: 'show_podium' }).code).toBe('wrong_phase');
+  });
+});
+
+describe('Quantidade desejada', () => {
+  const manual = (text: string): QuestionInput => ({ text, kind: 'write' });
+
+  it('ao diminuir, saem primeiro as do banco (do fim), depois as escritas à mão', () => {
+    const list = [
+      { id: 'm1' },
+      { id: 'b1', bankId: 'wn001' },
+      { id: 'm2' },
+      { id: 'b2', bankId: 'wn002' },
+      { id: 'm3' },
+    ];
+    expect(planTrim(list, 3).keep.map((item) => item.id)).toEqual(['m1', 'm2', 'm3']);
+    const tight = planTrim(list, 2);
+    expect(tight.keep.map((item) => item.id)).toEqual(['m1', 'm2']);
+    expect(tight.removedBank.map((item) => item.id)).toEqual(['b1', 'b2']);
+    expect(tight.removedManual.map((item) => item.id)).toEqual(['m3']);
+    expect(planTrim(list, 9).keep).toHaveLength(5);
+  });
+
+  it('o servidor ajusta a lista ao diminuir, recusa passar da meta e confere antes de começar', () => {
+    let state = room(
+      [manual('A?'), bank('wn001'), manual('B?'), bank('wn002'), bank('wn003')],
+      { questionTarget: 5 },
+      'classic',
+    );
+    expect(
+      refuse(state, host, { type: 'add_question', questionId: 'x', text: 'C?' }).message,
+    ).toMatch(/já tem as 5 perguntas desejadas/);
+    state = run(state, host, { type: 'update_settings', settings: { questionTarget: 3 } });
+    expect(state.questions.map((question) => question.text)).toEqual([
+      'A?',
+      bank('wn001').text,
+      'B?',
+    ]);
+    state = run(state, host, { type: 'update_settings', settings: { questionTarget: 1 } });
+    expect(state.questions.map((question) => question.text)).toEqual(['A?']);
+    // Aumentar não inventa perguntas nem repete nenhuma.
+    state = run(state, host, { type: 'update_settings', settings: { questionTarget: 4 } });
+    expect(state.questions).toHaveLength(1);
+    state = run(state, host, { type: 'add_question', questionId: 'n', ...bank('wn001') });
+    expect(state.questions).toHaveLength(2);
+    // Criar uma sala com mais perguntas do que a meta é recusado.
+    const over = createGame({
+      mode: 'classic',
+      roomCode: 'K7RX4P',
+      roomName: 'Sala',
+      hostName: 'João',
+      now: NOW,
+      questions: [
+        { id: 'a', text: 'A?' },
+        { id: 'b', text: 'B?' },
+      ],
+      settings: { questionTarget: 1 },
+    });
+    expect(over.ok).toBe(false);
+  });
+});
+
+describe('Votação anônima', () => {
+  it('ninguém recebe quem já votou ou escolheu, só a contagem; a pontuação não muda', () => {
+    const play = (anonymousVotes: boolean) => {
+      let state = run(room(['vote', 'write'], { anonymousVotes, votingTiming: 'each' }), host, {
+        type: 'start_game',
+      });
+      // Pergunta de votação: responder é votar.
+      state = run(state, player('ana'), { type: 'submit_answer', choiceId: 'bia' });
+      const choosing = [
+        buildView(state, 'host'),
+        buildView(state, 'display'),
+        buildView(state, 'player', 'caio'),
+      ];
+      for (const view of choosing) {
+        expect(view.answerProgress!.doneCount).toBe(1);
+        expect(view.answerProgress!.doneIds).toEqual(anonymousVotes ? [] : ['ana']);
+        expect(view.answerProgress!.anonymous).toBe(anonymousVotes);
+      }
+      state = run(state, player('bia'), { type: 'submit_answer', choiceId: 'caio' });
+      state = run(state, player('caio'), { type: 'submit_answer', choiceId: 'bia' });
+      state = run(state, host, { type: 'next_reveal' });
+      // Pergunta de escrita: quem respondeu continua aparecendo (responder não é votar).
+      state = answerAll(state);
+      expect(state.phase).not.toBe('answering');
+      state = run(state, host, { type: 'open_voting' });
+      state = run(state, player('ana'), { type: 'cast_vote', authorId: 'bia' });
+      for (const role of ['host', 'display'] as const) {
+        const progress = buildView(state, role).voteProgress!;
+        expect(progress.doneCount).toBe(1);
+        expect(progress.doneIds).toEqual(anonymousVotes ? [] : ['ana']);
+      }
+      // O próprio voto continua visível só para quem votou.
+      expect(buildView(state, 'player', 'ana').me!.myVote).not.toBeNull();
+      expect(buildView(state, 'player', 'bia').me!.myVote).toBeNull();
+      state = run(state, player('bia'), { type: 'cast_vote', authorId: 'caio' });
+      state = run(state, player('caio'), { type: 'cast_vote', authorId: 'bia' });
+      state = run(state, host, { type: 'next_reveal' });
+      return computeRanking(state);
+    };
+    // Mesma partida, com e sem votação anônima: mesma pontuação.
+    expect(play(true)).toEqual(play(false));
   });
 });

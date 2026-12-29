@@ -303,7 +303,7 @@ export function attachRealtime(io: GameServer, options: RealtimeOptions) {
       }
       const data = parse(throwSchema, input);
       if (!data) return ack({ ok: false, error: INVALID });
-      const result = manager.throwAt(session.playerId, data.targetId);
+      const result = manager.throwAt(session.playerId, data.targetId, data.ref);
       if (!result.ok) return ack(result);
       io.to(ROOM).emit('podium:throw', result.value);
       ack({ ok: true, throw: result.value });

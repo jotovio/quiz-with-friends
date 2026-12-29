@@ -4,6 +4,7 @@ import { LIMITS } from '../game/limits';
 import { textLength } from '../game/text';
 import { ANSWER_TIME_MAX_SEC, ANSWER_TIME_MIN_SEC } from '../game/timing';
 import type { ContentRating, GameMode, QuestionKind, ShuffleOrder } from '../game/types';
+import { findBankQuestion } from '../questions/catalog';
 
 /*
  * Formato .quizpack: a configuração de uma sala (perguntas e opções) salva num
@@ -21,7 +22,7 @@ import type { ContentRating, GameMode, QuestionKind, ShuffleOrder } from '../gam
  */
 
 export const QUIZPACK_FORMAT = 'quizpack';
-export const QUIZPACK_VERSION = 5;
+export const QUIZPACK_VERSION = 6;
 export const QUIZPACK_MAX_BYTES = 256 * 1024;
 export const QUIZPACK_EXTENSION = '.quizpack';
 
@@ -52,6 +53,8 @@ export interface RoomConfig {
     handResetLimit: number | null;
     /** Perguntas de escrita: autores escondidos até o resultado de cada pergunta. */
     anonymousAnswers: boolean;
+    /** Votação anônima: só a contagem de quem já votou sai do servidor. */
+    anonymousVotes: boolean;
     /** Perguntas de votação: escolher a si mesmo. */
     allowSelfVote: boolean;
     /** Perguntas de escrita e de cartas: votar na própria resposta. */
@@ -190,6 +193,9 @@ export const quizpackSchema = z
             anonymousAnswers: z.boolean({
               error: 'A opção de respostas anônimas precisa ser sim ou não.',
             }),
+            anonymousVotes: z.boolean({
+              error: 'A opção de votação anônima precisa ser sim ou não.',
+            }),
             allowSelfVote: z.boolean({
               error: 'A opção de votar em si mesmo precisa ser sim ou não.',
             }),
@@ -238,7 +244,8 @@ export const quizpackSchema = z
             });
           }
         });
-        // A mesma pergunta do banco não pode aparecer duas vezes.
+        // A mesma pergunta do banco não pode aparecer duas vezes, e o texto, o tipo e a
+        // classificação de uma pergunta do banco têm de ser os originais.
         const seen = new Set<string>();
         room.questions.forEach((question, index) => {
           if (question.bankId === undefined) return;
@@ -250,10 +257,38 @@ export const quizpackSchema = z
             });
           }
           seen.add(question.bankId);
+          if (!matchesBank(question)) {
+            context.addIssue({
+              code: 'custom',
+              path: ['questions', index, 'text'],
+              message: 'A pergunta diz ser do banco, mas não é igual à original.',
+            });
+          }
         });
+        // A lista não passa da quantidade desejada.
+        const target = room.settings.questionTarget;
+        if (target !== null && room.questions.length > target) {
+          context.addIssue({
+            code: 'custom',
+            path: ['settings', 'questionTarget'],
+            message: `O arquivo tem ${room.questions.length} perguntas, mais do que a quantidade desejada (${target}).`,
+          });
+        }
       }),
   })
   .strict();
+
+/** A pergunta é igual à do banco que ela diz ser (texto, tipo e classificação). */
+function matchesBank(question: Record<string, unknown> | ConfigQuestion): boolean {
+  const original =
+    typeof question.bankId === 'string' ? findBankQuestion(question.bankId) : undefined;
+  return (
+    original !== undefined &&
+    original.text === question.text &&
+    original.kind === question.kind &&
+    original.rating === question.rating
+  );
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -265,6 +300,38 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * estiver estranha, a migração não mexe nela e o esquema recusa o arquivo depois.
  */
 const MIGRATIONS: Record<number, (input: Record<string, unknown>) => Record<string, unknown>> = {
+  // Versão 6: votação anônima (desligada, como antes). Na 1.5.0 dava para mudar a
+  // classificação de uma pergunta do banco ou ficar com mais perguntas do que a quantidade
+  // desejada; essas perguntas viram perguntas próprias e a quantidade acompanha a lista,
+  // para nada se perder na importação.
+  5: (input) => {
+    const room = input.room;
+    if (!isRecord(room) || !isRecord(room.settings) || !Array.isArray(room.questions)) {
+      return { ...input, version: 6 };
+    }
+    const questions = room.questions.map((question: unknown) => {
+      if (!isRecord(question) || typeof question.bankId !== 'string') return question;
+      if (matchesBank(question)) return question;
+      const { bankId: _dropped, ...own } = question;
+      return own;
+    });
+    const target = room.settings.questionTarget;
+    return {
+      ...input,
+      version: 6,
+      room: {
+        ...room,
+        settings: {
+          ...room.settings,
+          anonymousVotes: false,
+          ...(typeof target === 'number' && questions.length > target
+            ? { questionTarget: questions.length }
+            : {}),
+        },
+        questions,
+      },
+    };
+  },
   // Versão 5: tipo e classificação de cada pergunta, origem no banco, modo Personalizado,
   // regras de voto, embaralhamento e quantidade desejada. Arquivos antigos ficam como eram:
   // perguntas normais do tipo do modo, sem embaralhar e com as regras de voto de antes
@@ -355,6 +422,7 @@ const FIELD_NAMES: Record<string, string> = {
   resetHandEachQuestion: 'reiniciar cartas a cada pergunta',
   handResetLimit: 'limite de reinicializações da mão',
   anonymousAnswers: 'respostas anônimas',
+  anonymousVotes: 'votação anônima',
   allowSelfVote: 'votar em si mesmo',
   allowOwnAnswerVote: 'votar na própria resposta',
   shuffleOrder: 'embaralhar as perguntas',
@@ -503,6 +571,7 @@ export function buildQuizpack(
         resetHandEachQuestion: config.settings.resetHandEachQuestion,
         handResetLimit: config.settings.handResetLimit,
         anonymousAnswers: config.settings.anonymousAnswers,
+        anonymousVotes: config.settings.anonymousVotes,
         allowSelfVote: config.settings.allowSelfVote,
         allowOwnAnswerVote: config.settings.allowOwnAnswerVote,
         shuffleOrder: config.settings.shuffleOrder,

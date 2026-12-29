@@ -2,6 +2,14 @@ import type { ChildProcess } from 'node:child_process';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { PlayerJoined, RoomCreated } from '../../shared/events';
 import { Device, startServer } from './helpers';
+import { THROW_RULES, throwId } from '../../shared/game/throws';
+import { findBankQuestion } from '../../shared/questions/catalog';
+
+/** Uma pergunta do banco exatamente como está no catálogo. */
+function bankQuestion(id: string) {
+  const original = findBankQuestion(id)!;
+  return { text: original.text, kind: original.kind, rating: original.rating, bankId: id };
+}
 
 const PORT = 4_137;
 const AVATAR = { base: 'redondo', color: 'azul', accessory: 'nenhum' } as const;
@@ -212,7 +220,7 @@ describe('modos de jogo pelo servidor de verdade', () => {
       { votingTiming: 'each', autoAdvance: true },
       [
         { text: 'Escreva algo?', kind: 'write', rating: 'normal' },
-        { text: 'Quem dorme mais?', kind: 'vote', rating: 'adult', bankId: 'vn001' },
+        { ...bankQuestion('va001') },
         { text: 'Minha carta é ______.', kind: 'cards', rating: 'normal' },
       ] as never,
     );
@@ -302,9 +310,23 @@ describe('modos de jogo pelo servidor de verdade', () => {
     expect(anaThrow.targetId).toBe(target);
     expect(['tomato', 'egg', 'slipper', 'poop']).toContain(anaThrow.item);
 
-    // Lançar de novo logo em seguida é barrado pelo intervalo mínimo.
-    const again = await ana!.phone.call('podium:throw', { targetId: target });
-    expect(again.ok).toBe(false);
-    if (!again.ok) expect(again.error.code).toBe('rate_limited');
+    // Vários lançamentos seguidos valem (com a referência do celular como id), até o limite
+    // da rajada; o excesso é barrado. O primeiro lançamento já contou.
+    const results: boolean[] = [];
+    for (let index = 0; index < THROW_RULES.burst; index += 1) {
+      await new Promise((resolve) => setTimeout(resolve, THROW_RULES.minGapMs + 20));
+      const ref = `rajada${index}x`;
+      const response = await ana!.phone.call('podium:throw', { targetId: target, ref });
+      results.push(response.ok);
+      if (response.ok) {
+        expect((response as unknown as { throw: { id: string } }).throw.id).toBe(
+          throwId(ana!.id, ref),
+        );
+      } else {
+        expect(response.error.code).toBe('rate_limited');
+      }
+    }
+    expect(results.slice(0, THROW_RULES.burst - 1).every(Boolean)).toBe(true);
+    expect(results.at(-1)).toBe(false);
   });
 });

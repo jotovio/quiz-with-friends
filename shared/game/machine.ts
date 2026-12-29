@@ -10,6 +10,8 @@ import {
   takeFromHand,
   type Random,
 } from './cards';
+import { findBankQuestion } from '../questions/catalog';
+import { planTrim } from '../questions/target';
 import { LIMITS } from './limits';
 import { PODIUM_CUES } from './podium';
 import {
@@ -63,6 +65,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   resetHandEachQuestion: false,
   handResetLimit: 1,
   anonymousAnswers: false,
+  anonymousVotes: false,
   allowSelfVote: true,
   allowOwnAnswerVote: false,
   shuffleOrder: 'off',
@@ -102,8 +105,18 @@ function normalizeQuestion(
   if (rating !== 'normal' && rating !== 'adult') {
     return { error: error('invalid_input', 'Classificação da pergunta inválida.') };
   }
-  if (input.bankId !== undefined && !BANK_ID.test(input.bankId)) {
-    return { error: error('invalid_input', 'Pergunta do banco inválida.') };
+  if (input.bankId !== undefined) {
+    // Pergunta do banco: o texto, o tipo e a classificação têm de ser os originais.
+    const original = BANK_ID.test(input.bankId) ? findBankQuestion(input.bankId) : undefined;
+    if (!original) return { error: error('invalid_input', 'Pergunta do banco inválida.') };
+    if (original.text !== text.text || original.kind !== kind || original.rating !== rating) {
+      return {
+        error: error(
+          'invalid_input',
+          `A pergunta do banco "${original.text}" foi alterada. Perguntas do banco não podem ser editadas.`,
+        ),
+      };
+    }
   }
   return {
     question: {
@@ -220,7 +233,8 @@ function validateSettings(settings: GameSettings, currentPlayers = 0): GameError
   }
   if (
     typeof settings.resetHandEachQuestion !== 'boolean' ||
-    typeof settings.anonymousAnswers !== 'boolean'
+    typeof settings.anonymousAnswers !== 'boolean' ||
+    typeof settings.anonymousVotes !== 'boolean'
   ) {
     return error('invalid_input', 'Configuração inválida.');
   }
@@ -248,6 +262,15 @@ function validateSettings(settings: GameSettings, currentPlayers = 0): GameError
     );
   }
   return null;
+}
+
+/** A lista nunca passa da quantidade desejada (quando há uma). */
+function checkTarget(count: number, target: number | null): GameError | null {
+  if (target === null || count <= target) return null;
+  return error(
+    'too_many_questions',
+    `A sala tem ${count} perguntas, mais do que a quantidade desejada (${target}). Tire perguntas ou aumente a quantidade.`,
+  );
 }
 
 export interface CreateGameInput {
@@ -294,12 +317,21 @@ export function createGame(input: CreateGameInput): Result<GameState> {
       return { ok: false, error: error('invalid_input', 'Perguntas com identificador repetido.') };
     }
     ids.add(item.id);
+    const bank = normalized.question.bankId;
+    if (bank !== undefined && questions.some((question) => question.bankId === bank)) {
+      return {
+        ok: false,
+        error: error('invalid_input', 'Essa pergunta do banco já está na lista.'),
+      };
+    }
     questions.push(normalized.question);
   }
 
   const settings: GameSettings = { ...DEFAULT_SETTINGS, ...input.settings };
   const settingsError = validateSettings(settings);
   if (settingsError) return { ok: false, error: settingsError };
+  const targetError = checkTarget(questions.length, settings.questionTarget);
+  if (targetError) return { ok: false, error: targetError };
 
   return {
     ok: true,
@@ -513,6 +545,13 @@ function run(
       if (draft.questions.length >= LIMITS.maxQuestions) {
         return error('too_many_questions', `O limite é de ${LIMITS.maxQuestions} perguntas.`);
       }
+      const target = draft.settings.questionTarget;
+      if (target !== null && draft.questions.length >= target) {
+        return error(
+          'too_many_questions',
+          `A sala já tem as ${target} perguntas desejadas. Aumente a quantidade desejada para adicionar mais.`,
+        );
+      }
       if (draft.questions.some((question) => question.id === command.questionId)) {
         return error('invalid_input', 'Essa pergunta já existe.');
       }
@@ -533,18 +572,20 @@ function run(
       const index = draft.questions.findIndex((item) => item.id === command.questionId);
       const question = draft.questions[index];
       if (!question) return error('not_found', 'Pergunta não encontrada.');
+      // O texto das perguntas do banco é fixo; elas só podem mudar de lugar ou sair da lista.
+      if (question.bankId !== undefined) {
+        return error(
+          'invalid_input',
+          'Perguntas do banco não podem ser editadas. Você pode mudar a ordem ou tirá-las da lista.',
+        );
+      }
       const normalized = normalizeQuestion(draft.mode, question.id, {
         text: command.text,
         kind: command.kind ?? question.kind,
         rating: command.rating ?? question.rating,
       });
       if ('error' in normalized) return normalized.error;
-      // Editar o texto de uma pergunta do banco a transforma numa pergunta própria.
-      const edited = normalized.question;
-      if (question.bankId !== undefined && edited.text === question.text) {
-        edited.bankId = question.bankId;
-      }
-      draft.questions[index] = edited;
+      draft.questions[index] = normalized.question;
       return null;
     }
 
@@ -573,6 +614,11 @@ function run(
       const next: GameSettings = { ...draft.settings, ...command.settings };
       const settingsError = validateSettings(next, activePlayers(draft).length);
       if (settingsError) return settingsError;
+      // Diminuir a quantidade desejada ajusta a lista: saem primeiro as perguntas do banco
+      // (do fim para o começo) e depois as escritas à mão. O console avisa antes de pedir.
+      if (next.questionTarget !== null && draft.questions.length > next.questionTarget) {
+        draft.questions = planTrim(draft.questions, next.questionTarget).keep;
+      }
       draft.settings = next;
       return null;
     }
@@ -598,6 +644,8 @@ function run(
       if (draft.questions.length === 0) {
         return error('no_questions', 'Adicione pelo menos uma pergunta.');
       }
+      const targetError = checkTarget(draft.questions.length, draft.settings.questionTarget);
+      if (targetError) return targetError;
       if (activePlayers(draft).length < LIMITS.minPlayers) {
         return error(
           'not_enough_players',

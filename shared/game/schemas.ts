@@ -34,6 +34,7 @@ const settingsSchema = z
     resetHandEachQuestion: z.boolean(),
     handResetLimit: z.number().int().nullable(),
     anonymousAnswers: z.boolean(),
+    anonymousVotes: z.boolean(),
     allowSelfVote: z.boolean(),
     allowOwnAnswerVote: z.boolean(),
     shuffleOrder: z.enum(['off', 'bank', 'all']),
@@ -162,7 +163,14 @@ export const playerCommandSchema = z.discriminatedUnion('type', [
 ]);
 
 /** Lançamento no pódio: só o alvo. O objeto é sorteado pelo servidor. */
-export const throwSchema = z.object({ targetId: id });
+export const throwSchema = z.object({
+  targetId: id,
+  /** Referência criada pelo celular, para animar o próprio lançamento sem esperar. */
+  ref: z
+    .string()
+    .regex(/^[a-z0-9]{6,24}$/)
+    .optional(),
+});
 
 export type HostCommandInput = z.infer<typeof hostCommandSchema>;
 export type PlayerCommandInput = z.infer<typeof playerCommandSchema>;
@@ -183,6 +191,7 @@ function definedSettings(input: z.infer<typeof settingsSchema>): Partial<GameSet
   }
   if (input.handResetLimit !== undefined) settings.handResetLimit = input.handResetLimit;
   if (input.anonymousAnswers !== undefined) settings.anonymousAnswers = input.anonymousAnswers;
+  if (input.anonymousVotes !== undefined) settings.anonymousVotes = input.anonymousVotes;
   if (input.allowSelfVote !== undefined) settings.allowSelfVote = input.allowSelfVote;
   if (input.allowOwnAnswerVote !== undefined) {
     settings.allowOwnAnswerVote = input.allowOwnAnswerVote;

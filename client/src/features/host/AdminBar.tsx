@@ -198,6 +198,7 @@ export function AdminBar({ view, displayToken, actions, onCommand }: AdminBarPro
               cardRating: view.settings.cardRating,
               resetHandEachQuestion: view.settings.resetHandEachQuestion,
               handResetLimit: view.settings.handResetLimit,
+              anonymousVotes: view.settings.anonymousVotes,
               anonymousAnswers: view.settings.anonymousAnswers,
               allowSelfVote: view.settings.allowSelfVote,
               allowOwnAnswerVote: view.settings.allowOwnAnswerVote,
