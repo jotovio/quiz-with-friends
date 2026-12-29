@@ -2,13 +2,13 @@
 
 Jogo de perguntas e votação para jogar com amigos na mesma sala. O administrador escolhe o modo,
 cria as perguntas e roda o jogo no próprio computador; os amigos entram pelo celular, conectados
-ao mesmo Wi-Fi, respondem ao mesmo tempo e votam na resposta mais engraçada.
+ao mesmo Wi-Fi, respondem ao mesmo tempo e votam na melhor resposta.
 
 Nada fica salvo: quando o servidor é fechado, a partida inteira é apagada.
 
-> Versão **1.7.0** (em avaliação na branch `test/novos-modos-e-refinamentos`; a `main` continua
+> Versão **1.8.0** (em avaliação na branch `test/novos-modos-e-refinamentos`; a `main` continua
 > na 1.2.0). A partida funciona do começo ao fim nos quatro modos e foi testada com a sala cheia
-> (20 jogadores), quedas de conexão, páginas recarregadas em todas as fases e verificação de
+> (20 jogadores simulados), quedas de conexão, páginas recarregadas em todas as fases e verificação de
 > acessibilidade. Guia completo em [`docs/guia-de-uso.md`](docs/guia-de-uso.md).
 
 ### Novidades da 1.8.0
@@ -111,17 +111,17 @@ do jogo. Depois:
    avatar e aparecem no lobby na hora.
 3. Para usar uma TV, clique em **Abrir tela da TV** e arraste a janela para ela.
 4. Com pelo menos 2 jogadores, clique em **Começar partida**.
-5. Cada um responde pelo celular. A pergunta avança sozinha quando todos respondem, ou quando
-   você clica em **Próxima pergunta**. Na última, o botão vira **Encerrar respostas**.
-6. Clique em **Começar a revelação**. A TV mostra as respostas da primeira pergunta, com o
-   autor de cada uma. Use **← Anterior** e **Seguinte →** para rever perguntas já reveladas.
-7. Clique em **Abrir votação**: cada um escolhe pelo celular a resposta mais engraçada (não dá
-   para votar na própria). A votação fecha sozinha quando todos votam, ou em **Encerrar
+5. Cada um responde pelo celular. Para seguir, clique em **Próxima pergunta**; com a opção **Avançar
+   sozinho quando todos responderem**, a pergunta avança sem você. Na última, o botão vira **Encerrar respostas**.
+6. Clique em **Começar a revelação**. A TV mostra as respostas da primeira pergunta, com o autor de
+   cada uma, e a votação já abre junto. Com a votação encerrada, **← Anterior** e **Seguinte →**
+   mostram as perguntas já reveladas.
+7. Cada um escolhe pelo celular a melhor resposta (por padrão, não dá para votar na própria). A votação fecha sozinha quando todos votam, ou em **Encerrar
    votação**. Os pontos ficam escondidos até o final: cada voto vale 10 pontos, e a resposta mais
    votada de cada pergunta ganha 3 pontos de bônus. Se duas empatarem no topo, cada uma ganha 2;
    com três ou mais empatadas, ninguém ganha bônus naquela pergunta.
 8. Depois da última pergunta, **Ver o pódio** revela o 3º, o 2º e o campeão. Em seguida,
-   **Ver ranking completo** mostra todos na TV, e cada celular mostra o resultado da pessoa.
+   **Ver lista completa** mostra todos na TV, e cada celular mostra o resultado da pessoa.
    No menu do administrador, **Rever votação** mostra de novo cada pergunta, com as respostas,
    os autores, os votos, o vencedor e os empates.
 9. **Jogar de novo** volta para o lobby com as mesmas pessoas. Dá para editar as perguntas
@@ -141,7 +141,7 @@ Opções úteis:
 Os passos acima são os do modo Tradicional com votação no final. Os outros modos e a votação a
 cada pergunta estão no [guia de uso](docs/guia-de-uso.md#modos-de-jogo).
 
-## Rodar a versão de testes (1.7.0)
+## Rodar a versão de testes (1.8.0)
 
 A versão nova fica na branch `test/novos-modos-e-refinamentos`, separada da `main`:
 
@@ -173,7 +173,8 @@ Para voltar à versão principal, use `git switch main` e rode `npm run jogar` d
 
 ```bash
 npm run dev      # front-end com recarga automática + servidor do jogo
-npm run check    # formatação, lint, tipos, testes e build — o mesmo que o CI roda
+npm run format:check # formatação (o CI exige)
+npm run check    # lint, tipos, testes e build
 npm run test:e2e # abre o console e vários "celulares" no navegador e testa a sala de verdade
 ```
 
@@ -183,10 +184,10 @@ As fotos das telas ficam em `test-results/telas/`.
 No modo de desenvolvimento, o endereço continua sendo `http://<ip-do-computador>:3000`, então
 dá para testar pelo celular enquanto programa.
 
-| Pasta       | Conteúdo                                           |
-| ----------- | -------------------------------------------------- |
-| `client/`   | Front-end em React (Vite + Tailwind CSS)           |
-| `server/`   | Servidor do jogo em Node.js com Socket.IO          |
-| `shared/`   | Tipos dos eventos e regras usadas pelos dois lados |
-| `tests/`    | Testes unitários e de integração (Vitest)          |
-| `docs/adr/` | Decisões de arquitetura                            |
+| Pasta     | Conteúdo                                           |
+| --------- | -------------------------------------------------- |
+| `client/` | Front-end em React (Vite + Tailwind CSS)           |
+| `server/` | Servidor do jogo em Node.js com Socket.IO          |
+| `shared/` | Tipos dos eventos e regras usadas pelos dois lados |
+| `tests/`  | Testes unitários e de integração (Vitest)          |
+| `docs/`   | Estado do projeto, arquitetura, guias e decisões   |

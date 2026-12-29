@@ -9,7 +9,7 @@ conexões diretas com o servidor), e não pessoas de verdade. Nenhum celular fí
 ```bash
 npm install
 npx playwright install chromium   # só na primeira vez
-npm run check                     # formatação, lint, tipos, testes unitários e de integração, build
+npm run check                     # lint, tipos, testes unitários e de integração, build
 npm run test:e2e                  # testes de ponta a ponta (sobe o servidor sozinho)
 ```
 

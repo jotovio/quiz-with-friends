@@ -112,8 +112,8 @@ na TV nem para os outros jogadores.
 
 Com a partida em andamento, quem entra pelo código ou pelo QR Code vê "Você chegou no meio da
 partida!", com quem está jogando e em que pé está a partida. A pessoa começa na próxima pergunta
-(ou, quando não há mais perguntas para abrir, na próxima partida), sem respostas, cartas ou votos
-das perguntas anteriores. No Cartas Sem Filtro, ela recebe uma mão nova, sem cartas repetidas.
+(ou, quando não há mais perguntas para abrir, na próxima partida), sem respostas nem cartas das
+perguntas anteriores. Com a votação no final, ela também vota nas perguntas que não respondeu. No Cartas Sem Filtro, ela recebe uma mão nova, sem cartas repetidas.
 
 ## Prêmios e placar da noite
 
@@ -185,11 +185,11 @@ As duas regras são conferidas pelo computador do jogo, e não só pela tela.
 
 ## Configurações da sala
 
-As opções ficam em grupos: **Sala** (nome, seu nome e máximo de jogadores), **Respostas** (tempo,
+As opções ficam em grupos: **Sala** (nome, seu nome, **Eu também vou jogar** e máximo de jogadores), **Respostas** (tempo,
 avançar sozinho, trocar a resposta e respostas anônimas), **Votação** (quando votar, votação
 anônima e as regras de voto) e, quando há perguntas de cartas, **Cartas de resposta**. Toda opção
-tem um "i": toque nele (ou passe o mouse, no computador) para ver para que ela serve e o que muda
-ligada ou desligada.
+tem um "i": toque nele (ou passe o mouse, no computador) para ver o que ela faz. O tema fica em
+**Aparência**, logo abaixo.
 
 ### Votação anônima
 
@@ -267,18 +267,18 @@ npm run jogar
 
 O terminal mostra o endereço na rede local e um QR Code, e o navegador abre sozinho.
 
-| Momento           | O que fazer no console                                                                      |
-| ----------------- | ------------------------------------------------------------------------------------------- |
-| Criar a sala      | Escolha o modo → **Configurar** → nome da sala, seu nome, opções e as perguntas             |
-| Receber os amigos | Mostre o QR Code ou o código. Quem entrar aparece na hora                                   |
-| Usar uma TV       | **Abrir tela da TV** e arraste a janela para a TV (ou espelhe a tela)                       |
-| Começar           | **Começar partida** (precisa de pelo menos 2 jogadores)                                     |
-| Respostas         | Avança sozinho quando todos respondem, ou use **Próxima pergunta** / **Encerrar respostas** |
-| Revelação         | **Começar a revelação**: as respostas chegam com a votação aberta                           |
-| Votação           | Fecha sozinha quando todos votam, ou **Encerrar votação**; depois, **← Anterior** revê      |
-| Final             | **Ver o pódio** → **Ver ranking completo**                                                  |
-| Outra rodada      | **Jogar de novo** (as mesmas pessoas voltam ao lobby; dá para editar as perguntas)          |
-| Terminar          | **Encerrar sala**, ou `Ctrl+C` no terminal                                                  |
+| Momento           | O que fazer no console                                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------ |
+| Criar a sala      | Escolha o modo → **Configurar** → nome da sala, seu nome, opções e as perguntas            |
+| Receber os amigos | Mostre o QR Code ou o código. Quem entrar aparece na hora                                  |
+| Usar uma TV       | **Abrir tela da TV** e arraste a janela para a TV (ou espelhe a tela)                      |
+| Começar           | **Começar partida** (precisa de pelo menos 2 jogadores)                                    |
+| Respostas         | **Próxima pergunta** / **Encerrar respostas**, ou avança sozinho se a opção estiver ligada |
+| Revelação         | **Começar a revelação**: as respostas chegam com a votação aberta                          |
+| Votação           | Fecha sozinha quando todos votam, ou **Encerrar votação**; depois, **← Anterior** revê     |
+| Final             | **Ver o pódio** → **Ver lista completa**                                                   |
+| Outra rodada      | **Jogar de novo** (as mesmas pessoas voltam ao lobby; dá para editar as perguntas)         |
+| Terminar          | **Encerrar sala**, ou `Ctrl+C` no terminal                                                 |
 
 ## Abertura de cada pergunta
 
@@ -379,5 +379,4 @@ enquanto isso, os jogadores veem o aviso de que o administrador saiu por um inst
 
 **O que acontece com os dados?**
 Nada fica salvo. Tudo vive na memória do computador do jogo e some quando o servidor é fechado.
-A sala também fecha sozinha 30 minutos depois de o administrador sumir, ou 15 minutos depois do
-fim da partida.
+A sala também fecha sozinha 30 minutos depois de o administrador sumir.
