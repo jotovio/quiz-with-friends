@@ -51,3 +51,14 @@ passa da quantidade desejada, aumenta a quantidade para não perder perguntas.
 - Mudanças no texto de uma pergunta do catálogo tornam inválidas as salas exportadas com a
   versão antiga dela; por isso, os textos do banco não devem ser editados depois de publicados
   (perguntas novas entram no fim da lista, como já diz o catálogo).
+
+## Atualização (1.7.0)
+
+- **Lançamentos só com o pódio aberto na TV.** `checkThrow` passou a aceitar só a fase
+  `podium` (depois da apresentação). Com a lista completa na TV (fases `ranking` e `finished`),
+  o servidor recusa, e os celulares mostram o pódio sem alvos. A lista aberta só no próprio
+  celular continua sendo uma regra da tela: o servidor não sabe qual aba cada celular mostra.
+- **Mancha dentro do avatar.** Medir o alvo uma vez e desenhar o voo e a mancha numa camada
+  fixa fazia a mancha ficar onde o avatar estava antes da rolagem. Agora o voo relê a posição do
+  alvo a cada quadro, e a mancha é desenhada dentro do elemento do avatar (portal), herdando
+  todas as rolagens, transformações e mudanças de tamanho.

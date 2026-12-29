@@ -11,8 +11,8 @@
 
 Na tela inicial, escolha o modo e clique em **Configurar**. O modo fica fixo na sala depois de
 criada. O botão **Entenda as regras** (na tela inicial, na criação da sala e nos lobbies do
-administrador e do celular) abre as regras completas do modo, como um pequeno guia: a ideia do
-modo, as etapas numeradas e as observações em **Bom saber**.
+administrador e do celular) abre as regras do modo, como um pequeno guia: a ideia do modo e as
+etapas numeradas.
 
 Enquanto a sala ainda está sendo montada, dá para trocar o modo no topo da tela. Se já houver
 perguntas na lista, o jogo pergunta antes: mudar de modo tira as perguntas atuais da montagem e
@@ -272,11 +272,14 @@ quiser pular a apresentação, use **Ver lista completa**.
 Com o pódio aberto no celular, toque em alguém do pódio: o tomate sai na hora, sem preparar e sem
 esperar o anterior. Dá para jogar vários seguidos, em pessoas diferentes, e todos voam juntos. O
 tomate voa em arco até o alvo em todas as telas ao mesmo tempo, e cada mancha escorre e some
-sozinha em alguns segundos. De vez em quando (cerca de 4% das vezes), o computador do jogo sorteia um item especial
-no lugar do tomate: um ovo, um chinelo ou um cocô de desenho. Regras:
+sozinha em alguns segundos. A mancha fica presa ao avatar atingido: se você rolar a página, girar
+o celular ou mudar o tamanho da janela, ela continua no lugar certo. De vez em quando (cerca de 4%
+das vezes), o computador do jogo sorteia um item especial no lugar do tomate: um ovo, um chinelo
+ou um cocô de desenho. Regras:
 
 - só jogadores lançam; o administrador e a TV assistem;
-- só dá para lançar com o pódio aberto: com a **Lista completa** aberta, não;
+- só dá para lançar com o pódio aberto na TV e no celular: com a **Lista completa** aberta em
+  qualquer um dos dois, não (o computador do jogo também confere);
 - contra exageros, cada jogador lança no máximo 8 tomates a cada 2 segundos (dá para clicar
   rápido à vontade; o excesso só não sai, com um aviso curto);
 - quem recarrega a página ou perde a conexão volta ao pódio e continua lançando; lançamentos de

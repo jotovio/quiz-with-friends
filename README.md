@@ -6,10 +6,18 @@ ao mesmo Wi-Fi, respondem ao mesmo tempo e votam na resposta mais engraçada.
 
 Nada fica salvo: quando o servidor é fechado, a partida inteira é apagada.
 
-> Versão **1.6.0** (em avaliação na branch `test/novos-modos-e-refinamentos`; a `main` continua
+> Versão **1.7.0** (em avaliação na branch `test/novos-modos-e-refinamentos`; a `main` continua
 > na 1.2.0). A partida funciona do começo ao fim nos quatro modos e foi testada com a sala cheia
 > (20 jogadores), quedas de conexão, páginas recarregadas em todas as fases e verificação de
 > acessibilidade. Guia completo em [`docs/guia-de-uso.md`](docs/guia-de-uso.md).
+
+### Novidades da 1.7.0
+
+- **Cartões dos modos** em quadrados iguais e alinhados.
+- **Regras** mais enxutas e **explicações do "i"** mais curtas.
+- **Tomates** que ficam no alvo ao rolar a página ou girar o celular.
+- **Auditoria** completa: partidas nos quatro modos, segurança, telas e estabilidade
+  ([como repetir os testes](docs/auditoria-1.7.md)).
 
 ### Novidades da 1.6.0
 
@@ -124,7 +132,7 @@ Opções úteis:
 Os passos acima são os do modo Tradicional com votação no final. Os outros modos e a votação a
 cada pergunta estão no [guia de uso](docs/guia-de-uso.md#modos-de-jogo).
 
-## Rodar a versão de testes (1.6.0)
+## Rodar a versão de testes (1.7.0)
 
 A versão nova fica na branch `test/novos-modos-e-refinamentos`, separada da `main`:
 

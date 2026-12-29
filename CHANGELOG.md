@@ -1,5 +1,27 @@
 # Histórico de versões
 
+## 1.7.0 — 2026-12-29 (branch de testes `test/novos-modos-e-refinamentos`, ainda não publicada)
+
+- **Cartões dos modos em quadrados iguais**: mesma largura, mesma altura e mesmas posições
+  internas, sem inclinação, numa linha só em telas largas, 2 × 2 a partir de 1024 px e uma
+  coluna no celular. O conteúdo é medido pela largura do próprio cartão e sempre cabe.
+- **Regras sem a seção "Bom saber"**: o guia mostra só a abertura e as etapas.
+- **Explicações do "i" mais curtas**, dizendo só o que a opção faz quando está ligada. O "i" da
+  quantidade desejada também aparece no lobby.
+- **Tomates presos ao alvo**: o voo acompanha o avatar a cada quadro e a mancha é desenhada
+  dentro do próprio avatar, então ela fica no lugar certo ao rolar a página, ao girar o celular e
+  ao mudar o tamanho da janela. Se a lista completa for aberta no meio do voo, o lançamento some.
+- **Segurança**: lançamentos só com o pódio aberto na TV (com a lista completa aberta, o servidor
+  recusa e os celulares mostram o aviso).
+- **Estabilidade**: sem rede, o celular avisa na hora em vez de guardar a ação; logo depois de
+  reconectar, uma ação recusada por falta de sessão é tentada de novo; atualizações fora de ordem
+  são ignoradas; os temporizadores dos tomates são limpos ao sair da tela.
+- **Telas**: botões verdes mais escuros (contraste acima de 4,5:1), textos de pelo menos 14 px no
+  lobby e na lista, áreas de toque maiores no logotipo e avatares do pódio que crescem no tablet.
+- **Auditoria**: partidas completas nos quatro modos com sessões independentes, testes de
+  segurança com pedidos forjados, seis tamanhos de tela, acessibilidade e estabilidade. Veja
+  `docs/auditoria-1.7.md`.
+
 ## 1.6.0 — 2026-12-29 (branch de testes `test/novos-modos-e-refinamentos`, ainda não publicada)
 
 - **Cartões dos modos quase quadrados** na tela inicial: duas colunas na maioria das telas, uma
