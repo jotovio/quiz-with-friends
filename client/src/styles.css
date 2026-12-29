@@ -197,6 +197,18 @@
   }
 }
 
+/* Entrada das explicações do "i": sem crescer além do tamanho final, para nunca passar da borda. */
+.tip-in {
+  animation: tip-in 160ms ease-out both;
+}
+
+@keyframes tip-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
 @keyframes pop {
   from {
     opacity: 0.4;

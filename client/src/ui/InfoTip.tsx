@@ -40,7 +40,7 @@ export function InfoTip({ label, text }: { label: string; text: string }) {
     const element = tip.current;
     const anchor = wrapper.current;
     if (!shown || !element || !anchor) return;
-    // Tamanho do layout (sem a animação de entrada, que começa menor).
+    // Tamanho do layout (sem a animação de entrada).
     const box = { width: element.offsetWidth, height: element.offsetHeight };
     const center = anchor.getBoundingClientRect();
     const width = document.documentElement.clientWidth;
@@ -83,7 +83,7 @@ export function InfoTip({ label, text }: { label: string; text: string }) {
           id={tipId}
           role="tooltip"
           style={{ translate: `calc(-50% + ${place.shift}px) 0` }}
-          className={`corrido anim-pop absolute left-1/2 z-40 w-[min(22rem,calc(100vw-20px))] rounded-[14px_18px_12px_16px] border-2 border-ink bg-white px-4 py-3 text-lg leading-snug font-normal text-ink shadow-sticker ${
+          className={`corrido tip-in absolute left-1/2 z-40 w-[min(22rem,calc(100vw-20px))] rounded-[14px_18px_12px_16px] border-2 border-ink bg-white px-4 py-3 text-lg leading-snug font-normal text-ink shadow-sticker ${
             place.above ? 'bottom-full mb-2' : 'top-full mt-2'
           }`}
         >

@@ -1,5 +1,39 @@
 # Histórico de versões
 
+## 1.6.0 — 2026-12-29 (branch de testes `test/novos-modos-e-refinamentos`, ainda não publicada)
+
+- **Cartões dos modos quase quadrados** na tela inicial: duas colunas na maioria das telas, uma
+  no celular e as quatro lado a lado só em telas bem largas, sem palavras uma embaixo da outra.
+  Cada botão **Configurar** com a cor do seu modo: Tradicional vermelho, Quem é Mais Provável?
+  azul, Cartas Sem Filtro roxo e Personalizado verde.
+- **Entenda as regras** como um pequeno guia: a abertura em destaque, as etapas numeradas em
+  blocos ligados por uma linha e as observações numa seção **Bom saber**. Os textos são os
+  mesmos. O botão **Entendi** ficou verde.
+- **A página de trás não rola com uma janela aberta** (todas as janelas e o quadro de desenho),
+  inclusive com janelas uma sobre a outra; ao fechar, ela volta exatamente para onde estava.
+- **Configurações da sala em grupos** (Sala, Respostas, Votação e Cartas de resposta), com as
+  opções lado a lado quando cabem e uma coluna no celular. **Todas** as opções têm o "i", agora
+  menor, que abre por clique, toque ou mouse e nunca sai da tela.
+- **Votação anônima**, em todos os modos: nenhuma tela recebe quem já votou (ou já escolheu
+  alguém), só a contagem. Independente das respostas anônimas. A pontuação não muda.
+- **Perguntas do banco com o texto travado**: não dá para mudar o texto, o tipo nem a
+  classificação, mas elas sobem, descem e saem da lista. O servidor recusa perguntas do banco
+  alteradas. As escritas à mão continuam editáveis.
+- **Trocar de modo pede confirmação** quando já há perguntas: as perguntas saem da montagem só
+  depois de confirmar; Cancelar ou o X deixam tudo como estava.
+- **A quantidade desejada vale o tempo todo**: ao diminuir, saem primeiro as perguntas do banco;
+  se for preciso tirar perguntas escritas à mão, o jogo mostra quais e pede confirmação. O
+  servidor recusa listas maiores do que a quantidade.
+- **Tomates na hora**: tocar em alguém do pódio já lança, sem preparar e sem esperar o anterior.
+  Vários tomates voam ao mesmo tempo, cada um com a sua mancha. O próprio celular anima antes da
+  resposta do servidor e desfaz o lançamento se ele for recusado. Limite contra abuso: até 8
+  lançamentos a cada 2 segundos por jogador.
+- **Cores dos botões com significado**: verde para seguir e confirmar, azul para navegar,
+  vermelho só para o que apaga, encerra ou não tem volta.
+- Arquivo `.quizpack` versão 6 (com a votação anônima). Arquivos da versão 5 continuam sendo
+  importados: perguntas do banco que tinham sido alteradas viram perguntas próprias, e a
+  quantidade desejada acompanha a lista, para nada se perder.
+
 ## 1.5.0 — 2026-12-28 (branch de testes `test/novos-modos-e-refinamentos`, ainda não publicada)
 
 - **Bancos de perguntas** dos três tipos (Escrita, Cartas e Votação), separados do baralho de

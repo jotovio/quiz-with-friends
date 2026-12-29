@@ -9,9 +9,16 @@
 
 ## Modos de jogo
 
-Na tela inicial, escolha o modo e clique em **Configurar**. O modo fica fixo na sala; para trocar,
-crie outra sala. O botão **Entenda as regras** (na tela inicial, na criação da sala e nos lobbies
-do administrador e do celular) abre as regras completas do modo, para explicar para a turma.
+Na tela inicial, escolha o modo e clique em **Configurar**. O modo fica fixo na sala depois de
+criada. O botão **Entenda as regras** (na tela inicial, na criação da sala e nos lobbies do
+administrador e do celular) abre as regras completas do modo, como um pequeno guia: a ideia do
+modo, as etapas numeradas e as observações em **Bom saber**.
+
+Enquanto a sala ainda está sendo montada, dá para trocar o modo no topo da tela. Se já houver
+perguntas na lista, o jogo pergunta antes: mudar de modo tira as perguntas atuais da montagem e
+recomeça a lista para o modo novo (as outras configurações continuam). **Cancelar** ou o X deixam
+tudo como estava. O mesmo aviso aparece se você voltar à tela inicial e escolher outro modo com
+perguntas no rascunho.
 
 ### Tradicional
 
@@ -77,8 +84,12 @@ cada um recebe o que der, sem nunca repetir uma carta que já está em outra mã
 O botão **Banco de perguntas**, na criação da sala e em **Editar perguntas** no lobby, abre uma
 lista pronta com 72 perguntas normais e 72 +18 para cada tipo (no Personalizado, há uma aba por
 tipo). Escolha **Normais**, **+18** ou **Todas** e toque no **+** para colocar a pergunta na sala.
-Ela fica marcada com ✓ e não entra duas vezes; tocar no ✓ tira a pergunta da sala. Perguntas do
-banco podem ser editadas como qualquer outra.
+Ela fica marcada com ✓ e não entra duas vezes; tocar no ✓ tira a pergunta da sala.
+
+O texto, o tipo e a classificação das perguntas do banco não podem ser mudados (aparece "Do banco ·
+texto fixo"), mas elas sobem, descem e saem da lista como qualquer outra. As perguntas escritas
+por você continuam editáveis. O computador do jogo também confere: uma pergunta do banco alterada
+é recusada.
 
 O botão **+ Nova pergunta** cria uma pergunta em branco (no Personalizado, primeiro escolha o
 tipo). Cada pergunta tem a classificação **Normal** ou **+18**.
@@ -91,6 +102,12 @@ perguntas normais**, **Somente perguntas +18** ou **Perguntas normais e +18** (n
 também os tipos). O sorteio não repete nenhuma pergunta que já está na sala. Se faltar pergunta
 no banco, a janela avisa quantas existem e o botão adiciona só essas. O X e o **Cancelar** fecham
 sem adicionar nada.
+
+A quantidade vale o tempo todo: a lista nunca passa dela. Se você diminuir a quantidade, as
+perguntas que sobram saem da lista, primeiro as do banco (a partir do fim). Se ainda assim for
+preciso tirar perguntas escritas por você, o jogo mostra quais e pede confirmação. Aumentar a
+quantidade não inventa perguntas: use **Completar com o banco** de novo, sem repetir nenhuma. O
+mesmo vale em **Editar perguntas**, no lobby.
 
 ### Ordem das perguntas
 
@@ -109,6 +126,23 @@ O sorteio é feito pelo computador do jogo ao começar a partida, igual para tod
   ligada, a própria resposta vira uma opção de voto e o voto conta pontos normalmente.
 
 As duas regras são conferidas pelo computador do jogo, e não só pela tela.
+
+## Configurações da sala
+
+As opções ficam em grupos: **Sala** (nome, seu nome e máximo de jogadores), **Respostas** (tempo,
+avançar sozinho, trocar a resposta e respostas anônimas), **Votação** (quando votar, votação
+anônima e as regras de voto) e, quando há perguntas de cartas, **Cartas de resposta**. Toda opção
+tem um "i": toque nele (ou passe o mouse, no computador) para ver para que ela serve e o que muda
+ligada ou desligada.
+
+### Votação anônima
+
+Em nenhum modo alguém vê em quem cada pessoa votou: só a contagem aparece no resultado. Com a
+**Votação anônima** ligada, o jogo vai além e esconde também quem já votou (ou já escolheu
+alguém, nas perguntas de votação): as telas mostram só "2 de 5 já votaram", sem marcar ninguém, e
+o computador do jogo nem envia essa lista para os aparelhos. A pontuação e o resultado não mudam.
+Ela funciona em todos os modos e é independente das **Respostas anônimas** (que escondem quem
+escreveu cada resposta).
 
 ## Quando votar
 
@@ -235,14 +269,16 @@ quiser pular a apresentação, use **Ver lista completa**.
 
 ### Tomates no pódio
 
-Com o pódio aberto no celular, toque em **Lançar tomate** e depois em alguém do pódio. O tomate
-voa em arco até o alvo em todas as telas ao mesmo tempo, e a mancha escorre e some em alguns
-segundos. De vez em quando (cerca de 4% das vezes), o computador do jogo sorteia um item especial
+Com o pódio aberto no celular, toque em alguém do pódio: o tomate sai na hora, sem preparar e sem
+esperar o anterior. Dá para jogar vários seguidos, em pessoas diferentes, e todos voam juntos. O
+tomate voa em arco até o alvo em todas as telas ao mesmo tempo, e cada mancha escorre e some
+sozinha em alguns segundos. De vez em quando (cerca de 4% das vezes), o computador do jogo sorteia um item especial
 no lugar do tomate: um ovo, um chinelo ou um cocô de desenho. Regras:
 
 - só jogadores lançam; o administrador e a TV assistem;
 - só dá para lançar com o pódio aberto: com a **Lista completa** aberta, não;
-- há um intervalo curto entre um lançamento e outro de cada jogador;
+- contra exageros, cada jogador lança no máximo 8 tomates a cada 2 segundos (dá para clicar
+  rápido à vontade; o excesso só não sai, com um aviso curto);
 - quem recarrega a página ou perde a conexão volta ao pódio e continua lançando; lançamentos de
   quando a tela estava fechada não são reprisados.
 
