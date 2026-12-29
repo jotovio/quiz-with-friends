@@ -2,7 +2,7 @@ import type { Random } from './cards';
 import { PODIUM_CUES } from './podium';
 import { computeRanking } from './ranking';
 import { findPlayer } from './rules';
-import type { GameError, GameState, Phase, ThrowItem } from './types';
+import type { GameError, GameState, ThrowItem } from './types';
 
 /*
  * Lançamentos no pódio (tomates e, raramente, outras coisas). Não mudam o estado da partida:
@@ -23,8 +23,6 @@ export const THROW_RULES = {
   specials: ['egg', 'slipper', 'poop'] as const satisfies readonly ThrowItem[],
 } as const;
 
-const RESULT_PHASES: ReadonlySet<Phase> = new Set(['podium', 'ranking', 'finished']);
-
 /** Quem está no pódio (1º, 2º e 3º lugares, com os empatados) e pode receber lançamentos. */
 export function podiumTargets(state: GameState): string[] {
   return computeRanking(state)
@@ -43,10 +41,12 @@ export function checkThrow(
   targetId: string,
   now: number,
 ): GameError | null {
-  if (!RESULT_PHASES.has(state.phase)) {
-    return { code: 'wrong_phase', message: 'Só dá para lançar tomates no pódio.' };
+  // Só com o pódio aberto na TV: com a lista completa aberta (ranking ou partida encerrada),
+  // ninguém lança, mesmo que um celular insista.
+  if (state.phase !== 'podium') {
+    return { code: 'wrong_phase', message: 'Só dá para lançar tomates com o pódio aberto.' };
   }
-  if (state.phase === 'podium' && now < state.phaseStartedAt + PODIUM_CUES.end) {
+  if (now < state.phaseStartedAt + PODIUM_CUES.end) {
     return { code: 'wrong_phase', message: 'Espere o pódio terminar de aparecer.' };
   }
   const player = findPlayer(state, playerId);

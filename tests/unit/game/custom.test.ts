@@ -427,9 +427,11 @@ describe('Tomates no pódio', () => {
     expect(checkThrow(state, 'ana', 'bia', start + PODIUM_CUES.end)).toBeNull();
     expect(checkThrow(state, 'ana', 'zeca', start + PODIUM_CUES.end)?.code).toBe('invalid_input');
     expect(checkThrow(state, 'zeca', 'bia', start + PODIUM_CUES.end)?.code).toBe('forbidden');
-    // Na lista completa (fase do ranking) também vale: quem decide o que aparece é cada tela.
+    // Com a lista completa aberta na TV (ranking), ninguém lança; voltando ao pódio, vale.
     const ranking = run(state, host, { type: 'show_ranking' });
-    expect(checkThrow(ranking, 'ana', 'bia', clock)).toBeNull();
+    expect(checkThrow(ranking, 'ana', 'bia', clock)?.code).toBe('wrong_phase');
+    const back = run(ranking, host, { type: 'show_podium' });
+    expect(checkThrow(back, 'ana', 'bia', clock)).toBeNull();
   });
 
   it('dá para lançar vários seguidos, rápido, mas com limite contra abuso', () => {

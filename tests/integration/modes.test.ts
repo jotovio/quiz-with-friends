@@ -281,10 +281,13 @@ describe('modos de jogo pelo servidor de verdade', () => {
     await host.until((d) => d.last?.view.phase === 'vote_closed');
     await host.call('host:command', { command: { type: 'next_reveal' } });
     await host.until((d) => d.last?.view.phase === 'podium');
-    // Durante a apresentação do pódio ainda não vale; na lista completa (ranking), vale.
+    // Durante a apresentação do pódio ainda não vale; com a lista completa na TV, também não.
     expect((await ana!.phone.call('podium:throw', { targetId: target })).ok).toBe(false);
     await host.call('host:command', { command: { type: 'show_ranking' } });
     await host.until((d) => d.last?.view.phase === 'ranking');
+    expect((await ana!.phone.call('podium:throw', { targetId: target })).ok).toBe(false);
+    await host.call('host:command', { command: { type: 'show_podium' } });
+    await host.until((d) => d.last?.view.phase === 'podium');
 
     // O administrador e a TV não lançam; alvo fora do pódio é recusado.
     expect((await host.call('podium:throw', { targetId: target })).ok).toBe(false);

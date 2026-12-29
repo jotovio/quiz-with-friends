@@ -62,9 +62,12 @@ test('tomates no pódio: só jogadores lançam, só no pódio, em tempo real em 
     );
     await expect(targets(page)).toHaveCount(0);
   }
-  // Mesmo assim, cada jogador pode voltar ao pódio no próprio celular.
+  // Cada jogador pode olhar o pódio no próprio celular, mas sem lançar enquanto a TV mostra a
+  // lista (o servidor também recusa).
   await ana.getByRole('tab', { name: 'Pódio' }).click();
-  await expect(targets(ana)).toHaveCount(3);
+  await expect(ana.getByRole('heading', { name: 'Pódio' })).toBeVisible();
+  await expect(targets(ana)).toHaveCount(0);
+  await expect(ana.getByText('os tomates voltam junto com o pódio')).toBeVisible();
 
   // De volta ao pódio para todos, sem repetir a apresentação.
   await host.getByRole('button', { name: 'Voltar ao pódio' }).click();
