@@ -11,6 +11,15 @@ Nada fica salvo: quando o servidor é fechado, a partida inteira é apagada.
 > (20 jogadores), quedas de conexão, páginas recarregadas em todas as fases e verificação de
 > acessibilidade. Guia completo em [`docs/guia-de-uso.md`](docs/guia-de-uso.md).
 
+### Novidades da 1.8.0
+
+- **Temas visuais**: Caderno, Quadro-negro, Papel Kraft e Planta Azul, escolhidos na criação da sala.
+- **Eu também vou jogar**: o administrador joga pelo celular e continua comandando pelo computador.
+- **Quem chega no meio** entra na próxima pergunta; **partida rápida** na tela inicial.
+- **Pacotes temáticos** (Amigos, Família, Faculdade, Trabalho), **prêmios** e **placar da noite**.
+- **Votação direta** com "Qual foi a melhor resposta?" e regras que seguem a configuração.
+- Detalhes e como repetir os testes em [`docs/teste-1.8.md`](docs/teste-1.8.md).
+
 ### Novidades da 1.7.0
 
 - **Cartões dos modos** em quadrados iguais e alinhados.

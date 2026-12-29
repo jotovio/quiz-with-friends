@@ -24,7 +24,8 @@ test('banco de perguntas: filtro Normais/+18/Todas, adicionar com +, sem repetir
   const content = bank.getByRole('radiogroup', { name: 'Conteúdo' });
   const list = bank.getByRole('list', { name: 'Perguntas do banco: Escrita' });
 
-  // Cada filtro mostra só o que deve: 72 normais, 72 +18, 144 no total.
+  // No pacote Geral, cada filtro mostra só o que deve: 72 normais, 72 +18, 144 no total.
+  await bank.getByRole('button', { name: 'Geral', exact: true }).click();
   await expect(content.getByRole('radio', { name: /Normais/ })).toHaveAttribute(
     'aria-checked',
     'true',
@@ -276,7 +277,7 @@ test('Personalizado: exportar e importar mantém modo, tipos, classificação, o
       settings: Record<string, unknown>;
     };
   };
-  expect(document.version).toBe(6);
+  expect(document.version).toBe(7);
   expect(document.room.mode).toBe('custom');
   expect(document.room.questions).toEqual([
     { order: 1, text: WRITE, kind: 'write', rating: 'normal' },

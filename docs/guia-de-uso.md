@@ -22,8 +22,9 @@ perguntas no rascunho.
 
 ### Tradicional
 
-Cada jogador escreve a própria resposta. Depois, as respostas aparecem com o autor e todos votam
-na mais engraçada (não dá para votar na própria).
+Cada jogador escreve a própria resposta. Depois, as respostas aparecem com o autor e a votação já
+aberta: cada um vota na que achou melhor ("Qual foi a melhor resposta?"). Por padrão, não dá para
+votar na própria; a sala pode liberar, e as regras mostram o que vale na sala.
 
 **Respostas anônimas** (opção da sala, com dica no "i"): durante a revelação e a votação, as
 respostas aparecem sem o nome de quem escreveu, para ninguém votar no amigo em vez da resposta.
@@ -79,11 +80,66 @@ Opções do modo:
 Se o baralho acabar, as cartas descartadas são embaralhadas de novo. Se mesmo assim faltar carta,
 cada um recebe o que der, sem nunca repetir uma carta que já está em outra mão.
 
+## Partida rápida
+
+Na tela inicial, **Partida rápida → Jogar agora** abre a sala em poucos toques: escolha o modo e a
+quantidade de perguntas. As perguntas saem do banco, sem repetir, e o resto usa as configurações
+padrão (com o avanço automático ligado). Só entram perguntas normais, a não ser que você marque
+**Incluir perguntas +18**. Em **Escolher pacotes (opcional)**, dá para limitar os assuntos. Se o
+banco não tiver perguntas suficientes, a janela diz quantas há. No Personalizado, os três tipos se
+revezam. A criação completa continua no **Configurar** de cada modo.
+
+## Temas visuais
+
+Em **Aparência**, na criação da sala, escolha o tema pelas prévias: **Caderno** (o de sempre),
+**Quadro-negro** (lousa verde com moldura de madeira), **Papel Kraft** (papel pardo) ou **Planta
+Azul** (azul de projeto com grade). A página de criação já mostra o tema escolhido. O console, a
+TV e todos os celulares usam o mesmo tema, inclusive quem entra depois ou reconecta, e o tema vai
+junto no `.quizpack`. Perguntas, cartas, botões e janelas continuam em papel claro, para a leitura
+ficar boa em qualquer tema.
+
+## Eu também vou jogar
+
+Marque **Eu também vou jogar** (grupo Sala) para participar das perguntas. No lobby, o console
+mostra o cartão **Você também joga** com um QR Code só seu: escaneie com o seu celular (ou use
+**Jogar neste computador (nova aba)**), escolha o apelido e o personagem. Você responde, vota e
+pontua pelas mesmas regras dos outros, aparece no pódio e não lança tomates. Os controles continuam
+no console. Se o celular perder a sessão, abra o link de novo: ele volta para o mesmo jogador, sem
+criar outro. Durante a partida, o link fica em **Meu link de jogador** no menu. O link nunca aparece
+na TV nem para os outros jogadores.
+
+## Quem chega no meio da partida
+
+Com a partida em andamento, quem entra pelo código ou pelo QR Code vê "Você chegou no meio da
+partida!", com quem está jogando e em que pé está a partida. A pessoa começa na próxima pergunta
+(ou, quando não há mais perguntas para abrir, na próxima partida), sem respostas, cartas ou votos
+das perguntas anteriores. No Cartas Sem Filtro, ela recebe uma mão nova, sem cartas repetidas.
+
+## Prêmios e placar da noite
+
+Na lista completa, aparecem até três **prêmios da partida**, sempre a partir de dados reais, com o
+critério escrito: **Alvo favorito dos tomates** (quem mais recebeu lançamentos no pódio, pelo menos
+3), **Unanimidade** (levou todos os votos de uma pergunta), **Dedo mais rápido** (menor tempo
+médio de resposta), **Quase lá** (votos sem vencer nenhuma pergunta), **Celebridade da roda** (mais
+escolhido nas perguntas de votação), **Ninguém entendeu** (respostas sem nenhum voto) e **Sumiu no
+mapa** (perguntas sem resposta). Empate entre duas pessoas: as duas levam; entre três ou mais, ou
+sem dados suficientes, o prêmio não aparece.
+
+O **placar da noite** soma as partidas seguidas da sala (**Jogar de novo**). Quem faltou a uma
+partida mantém os pontos; quem chegou começa do zero; quem sai e volta com o mesmo apelido
+continua com os mesmos pontos. Ele aparece no lobby entre as partidas, na lista completa a partir
+da segunda partida e em **Placar da noite**, no menu do console, onde também dá para zerar (com
+confirmação). Ele vive no computador do jogo enquanto a sala estiver aberta e não vai para o
+`.quizpack`.
+
 ## Banco de perguntas
 
 O botão **Banco de perguntas**, na criação da sala e em **Editar perguntas** no lobby, abre uma
-lista pronta com 72 perguntas normais e 72 +18 para cada tipo (no Personalizado, há uma aba por
-tipo). Escolha **Normais**, **+18** ou **Todas** e toque no **+** para colocar a pergunta na sala.
+lista pronta (no Personalizado, há uma aba por tipo). Além do banco geral (72 perguntas normais e
+72 +18 de cada tipo), há os **pacotes temáticos** Amigos, Família, Faculdade e Trabalho, com
+perguntas dos três tipos, normais e +18. Em **Pacotes de perguntas**, marque os assuntos que quer
+(sem nenhum marcado, vale tudo); a escolha vale para o banco, para o **Completar** e fica salva na
+sala. Escolha **Normais**, **+18** ou **Todas** e toque no **+** para colocar a pergunta na sala.
 Ela fica marcada com ✓ e não entra duas vezes; tocar no ✓ tira a pergunta da sala.
 
 O texto, o tipo e a classificação das perguntas do banco não podem ser mudados (aparece "Do banco ·
@@ -218,8 +274,8 @@ O terminal mostra o endereço na rede local e um QR Code, e o navegador abre soz
 | Usar uma TV       | **Abrir tela da TV** e arraste a janela para a TV (ou espelhe a tela)                       |
 | Começar           | **Começar partida** (precisa de pelo menos 2 jogadores)                                     |
 | Respostas         | Avança sozinho quando todos respondem, ou use **Próxima pergunta** / **Encerrar respostas** |
-| Revelação         | **Começar a revelação**; **← Anterior** e **Seguinte →** para rever perguntas               |
-| Votação           | **Abrir votação**; fecha sozinha quando todos votam, ou **Encerrar votação**                |
+| Revelação         | **Começar a revelação**: as respostas chegam com a votação aberta                           |
+| Votação           | Fecha sozinha quando todos votam, ou **Encerrar votação**; depois, **← Anterior** revê      |
 | Final             | **Ver o pódio** → **Ver ranking completo**                                                  |
 | Outra rodada      | **Jogar de novo** (as mesmas pessoas voltam ao lobby; dá para editar as perguntas)          |
 | Terminar          | **Encerrar sala**, ou `Ctrl+C` no terminal                                                  |

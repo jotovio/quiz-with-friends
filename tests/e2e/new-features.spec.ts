@@ -38,7 +38,9 @@ test('partida rápida: modo e quantidade, perguntas do banco, e aviso quando fal
   await dialog.getByLabel('Quantidade de perguntas').fill('5');
   await dialog.getByRole('button', { name: 'Jogar com 5 perguntas' }).click();
   const replace = dialog.getByRole('button', { name: 'Encerrar e criar esta' });
-  await expect(replace.or(page.getByRole('heading', { name: 'Partida rápida' }))).toBeVisible();
+  await expect(
+    replace.or(page.getByRole('heading', { name: 'Entrem pelo celular' })),
+  ).toBeVisible();
   if (await replace.isVisible()) await replace.click();
   await expect(page).toHaveURL(/\/host$/);
   await expect(page.getByRole('list', { name: 'Resumo da sala' })).toContainText('5 situações');

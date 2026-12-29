@@ -167,6 +167,7 @@ test('configurações: em grupos, todas com o "i" discreto, e a explicação nã
     const options = [
       'Nome da sala',
       'Seu nome',
+      'Eu também vou jogar',
       'Máximo de jogadores',
       'Tempo para responder',
       'Avançar sozinho quando todos responderem',
@@ -183,9 +184,9 @@ test('configurações: em grupos, todas com o "i" discreto, e a explicação nã
     }
     await expect(page.getByRole('group', { name: /Quando votar/ })).toBeVisible();
     await expect(page.getByRole('group', { name: /Modalidade das cartas/ })).toBeVisible();
-    // Um "i" para cada opção, e mais os das duas escolhas (quando votar e modalidade).
+    // Um "i" para cada opção, e mais os das escolhas: quando votar, modalidade, pacotes e tema.
     const tips = page.locator('[data-info-tip]');
-    await expect(tips).toHaveCount(options.length + 2);
+    await expect(tips).toHaveCount(options.length + 4);
     // Discreto: o "i" é pequeno, sem competir com o nome da opção.
     for (const box of await tips.evaluateAll((items) =>
       items.map((item) => item.getBoundingClientRect().width),

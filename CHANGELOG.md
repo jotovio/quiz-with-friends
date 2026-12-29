@@ -1,5 +1,38 @@
 # Histórico de versões
 
+## 1.8.0 — 2026-12-29 (branch de testes `test/novos-modos-e-refinamentos`, ainda não publicada)
+
+- **Temas visuais**: Caderno (o de sempre), Quadro-negro, Papel Kraft e Planta Azul. O
+  administrador escolhe na criação da sala, por prévias, e o console, a TV e os celulares (inclusive
+  quem entra depois ou reconecta) usam o mesmo tema. A superfície muda; perguntas, cartas, botões e
+  janelas continuam em papel claro, com a tinta escura. Cores fixas viraram tokens.
+- **Eu também vou jogar**: o administrador entra como jogador por um link secreto (QR Code no
+  console), responde, vota e pontua pelas mesmas regras, sem lançar tomates. Os controles
+  continuam no computador. Abrir o link em outro aparelho assume o mesmo jogador, sem duplicar.
+- **Entrada com a partida em andamento**: quem chega espera numa tela própria e entra na próxima
+  pergunta (ou na próxima partida, quando não há mais perguntas para abrir), sem respostas, cartas
+  ou votos das perguntas anteriores. No modo de cartas, recebe uma mão nova sem cartas repetidas.
+- **Partida rápida** na tela inicial: modo e quantidade (e, se quiser, +18 e pacotes); as perguntas
+  saem do banco sem repetir. Só perguntas normais, a não ser que o +18 seja marcado.
+- **Pacotes temáticos** no banco: Amigos, Família, Faculdade e Trabalho, com 192 perguntas novas
+  (escrita, votação e cartas, normais e +18), além do banco geral. Uma pergunta pode estar em mais
+  de um pacote sem repetir o texto.
+- **Prêmios da partida** na lista completa: até três selos tirados de dados reais (tomates
+  recebidos, unanimidade, tempo de resposta, votos sem vitória, escolhas, respostas sem voto e
+  perguntas sem resposta), cada um com o critério. Empate entre três ou mais e falta de dados: o
+  prêmio não aparece.
+- **Placar da noite**: soma as partidas seguidas da sala, mantém quem faltou a uma partida e
+  começa do zero quem chegou. Aparece no lobby, na lista completa e no console, e só zera com
+  confirmação.
+- **Votação direta**: terminadas as respostas, a votação já abre junto com elas, sem a etapa de só
+  ler. Textos novos: "Qual foi a melhor resposta?" e "Quem você escolhe?".
+- **Regras que seguem a sala**: votar na própria resposta e escolher a si mesmo aparecem conforme
+  a configuração (na tela inicial, como o padrão).
+- **Safari**: reconexão também quando o Safari restaura a página guardada, e um teste no WebKit
+  com iPhone emulado no CI. Veja `docs/teste-1.8.md`.
+- **`.quizpack` versão 7**: tema, administrador jogador e pacotes, com migração dos arquivos
+  anteriores. O placar da noite não vai para o arquivo da sala.
+
 ## 1.7.0 — 2026-12-29 (branch de testes `test/novos-modos-e-refinamentos`, ainda não publicada)
 
 - **Cartões dos modos em quadrados iguais**: mesma largura, mesma altura e mesmas posições

@@ -76,7 +76,7 @@ test('exportar a sala e importar de novo devolve tudo igual, mesmo com o arquivo
     };
   };
   expect(document.format).toBe('quizpack');
-  expect(document.version).toBe(6);
+  expect(document.version).toBe(7);
   expect(document.room.questions.every((q) => q.kind === 'write' && q.rating === 'normal')).toBe(
     true,
   );

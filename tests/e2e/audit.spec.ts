@@ -115,7 +115,9 @@ async function play(page: Page, text: string): Promise<void> {
 
 /** Pontos de um jogador no ranking da TV. */
 async function expectPoints(page: Page, name: string, points: number): Promise<void> {
-  await expect(page.getByRole('listitem').filter({ hasText: name })).toContainText(
+  // Só a lista do ranking (os prêmios, embaixo, também mostram nomes).
+  const ranking = page.getByRole('region', { name: 'Ranking final' });
+  await expect(ranking.getByRole('listitem').filter({ hasText: name }).first()).toContainText(
     `${points} pontos`,
   );
 }

@@ -56,9 +56,9 @@ test('criar sala, entrar pelo celular e ver o lobby ao vivo', async ({ browser }
   }
   await expect(tv.getByText('Qual seria o pior nome para um cachorro?')).toBeVisible();
 
-  // Quem chega atrasado não entra.
+  // Quem chega atrasado entra esperando a próxima rodada.
   await intruso.goto(`/entrar/${roomCode}`);
-  await expect(intruso.getByRole('heading', { name: 'A partida já começou' })).toBeVisible();
+  await expect(intruso.getByTestId('entrada-no-meio')).toBeVisible();
 });
 
 test('código errado mostra aviso claro', async ({ browser }) => {
