@@ -127,7 +127,7 @@ export const MODES: Record<GameMode, ModeInfo> = {
           `Todos votam na carta que acharam melhor, e os autores aparecem quando a votação termina. ${ownAnswerRule(rules, 'carta')}`,
       ],
     },
-    paper: 'bg-[#F4E9FF]',
+    paper: 'bg-lilac',
     accent: 'var(--color-crayon-purple)',
     tape: 'rgb(61 174 107 / 0.7)',
     button: 'purple',
@@ -151,7 +151,7 @@ export const MODES: Record<GameMode, ModeInfo> = {
         'No fim, o pódio soma os pontos de todas as perguntas.',
       ],
     },
-    paper: 'bg-[#E4F6E8]',
+    paper: 'bg-mint',
     accent: 'var(--color-crayon-green)',
     tape: 'rgb(236 111 169 / 0.7)',
     button: 'green',
@@ -220,7 +220,7 @@ export function KindIcon({ kind, className = '' }: { kind: QuestionKind; classNa
 
 /** Etiqueta do tipo de pergunta: ícone e nome. */
 export function KindTag({ kind, className = '' }: { kind: QuestionKind; className?: string }) {
-  const colors = { write: 'bg-postit', cards: 'bg-[#F4E9FF]', vote: 'bg-sky' } as const;
+  const colors = { write: 'bg-postit', cards: 'bg-lilac', vote: 'bg-sky' } as const;
   return (
     <span
       className={`inline-flex items-center gap-1 rounded-full border-2 border-ink px-2 py-0.5 leading-none whitespace-nowrap ${colors[kind]} ${className}`}

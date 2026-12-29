@@ -5,10 +5,12 @@ import type { HostRequest } from '../../../shared/events';
 import { modeHasKind, type GameView } from '../../../shared/game/views';
 import { QuestionStage } from '../features/answering/QuestionStage';
 import { RevealStage } from '../features/reveal/RevealStage';
+import { NightStrip } from '../features/results/Awards';
 import { ResultsStage } from '../features/results/ResultsStage';
 import { BoardBackdrop } from '../features/board/BoardBackdrop';
 import { AdminBar } from '../features/host/AdminBar';
 import { HostPlayerCard } from '../features/host/HostPlayerCard';
+import { useTheme } from '../features/themes/theme';
 import { KINDS, ModeBadge, RulesButton } from '../features/modes/modes';
 import { api } from '../session/api';
 import { hostStorage } from '../session/storage';
@@ -80,6 +82,7 @@ function HostScreen({
   displayToken: string | null;
   hostJoinKey: string | null;
 }) {
+  useTheme(view.settings.theme);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -420,6 +423,7 @@ function HostLobby({
               </li>
             ))}
           </ul>
+          <NightStrip night={view.night} className="text-[clamp(17px,1.3vw,22px)]" />
           {!canStart && (
             <p role="status" className="m-0 text-xl text-ink-soft">
               Faltam jogadores: o mínimo é {LIMITS.minPlayers}.

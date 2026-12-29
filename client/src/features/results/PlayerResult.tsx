@@ -1,6 +1,7 @@
 import type { GameView } from '../../../../shared/game/views';
 import { Avatar } from '../../avatars/Avatar';
 import { PaperCard } from '../../ui/PaperCard';
+import { AwardsShelf, NightBoard } from './Awards';
 import { Confetti } from './Confetti';
 import { place, votes } from './format';
 import { ScoringNote } from './ScoringNote';
@@ -101,6 +102,12 @@ export function PlayerResult({ view }: { view: GameView }) {
           </p>
         )}
       </section>
+
+      <AwardsShelf awards={view.awards} players={view.players} size="18px" />
+
+      {(view.night?.matches ?? 0) >= 2 && (
+        <NightBoard night={view.night} highlightId={me.id} size="18px" />
+      )}
 
       {view.ranking && (
         <section aria-labelledby="ranking-celular" className="flex flex-col gap-2">

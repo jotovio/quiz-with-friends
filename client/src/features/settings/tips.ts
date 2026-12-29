@@ -6,7 +6,11 @@ import { LIMITS } from '../../../../shared/game/limits';
  */
 export const TIPS = {
   roomName: 'O nome que aparece na TV e nos celulares.',
-  hostName: 'Como você aparece para a turma. Você comanda a partida e não responde às perguntas.',
+  hostName: 'Como você aparece para a turma. Você comanda a partida pelo computador.',
+  hostPlays:
+    'Você também responde, vota e pontua pelo celular. Os controles continuam no computador.',
+  theme: 'A aparência da partida: TV, celulares e este console usam o mesmo tema.',
+  packs: 'Assuntos das perguntas sorteadas do banco. Sem nenhum marcado, vale o banco inteiro.',
   maxPlayers: `Quantas pessoas podem entrar pelo celular (de ${LIMITS.minPlayers} a ${LIMITS.maxPlayersCap}).`,
   timeLimit: 'Tempo para cada pergunta. Quando ele acaba, a pergunta fecha sozinha.',
   autoAdvance: 'Fecha a pergunta e segue o jogo assim que todos responderem.',

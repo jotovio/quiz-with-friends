@@ -18,6 +18,7 @@ import { PlayerResults } from '../features/results/PlayerResults';
 import { ErrorText, Notice } from '../ui/Notice';
 import { PaperCard } from '../ui/PaperCard';
 import { ModeBadge, RulesButton } from '../features/modes/modes';
+import { useTheme } from '../features/themes/theme';
 
 const END_MESSAGES = {
   kicked: ['Você foi removido da sala', 'O administrador tirou você desta partida.'],
@@ -64,6 +65,7 @@ export function PlayerRoom() {
 
 /** Escolhe a tela do celular conforme a fase da partida. */
 function PlayerScreen({ view, hostOnline }: { view: GameView; hostOnline: boolean }) {
+  useTheme(view.settings.theme);
   const shell = { roomCode: view.roomCode, hostOnline, hostName: view.hostName };
 
   if (view.phase === 'lobby') return <PlayerLobby view={view} shell={shell} />;

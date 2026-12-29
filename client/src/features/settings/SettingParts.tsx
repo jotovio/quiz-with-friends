@@ -11,8 +11,8 @@ const GROUP_COLORS = {
   postit: 'bg-postit',
   sky: 'bg-sky',
   white: 'bg-white',
-  purple: 'bg-[#F4E9FF]',
-  green: 'bg-[#E4F6E8]',
+  purple: 'bg-lilac',
+  green: 'bg-mint',
 } as const;
 
 export type GroupColor = keyof typeof GROUP_COLORS;

@@ -4,8 +4,8 @@ import { points, votes } from './format';
 
 const BADGES: Record<number, string> = {
   1: 'bg-crayon-yellow',
-  2: 'bg-[#DCE4EE]',
-  3: 'bg-[#F3C9A0]',
+  2: 'bg-silver',
+  3: 'bg-bronze',
 };
 
 interface RankingListProps {

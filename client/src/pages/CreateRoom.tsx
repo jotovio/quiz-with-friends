@@ -7,7 +7,9 @@ import type {
   ContentRating,
   GameMode,
   QuestionKind,
+  PackId,
   ShuffleOrder,
+  ThemeId,
 } from '../../../shared/game/types';
 import type { RoomConfig } from '../../../shared/quizpack/quizpack';
 import type { BankQuestion } from '../../../shared/questions/catalog';
@@ -43,6 +45,8 @@ import {
   RatingTag,
   RulesButton,
 } from '../features/modes/modes';
+import { ThemePicker } from '../features/themes/ThemePicker';
+import { lastTheme, useTheme } from '../features/themes/theme';
 
 const SHUFFLE_LABELS: Array<[ShuffleOrder, string]> = [
   ['off', 'Na ordem da lista'],
@@ -77,6 +81,9 @@ interface Draft {
   allowOwnAnswerVote: boolean;
   shuffleOrder: ShuffleOrder;
   questionTarget: number | null;
+  theme: ThemeId;
+  hostPlays: boolean;
+  packs: PackId[];
   questions: DraftQuestion[];
 }
 
@@ -124,6 +131,9 @@ const EMPTY_DRAFT: Draft = {
   allowOwnAnswerVote: false,
   shuffleOrder: 'off',
   questionTarget: null,
+  theme: 'notebook',
+  hostPlays: false,
+  packs: [],
   questions: [],
 };
 
@@ -131,9 +141,9 @@ const EMPTY_DRAFT: Draft = {
 function loadDraft(): Draft {
   try {
     const raw = localStorage.getItem(DRAFT_KEY);
-    if (!raw) return EMPTY_DRAFT;
+    if (!raw) return { ...EMPTY_DRAFT, theme: lastTheme() };
     const saved = JSON.parse(raw) as Partial<Draft> & { questions?: unknown[] };
-    const draft = { ...EMPTY_DRAFT, ...saved } as Draft;
+    const draft = { ...EMPTY_DRAFT, theme: lastTheme(), ...saved } as Draft;
     // Rascunhos de versões anteriores guardavam só os textos.
     const kind = kindForMode(draft.mode) ?? 'write';
     draft.questions = (saved.questions ?? []).map((item) =>
@@ -204,6 +214,8 @@ export function CreateRoom() {
     };
   });
   const [draft, setDraft] = useState<Draft>(initial.draft);
+  // A página já mostra o tema escolhido, para ver como a partida vai ficar.
+  useTheme(draft.theme);
   const [pendingMode, setPendingMode] = useState<GameMode | null>(initial.pending);
   const [pendingTrim, setPendingTrim] = useState<PendingTrim | null>(null);
   const mode = MODES[draft.mode];
@@ -383,6 +395,9 @@ export function CreateRoom() {
         allowOwnAnswerVote: draft.allowOwnAnswerVote,
         shuffleOrder: draft.shuffleOrder,
         questionTarget: draft.questionTarget,
+        theme: draft.theme,
+        hostPlays: draft.hostPlays,
+        packs: draft.packs,
       },
       replace,
     });
@@ -430,6 +445,12 @@ export function CreateRoom() {
           onChange={(event) => update({ hostName: event.target.value })}
         />
       </FieldSetting>
+      <ToggleSetting
+        label="Eu também vou jogar"
+        tip={TIPS.hostPlays}
+        checked={draft.hostPlays}
+        onChange={(hostPlays) => update({ hostPlays })}
+      />
       <FieldSetting label="Máximo de jogadores" tip={TIPS.maxPlayers} htmlFor={ids.maxPlayers}>
         <input
           id={ids.maxPlayers}
@@ -779,6 +800,14 @@ export function CreateRoom() {
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">{groups}</div>
 
+        <SettingGroup title="Aparência" color="white" icon={<PaletteIcon />}>
+          <ThemePicker
+            value={draft.theme}
+            onChange={(theme) => update({ theme })}
+            tip={TIPS.theme}
+          />
+        </SettingGroup>
+
         <PaperCard color="white" tilt={0.3} tape="rgb(59 125 216 / 0.6)">
           <div className="flex flex-col gap-5">
             <div className="flex flex-col items-center gap-1">
@@ -1110,6 +1139,17 @@ function HouseIcon() {
   return (
     <svg {...ICON}>
       <path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6" />
+    </svg>
+  );
+}
+
+function PaletteIcon() {
+  return (
+    <svg {...ICON}>
+      <path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.6-.9 1.2-1.8-.5-1.1.2-2.2 1.4-2.2H17a4 4 0 0 0 4-4c0-5.5-4-10-9-10z" />
+      <circle cx="7.5" cy="11" r="1.2" />
+      <circle cx="10" cy="7" r="1.2" />
+      <circle cx="15" cy="7.5" r="1.2" />
     </svg>
   );
 }

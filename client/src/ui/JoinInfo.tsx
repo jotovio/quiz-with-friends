@@ -72,7 +72,7 @@ export function JoinInfo({ roomCode, tv = false }: { roomCode: string; tv?: bool
           <Step number={3}>Todos precisam estar no mesmo Wi-Fi.</Step>
         </ol>
         {!onLan && isLocalhost && (
-          <p className="m-0 max-w-[26em] text-[max(14px,0.7em)] text-[#A35E00]">
+          <p className="m-0 max-w-[26em] text-[max(14px,0.7em)] text-warn">
             Não encontrei a rede local. Confira se o computador está conectado ao Wi-Fi.
           </p>
         )}

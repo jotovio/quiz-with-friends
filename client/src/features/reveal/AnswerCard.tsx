@@ -2,7 +2,7 @@ import type { PublicPlayer } from '../../../../shared/game/views';
 import { Avatar } from '../../avatars/Avatar';
 
 const TILTS = [-1.5, 1, -0.6, 1.4, -1.1, 0.7];
-const BACKGROUNDS = ['bg-white', 'bg-postit', 'bg-sky', 'bg-white', 'bg-[#FDE2EC]', 'bg-[#E3F4E8]'];
+const BACKGROUNDS = ['bg-white', 'bg-postit', 'bg-sky', 'bg-white', 'bg-rose', 'bg-mint-soft'];
 
 export type Highlight = 'winner' | 'dim' | null;
 

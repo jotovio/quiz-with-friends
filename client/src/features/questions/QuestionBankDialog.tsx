@@ -139,7 +139,7 @@ export function QuestionBankDialog({
             <li
               key={question.id}
               className={`flex items-center gap-3 rounded-[14px_18px_12px_16px] border-2 px-3 py-2 ${
-                inRoom ? 'border-ink-green bg-[#E4F6E8]' : 'border-ink-soft/40 bg-white'
+                inRoom ? 'border-ink-green bg-mint' : 'border-ink-soft/40 bg-white'
               }`}
             >
               <span className="flex min-w-0 flex-1 flex-col items-center gap-1">

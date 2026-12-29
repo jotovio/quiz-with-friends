@@ -12,10 +12,10 @@ import { Link } from 'react-router-dom';
 export type ButtonVariant = 'red' | 'blue' | 'green' | 'purple' | 'white';
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  red: 'bg-crayon-red text-white hover:bg-[#c43325]',
-  blue: 'bg-crayon-blue text-white hover:bg-[#295fae]',
-  green: 'bg-crayon-green-deep text-white hover:bg-[#1d663e]',
-  purple: 'bg-crayon-purple-deep text-white hover:bg-[#6c41b4]',
+  red: 'bg-crayon-red text-white hover:bg-crayon-red-hover',
+  blue: 'bg-crayon-blue text-white hover:bg-crayon-blue-hover',
+  green: 'bg-crayon-green-deep text-white hover:bg-crayon-green-hover',
+  purple: 'bg-crayon-purple-deep text-white hover:bg-crayon-purple-hover',
   white: 'bg-white text-ink hover:bg-paper',
 };
 

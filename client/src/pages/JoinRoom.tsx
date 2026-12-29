@@ -10,6 +10,7 @@ import { playerStorage } from '../session/storage';
 import { CrayonButton, CrayonLink } from '../ui/CrayonButton';
 import { Logo } from '../ui/Logo';
 import { ErrorText, Notice } from '../ui/Notice';
+import { useTheme } from '../features/themes/theme';
 
 type Lookup =
   { status: 'loading' } | { status: 'missing' } | { status: 'found'; room: RoomSummary };
@@ -81,6 +82,7 @@ export function JoinRoom() {
 }
 
 function JoinForm({ room, hostKey }: { room: RoomSummary; hostKey: string | undefined }) {
+  useTheme(room.theme);
   const navigate = useNavigate();
   const nameId = useId();
   const errorId = useId();

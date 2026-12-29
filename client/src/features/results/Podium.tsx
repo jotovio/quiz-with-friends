@@ -13,12 +13,12 @@ const STYLES = {
     avatar: 'clamp(90px, 9vw, 180px)',
   },
   2: {
-    block: 'bg-[#DCE4EE]',
+    block: 'bg-silver',
     height: 'clamp(110px, 21vh, 230px)',
     avatar: 'clamp(72px, 7vw, 140px)',
   },
   3: {
-    block: 'bg-[#F3C9A0]',
+    block: 'bg-bronze',
     height: 'clamp(80px, 15vh, 170px)',
     avatar: 'clamp(64px, 6vw, 124px)',
   },

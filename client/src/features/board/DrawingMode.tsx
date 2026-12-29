@@ -244,7 +244,8 @@ export function DrawingMode({ playerId, onClose }: DrawingModeProps) {
       role="dialog"
       aria-modal="true"
       aria-label="Quadro de desenho da sala"
-      className="paper-sheet fixed inset-0 z-[60] flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+      data-paper
+      className="notebook-sheet fixed inset-0 z-[60] flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
     >
       <div className="flex items-center justify-between gap-3 px-4 pt-3">
         <p className="m-0 text-lg leading-snug text-ink-soft">

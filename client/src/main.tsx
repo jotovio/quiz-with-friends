@@ -5,6 +5,10 @@ import { App } from './App';
 import './realtime/clock';
 import './features/board/boardStore';
 import './styles.css';
+import { lastTheme } from './features/themes/theme';
+
+// O último tema usado já vale desde o primeiro desenho da página (sem piscar o caderno).
+document.documentElement.dataset.theme = lastTheme();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Elemento #root não encontrado.');

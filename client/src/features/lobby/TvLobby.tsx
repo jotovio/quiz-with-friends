@@ -4,6 +4,7 @@ import { JoinInfo } from '../../ui/JoinInfo';
 import { Logo } from '../../ui/Logo';
 import { BoardBackdrop } from '../board/BoardBackdrop';
 import { ModeBadge } from '../modes/modes';
+import { NightStrip } from '../results/Awards';
 
 const TILTS = [-2, 1.5, -1, 2, -1.5, 1];
 
@@ -92,14 +93,13 @@ export function TvLobby({ view }: { view: GameView }) {
                   {player.name}
                 </span>
                 {!player.connected && (
-                  <span className="text-[clamp(13px,0.9vw,18px)] text-[#A35E00]">
-                    reconectando...
-                  </span>
+                  <span className="text-[clamp(13px,0.9vw,18px)] text-warn">reconectando...</span>
                 )}
               </li>
             ))}
           </ul>
         )}
+        <NightStrip night={view.night} className="text-[clamp(17px,1.3vw,28px)]" />
       </section>
     </>
   );

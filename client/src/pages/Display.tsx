@@ -13,6 +13,7 @@ import { Logo } from '../ui/Logo';
 import { Notice } from '../ui/Notice';
 import { PaperCard } from '../ui/PaperCard';
 import { TvLobby } from '../features/lobby/TvLobby';
+import { useTheme } from '../features/themes/theme';
 
 /** Tela da TV: só mostra, não controla nada. Aberta pelo console com um token de leitura. */
 export function Display() {
@@ -42,7 +43,7 @@ export function Display() {
       {!hostOnline && (
         <p
           role="status"
-          className="m-0 self-center rounded-2xl border-2 border-dashed border-[#A35E00] bg-white px-5 py-2 text-[clamp(20px,1.8vw,32px)] text-[#8A4F00]"
+          className="m-0 self-center rounded-2xl border-2 border-dashed border-warn bg-white px-5 py-2 text-[clamp(20px,1.8vw,32px)] text-warn-deep"
         >
           {view.hostName} está sem conexão. A partida continua assim que voltar.
         </p>
@@ -56,6 +57,7 @@ export function Display() {
 }
 
 function DisplayContent({ view }: { view: GameView }) {
+  useTheme(view.settings.theme);
   if (view.phase === 'answering') return <QuestionStage view={view} />;
   if (view.phase === 'revealing' || view.phase === 'voting' || view.phase === 'vote_closed') {
     return <RevealStage view={view} />;

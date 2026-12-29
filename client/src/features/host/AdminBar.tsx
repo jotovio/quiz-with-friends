@@ -12,6 +12,7 @@ import { PaperDialog } from '../../ui/PaperDialog';
 import { SoundControl } from '../../ui/SoundControl';
 import { LobbyQuestions } from '../lobby/LobbyQuestions';
 import { ExportRoomDialog } from '../quizpack/RoomConfigDialogs';
+import { NightBoard } from '../results/Awards';
 import { HostPlayerCard } from './HostPlayerCard';
 import { ReviewDialog } from './ReviewDialog';
 
@@ -44,7 +45,7 @@ function BarButton({
   );
 }
 
-type Dialog = 'questions' | 'export' | 'close' | 'review' | 'player' | 'night';
+type Dialog = 'questions' | 'export' | 'close' | 'review' | 'player' | 'night' | 'reset';
 
 interface AdminBarProps {
   view: GameView;
@@ -118,7 +119,7 @@ export function AdminBar({
       {hostJoinKey && !lobby && (
         <BarButton onClick={() => pick('player')}>Meu link de jogador</BarButton>
       )}
-      {view.night && <BarButton onClick={() => pick('night')}>Zerar placar da noite</BarButton>}
+      {view.night && <BarButton onClick={() => pick('night')}>Placar da noite</BarButton>}
       <BarButton onClick={() => pick('export')} disabled={!view.questions}>
         Exportar sala
       </BarButton>
@@ -258,6 +259,29 @@ export function AdminBar({
 
       <PaperDialog
         open={dialog === 'night'}
+        title="Placar da noite"
+        wide
+        onClose={() => setDialog(null)}
+        actions={
+          <>
+            <CrayonButton variant="white" onClick={() => setDialog('reset')}>
+              Zerar placar
+            </CrayonButton>
+            <CrayonButton variant="green" onClick={() => setDialog(null)}>
+              Fechar
+            </CrayonButton>
+          </>
+        }
+      >
+        <p className="corrido m-0">
+          Os pontos de todas as partidas seguidas desta sala, somados. Quem faltou a uma partida
+          continua com o que já tinha; quem chegou agora começa do zero.
+        </p>
+        <NightBoard night={view.night} size="20px" />
+      </PaperDialog>
+
+      <PaperDialog
+        open={dialog === 'reset'}
         title="Zerar o placar da noite?"
         onClose={() => setDialog(null)}
         actions={

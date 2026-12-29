@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { PODIUM_CUES } from '../../../../shared/game/podium';
 import type { GameView } from '../../../../shared/game/views';
 import { useServerNow } from '../../realtime/clock';
+import { AwardsShelf, NightBoard } from './Awards';
 import { Podium } from './Podium';
 import { RankingList } from './RankingList';
 import { ScoringNote } from './ScoringNote';
@@ -63,6 +64,14 @@ export function ResultsStage({ view, live, size = 'tv' }: ResultsStageProps) {
       </h1>
       <RankingList ranking={ranking} {...(big ? { size: 'clamp(20px, 2vw, 40px)' } : {})} />
       <ScoringNote mode={view.mode} className={big ? 'text-[clamp(18px,1.4vw,28px)]' : 'text-xl'} />
+      <AwardsShelf
+        awards={view.awards}
+        players={view.players}
+        {...(big ? {} : { size: 'clamp(18px, 1.4vw, 24px)' })}
+      />
+      {(view.night?.matches ?? 0) >= 2 && (
+        <NightBoard night={view.night} {...(big ? {} : { size: 'clamp(18px, 1.4vw, 24px)' })} />
+      )}
       <ThrowLayer events={throws} players={view.players} stage={stage} animate={false} />
     </section>
   );

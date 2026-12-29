@@ -95,7 +95,7 @@ export function AnsweredRow({
               )}
               {/* Quem está sem conexão aparece marcado: o administrador sabe por que a rodada não avança. */}
               {showNames && !answered && !player.connected && (
-                <span className="text-[clamp(14px,1.1vw,22px)] text-[#8A4F00]">sem conexão</span>
+                <span className="text-[clamp(14px,1.1vw,22px)] text-warn-deep">sem conexão</span>
               )}
             </li>
           );
