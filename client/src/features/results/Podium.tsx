@@ -174,7 +174,7 @@ export function Podium({
                             data-throw-target={entry.playerId}
                             onClick={() => onThrow(entry.playerId)}
                             aria-label={`Lançar tomate em ${entry.name}`}
-                            className="throw-target cursor-crosshair rounded-full bg-transparent p-0 transition-[scale]"
+                            className="throw-target relative cursor-crosshair rounded-full bg-transparent p-0 transition-[scale]"
                           >
                             <Avatar avatar={entry.avatar} size={size} />
                           </button>
@@ -182,7 +182,7 @@ export function Podium({
                           <span
                             key={entry.playerId}
                             data-throw-target={entry.playerId}
-                            className="inline-flex rounded-full"
+                            className="relative inline-flex rounded-full"
                           >
                             <Avatar avatar={entry.avatar} size={size} />
                           </span>

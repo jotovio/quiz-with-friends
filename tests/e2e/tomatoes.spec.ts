@@ -97,8 +97,10 @@ test('tomates no pódio: só jogadores lançam, só no pódio, em tempo real em 
     await ana.getByRole('button', { name: `Lançar tomate em ${name}` }).click();
     await ana.waitForTimeout(120);
   }
-  await expect(ana.locator('[data-throw-flight]')).toHaveCount(4);
-  await expect(tv.locator('[data-throw-flight]')).toHaveCount(4, { timeout: 2_000 });
+  // Cada lançamento está voando ou já virou mancha: nenhum cancelou o outro.
+  const inPlay = '[data-throw-flight], [data-throw-impact]';
+  await expect(ana.locator(inPlay)).toHaveCount(4);
+  await expect(tv.locator(inPlay)).toHaveCount(4, { timeout: 2_000 });
   await expect(tv.locator('.throw-impact')).toHaveCount(4, { timeout: 3_000 });
   await tv.screenshot({ path: `${SCREENS}/112-tv-varios-tomates.png` });
   // Lançar de novo enquanto ainda há manchas na tela também vale.
@@ -129,4 +131,84 @@ test('tomates no pódio: só jogadores lançam, só no pódio, em tempo real em 
 
   // Telas diferentes: celular pequeno, computador e TV sem rolagem lateral.
   for (const page of [bia, caio, tv]) await expectNoHorizontalScroll(page);
+});
+
+/** Onde está a mancha em relação ao avatar atingido (diferença das caixas, em pixels). */
+async function splatOffset(page: Page, targetName: string): Promise<number> {
+  return page.evaluate((name) => {
+    const button = document.querySelector<HTMLElement>(`[aria-label="Lançar tomate em ${name}"]`);
+    const splat = button?.querySelector<HTMLElement>('[data-throw-impact]');
+    if (!button || !splat) return Number.POSITIVE_INFINITY;
+    const a = button.getBoundingClientRect();
+    const b = splat.getBoundingClientRect();
+    return Math.max(
+      Math.abs(a.left - b.left),
+      Math.abs(a.top - b.top),
+      Math.abs(a.width - b.width),
+      Math.abs(a.height - b.height),
+    );
+  }, targetName);
+}
+
+test('tomates presos ao alvo: rolagem durante o voo, depois do impacto e redimensionamento', async ({
+  browser,
+}) => {
+  test.setTimeout(150_000);
+  const { host, roomCode } = await createRoom(browser, [QUESTION]);
+  // Celular baixinho: a página do pódio rola.
+  const ana = await phone(browser, 390, 560);
+  const bia = await phone(browser);
+  const caio = await phone(browser);
+  await joinAs(ana, roomCode, 'Ana', 'Roxo');
+  await joinAs(bia, roomCode, 'Bia', 'Verde');
+  await joinAs(caio, roomCode, 'Caio', 'Coral');
+  await host.getByRole('button', { name: 'Começar partida' }).click();
+  await answer(ana, 'Comida Fria');
+  await answer(bia, 'Sabor Duvidoso');
+  await answer(caio, 'Lanche do Ontem');
+  await host.getByRole('button', { name: 'Começar a revelação' }).click();
+  await host.getByRole('button', { name: 'Abrir votação' }).click();
+  await vote(ana, 'Sabor Duvidoso');
+  await vote(bia, 'Lanche do Ontem');
+  await vote(caio, 'Sabor Duvidoso');
+  await host.getByRole('button', { name: 'Ver o pódio' }).click();
+  await host.getByRole('button', { name: 'Ver lista completa' }).click();
+  await host.getByRole('button', { name: 'Voltar ao pódio' }).click();
+  const target = ana.getByRole('button', { name: 'Lançar tomate em Bia' });
+  await expect(target).toBeVisible();
+  expect(await ana.evaluate(() => document.documentElement.scrollHeight > innerHeight)).toBe(true);
+
+  // 1) Rolagem durante o voo: o tomate termina no avatar, não onde ele estava antes.
+  await ana.evaluate(() => window.scrollTo(0, 0));
+  await target.click();
+  await ana.waitForTimeout(150);
+  await ana.mouse.wheel(0, 180);
+  await expect(ana.locator('[data-throw-impact]')).toHaveCount(1, { timeout: 2_000 });
+  expect(await splatOffset(ana, 'Bia')).toBeLessThanOrEqual(1);
+
+  // 2) Rolagem depois do impacto: a mancha anda junto com o avatar.
+  await ana.mouse.wheel(0, -120);
+  await ana.waitForTimeout(150);
+  expect(await splatOffset(ana, 'Bia')).toBeLessThanOrEqual(1);
+  await ana.screenshot({ path: `${SCREENS}/114-celular-mancha-apos-rolagem.png` });
+
+  // 3) Redimensionar (girar o celular) durante o voo e com a mancha na tela.
+  await ana.getByRole('button', { name: 'Lançar tomate em Caio' }).click();
+  await ana.waitForTimeout(150);
+  await ana.setViewportSize({ width: 740, height: 390 });
+  await expect(ana.locator('[data-throw-impact]')).toHaveCount(2, { timeout: 2_000 });
+  expect(await splatOffset(ana, 'Caio')).toBeLessThanOrEqual(1);
+  expect(await splatOffset(ana, 'Bia')).toBeLessThanOrEqual(1);
+  await ana.screenshot({ path: `${SCREENS}/115-celular-deitado-manchas.png` });
+
+  // 4) Abrir a lista no meio do voo: o lançamento some sem acertar nada nem ficar preso.
+  await ana.getByRole('button', { name: 'Lançar tomate em Ana' }).click();
+  await ana.getByRole('tab', { name: 'Lista completa' }).click();
+  await expect(ana.locator('[data-throw-flight], [data-throw-impact]')).toHaveCount(0);
+  await ana.getByRole('tab', { name: 'Pódio' }).click();
+  await ana.waitForTimeout(1_000);
+  await expect(ana.locator('[data-throw-flight]')).toHaveCount(0);
+
+  // E as manchas somem sozinhas.
+  await expect(ana.locator('[data-throw-impact]')).toHaveCount(0, { timeout: 6_000 });
 });

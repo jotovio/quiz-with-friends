@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
 import type { ThrowEvent, ThrowItem } from '../../../../shared/game/types';
 import type { PublicPlayer } from '../../../../shared/game/views';
 import { audio } from '../../audio/AudioManager';
@@ -130,98 +131,99 @@ export function ThrowLayer({ events, players, stage, animate }: ThrowLayerProps)
   );
 }
 
-interface Geometry {
-  from: { x: number; y: number };
-  target: DOMRect;
-}
-
-/** Um lançamento: o voo até o alvo e, ao chegar, o impacto preso à área do alvo. */
+/**
+ * Um lançamento nesta tela.
+ *
+ * Por que não guardar coordenadas: o voo é desenhado numa camada fixa na tela (coordenadas
+ * da janela), mas o alvo mora na página e se mexe com a rolagem, com contêineres que rolam,
+ * com o redimensionamento e com a rotação do celular. Medir o alvo uma vez só fazia o tomate
+ * ir para onde o avatar ESTAVA. Agora:
+ * - o voo recalcula, a cada quadro, onde o avatar está naquele instante e segue até ele;
+ * - a mancha não fica na camada fixa: ela é desenhada dentro do próprio avatar (portal), então
+ *   anda junto com ele em qualquer rolagem, transformação ou mudança de tamanho, fica presa ao
+ *   círculo do avatar (sem cobrir nome nem pontos) e some com ele.
+ * Se o avatar sair da tela durante o voo (por exemplo, a lista completa foi aberta), o
+ * lançamento é descartado nesta tela: nada acerta um espaço vazio nem fica preso.
+ */
 function Flight({ event, stage }: { event: ThrowEvent; stage: RefObject<HTMLElement | null> }) {
-  // O alvo é medido uma vez, antes de qualquer animação (o pódio já está na tela quando o
-  // lançamento chega); sem alvo visível, nada é desenhado.
-  const [geometry] = useState(() => measure(event, stage.current));
-  const [landed, setLanded] = useState(reducedMotion);
+  // Sem o alvo visível quando o lançamento chega, nada é desenhado nesta tela.
+  const [start] = useState(() => findTarget(event.targetId, stage.current));
+  // Com o movimento reduzido, não há voo: a mancha aparece direto no alvo.
+  const [hit, setHit] = useState<HTMLElement | null>(() => (reducedMotion() ? start : null));
+  const [lost, setLost] = useState(false);
   const projectile = useRef<HTMLDivElement>(null);
 
+  // O efeito depende só do id e do alvo: quando o servidor confirma o objeto sorteado, o
+  // evento muda (o desenho troca), mas o voo continua de onde estava.
+  const { id, targetId } = event;
   useEffect(() => {
-    const element = projectile.current;
-    if (!geometry || !element) return;
-    const { from, target } = geometry;
-    const to = { x: target.left + target.width / 2, y: target.top + target.height / 2 };
-    // Arco de lançamento: sobe acima do alvo e cai nele, girando e ficando menor (vai "para
-    // dentro" da tela, como quem joga algo para longe).
-    const peak = Math.min(from.y, to.y) - Math.max(120, window.innerHeight * 0.22);
-    const frames: Keyframe[] = [];
-    const steps = 14;
-    for (let step = 0; step <= steps; step += 1) {
-      const t = step / steps;
+    if (!start || hit) return;
+    const spread = (hash(id) - 0.5) * 0.5;
+    const began = performance.now();
+    let frame = 0;
+    const tick = (now: number) => {
+      const element = findTarget(targetId, stage.current);
+      const sprite = projectile.current;
+      if (!element) {
+        setLost(true);
+        return;
+      }
+      if (!sprite) return;
+      const rect = element.getBoundingClientRect();
+      // Origem: a parte de baixo da tela (a "mão" de quem joga), recalculada a cada quadro,
+      // para acompanhar o redimensionamento e a rotação do celular.
+      const from = { x: window.innerWidth * (0.5 + spread), y: window.innerHeight + 40 };
+      const to = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      const raw = Math.min(1, (now - began) / FLIGHT_MS);
+      const t = raw * raw * (3 - 2 * raw);
+      const peak = Math.min(from.y, to.y) - Math.max(120, window.innerHeight * 0.22);
       const x = (1 - t) * (1 - t) * from.x + 2 * (1 - t) * t * ((from.x + to.x) / 2) + t * t * to.x;
       const y = (1 - t) * (1 - t) * from.y + 2 * (1 - t) * t * peak + t * t * to.y;
-      const scale = 1.7 - t * 1.05;
-      frames.push({
-        transform: `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${scale}) rotate(${t * 620}deg)`,
-        offset: t,
-      });
-    }
-    const animation = element.animate(frames, {
-      duration: FLIGHT_MS,
-      easing: 'cubic-bezier(.3,.1,.6,1)',
-      fill: 'forwards',
-    });
-    animation.onfinish = () => {
-      setLanded(true);
-      audio.play('splat');
+      sprite.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${1.7 - t * 1.05}) rotate(${t * 620}deg)`;
+      sprite.style.opacity = '1';
+      if (raw >= 1) {
+        setHit(element);
+        audio.play('splat');
+        return;
+      }
+      frame = requestAnimationFrame(tick);
     };
-    return () => animation.cancel();
-  }, [geometry]);
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [id, targetId, stage, start, hit]);
 
-  if (!geometry) return null;
-  const { target } = geometry;
+  if (!start || lost) return null;
+  if (hit) return createPortal(<Impact item={event.item} seed={hash(event.id)} />, hit);
   return (
     <div
       aria-hidden="true"
       data-throw-flight=""
-      className="pointer-events-none fixed inset-0 z-[55]"
+      className="pointer-events-none fixed inset-0 z-[55] overflow-hidden"
     >
-      {!landed && (
-        <div ref={projectile} className="absolute top-0 left-0 size-[clamp(40px,5vw,84px)]">
-          <ItemSprite item={event.item} />
-        </div>
-      )}
-      {landed && <Impact item={event.item} target={target} seed={hash(event.id)} />}
+      <div ref={projectile} className="absolute top-0 left-0 size-[clamp(40px,5vw,84px)] opacity-0">
+        <ItemSprite item={event.item} />
+      </div>
     </div>
   );
 }
 
-/** Onde está o alvo do lançamento nesta tela e de onde o objeto sai. */
-function measure(event: ThrowEvent, root: HTMLElement | null): Geometry | null {
-  const target = root?.querySelector<HTMLElement>(
-    `[data-throw-target="${CSS.escape(event.targetId)}"]`,
-  );
+/** O avatar alvo do lançamento nesta tela, se estiver visível. */
+function findTarget(targetId: string, root: HTMLElement | null): HTMLElement | null {
+  const target = root?.querySelector<HTMLElement>(`[data-throw-target="${CSS.escape(targetId)}"]`);
   if (!target) return null;
   const rect = target.getBoundingClientRect();
-  if (rect.width === 0 || rect.height === 0) return null;
-  const spread = (hash(event.id) - 0.5) * 0.5;
-  return {
-    from: { x: window.innerWidth * (0.5 + spread), y: window.innerHeight + 40 },
-    target: rect,
-  };
+  return rect.width === 0 || rect.height === 0 ? null : target;
 }
 
-/** Mancha (ou marca) presa à área do alvo: escorre e some sozinha. */
-function Impact({ item, target, seed }: { item: ThrowItem; target: DOMRect; seed: number }) {
+/** Mancha (ou marca) dentro do círculo do avatar atingido: escorre e some sozinha. */
+function Impact({ item, seed }: { item: ThrowItem; seed: number }) {
   const look = SPLATS[item];
   return (
-    <div
-      className="throw-impact absolute overflow-hidden rounded-full"
-      style={{
-        left: target.left,
-        top: target.top,
-        width: target.width,
-        height: target.height,
-        animationDelay: `${STAY_MS}ms`,
-        animationDuration: `${FADE_MS}ms`,
-      }}
+    <span
+      aria-hidden="true"
+      data-throw-impact=""
+      className="throw-impact pointer-events-none absolute inset-0 z-10 block overflow-hidden rounded-full"
+      style={{ animationDelay: `${STAY_MS}ms`, animationDuration: `${FADE_MS}ms` }}
     >
       <svg viewBox="0 0 100 100" className="throw-splat absolute inset-0 size-full">
         {look.blob(seed)}
@@ -245,7 +247,7 @@ function Impact({ item, target, seed }: { item: ThrowItem; target: DOMRect; seed
           PÁ!
         </span>
       )}
-    </div>
+    </span>
   );
 }
 
