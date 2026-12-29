@@ -312,7 +312,8 @@ const MIGRATIONS: Record<number, (input: Record<string, unknown>) => Record<stri
     const questions = room.questions.map((question: unknown) => {
       if (!isRecord(question) || typeof question.bankId !== 'string') return question;
       if (matchesBank(question)) return question;
-      const { bankId: _dropped, ...own } = question;
+      const own = { ...question };
+      delete own.bankId;
       return own;
     });
     const target = room.settings.questionTarget;
