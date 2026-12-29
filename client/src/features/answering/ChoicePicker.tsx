@@ -92,8 +92,8 @@ export function ChoicePicker({ view, opened, timeUp }: ChoicePickerProps) {
     <div className="flex flex-col gap-3">
       <p className="m-0 text-xl">
         {view.settings.allowSelfVote
-          ? 'Quem tem mais a ver com isso? Vale você mesmo.'
-          : 'Quem tem mais a ver com isso? Nesta sala, não vale escolher você mesmo.'}
+          ? 'Quem você escolhe? Você pode escolher seu próprio nome.'
+          : 'Quem você escolhe? Você não pode escolher a si mesmo.'}
       </p>
       <ul
         className="m-0 grid list-none grid-cols-2 gap-3 p-0 min-[420px]:grid-cols-3"

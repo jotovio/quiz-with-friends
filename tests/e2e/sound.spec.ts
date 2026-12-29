@@ -82,7 +82,7 @@ test('sons: a TV é o alto-falante da sala, os celulares tocam só os próprios 
 
   // Voto confirmado toca no celular de quem votou.
   await host.getByRole('button', { name: 'Começar a revelação' }).click();
-  await host.getByRole('button', { name: 'Abrir votação' }).click();
+  await expect(host.getByRole('button', { name: 'Encerrar votação' })).toBeVisible();
   await bia.getByRole('button', { name: /Meia furada/ }).click();
   await bia.getByRole('button', { name: 'Confirmar voto' }).click();
   await expect.poll(async () => count(await soundLog(bia), 'voteConfirmed')).toBe(1);

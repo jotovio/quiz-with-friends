@@ -52,15 +52,15 @@ export function RevealStage({ view, controls }: RevealStageProps) {
   if (!reviewing && view.phase === 'revealing') {
     status = (
       <span className="font-hand text-[clamp(24px,2.4vw,48px)]">
-        Leiam com calma: a votação abre já já!
+        As respostas vão aparecer com a votação aberta.
       </span>
     );
   } else if (!reviewing && view.phase === 'voting' && view.voteProgress) {
     status = (
       <div className="flex flex-wrap items-center gap-x-[clamp(16px,2.4vw,40px)] gap-y-3">
         <span role="status" className="font-hand text-[clamp(24px,2.4vw,48px)] whitespace-nowrap">
-          Votem pelo celular! {view.voteProgress.doneCount} de{' '}
-          {view.voteProgress.expectedIds.length} já votaram
+          Votação aberta! Qual foi a melhor {reveal.kind === 'cards' ? 'carta' : 'resposta'}?{' '}
+          {view.voteProgress.doneCount} de {view.voteProgress.expectedIds.length} já votaram
         </span>
         <AnsweredRow
           players={view.players}
@@ -100,7 +100,7 @@ export function RevealStage({ view, controls }: RevealStageProps) {
   if (!reviewing && view.phase === 'revealing' && secret) {
     status = (
       <span className="font-hand text-[clamp(24px,2.4vw,48px)]">
-        Leiam com calma: quem escreveu {noun} é segredo até o fim da votação!
+        Quem escreveu {noun} é segredo até o fim da votação!
       </span>
     );
   }

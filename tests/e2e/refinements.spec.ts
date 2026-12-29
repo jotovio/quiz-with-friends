@@ -101,9 +101,11 @@ test('Entenda as regras: guia organizado, botão Entendi verde e o fundo não ro
     await expect(dialog).toBeVisible();
     // Todos os textos continuam: abertura, as quatro etapas e as três observações.
     // Só as regras: a abertura e as quatro etapas, sem a seção "Bom saber".
-    await expect(dialog).toContainText('a turma vota na resposta mais engraçada');
+    await expect(dialog).toContainText('a turma vota na melhor resposta');
     await expect(dialog.getByRole('listitem')).toHaveCount(4);
-    await expect(dialog).toContainText('Não vale votar na própria.');
+    await expect(dialog).toContainText(
+      'Por padrão, não vale votar na própria resposta; o administrador pode liberar.',
+    );
     await expect(dialog.getByRole('heading', { name: 'Como funciona' })).toBeVisible();
     await expect(dialog.getByText('Bom saber')).toHaveCount(0);
     const understood = dialog.getByRole('button', { name: 'Entendi' });
@@ -398,7 +400,7 @@ test('votação anônima: ninguém vê quem já votou, só quantos, e o resultad
     await page.getByRole('button', { name: 'Enviar resposta' }).click();
   }
   await host.getByRole('button', { name: 'Começar a revelação' }).click();
-  await host.getByRole('button', { name: 'Abrir votação' }).click();
+  await expect(host.getByRole('button', { name: 'Encerrar votação' })).toBeVisible();
   await ana.getByRole('button', { name: /Senhor Gato/ }).click();
   await ana.getByRole('button', { name: 'Confirmar voto' }).click();
 

@@ -166,7 +166,7 @@ test('auditoria — Tradicional: 3 perguntas, respostas e votação anônimas, p
     for (const name of ['Ana', 'Bia', 'Caio', 'Duda']) {
       await expect(tv.locator('main').getByText(name, { exact: true })).toHaveCount(0);
     }
-    await host.getByRole('button', { name: 'Abrir votação' }).click();
+    await expect(host.getByRole('button', { name: 'Encerrar votação' })).toBeVisible();
     // A própria resposta não é opção.
     await expect(ana.getByRole('button', { name: new RegExp(answers[index]![0]!) })).toHaveCount(0);
     await vote(ana, votes[index]![0]!);
@@ -305,7 +305,9 @@ test('auditoria — Cartas Sem Filtro: mãos sem repetição, acúmulo, reiníci
     // Todos jogam ao mesmo tempo.
     await Promise.all(players.map((page, i) => play(page, hands[i]![0]!)));
     // Revelação e votação: Ana, Caio e Duda votam na carta da Bia; Bia vota na da Ana.
-    await host.getByRole('button', { name: 'Abrir votação' }).click({ timeout: 15_000 });
+    await expect(host.getByRole('button', { name: 'Encerrar votação' })).toBeVisible({
+      timeout: 15_000,
+    });
     await Promise.all([
       vote(ana, hands[1]![0]!),
       vote(bia, hands[0]![0]!),
@@ -365,7 +367,9 @@ test('auditoria — Cartas com reinício a cada pergunta: sempre três cartas no
     }
     previous = await Promise.all(players.map(handTexts));
     await Promise.all(players.map((page, i) => play(page, previous[i]![0]!)));
-    await host.getByRole('button', { name: 'Abrir votação' }).click({ timeout: 15_000 });
+    await expect(host.getByRole('button', { name: 'Encerrar votação' })).toBeVisible({
+      timeout: 15_000,
+    });
     await Promise.all([
       vote(ana, previous[2]![0]!),
       vote(bia, previous[2]![0]!),
@@ -421,7 +425,9 @@ test('auditoria — Personalizado: escrita, votação, cartas e escrita de novo,
       await Promise.all(
         players.map((page, i) => write(page, question.text, `Resposta ${index}-${i}`)),
       );
-      await host.getByRole('button', { name: 'Abrir votação' }).click({ timeout: 15_000 });
+      await expect(host.getByRole('button', { name: 'Encerrar votação' })).toBeVisible({
+        timeout: 15_000,
+      });
       await Promise.all([
         vote(ana, `Resposta ${index}-1`),
         vote(bia, `Resposta ${index}-2`),
@@ -453,7 +459,9 @@ test('auditoria — Personalizado: escrita, votação, cartas e escrita de novo,
       const hands = await Promise.all(players.map(handTexts));
       expect(new Set(hands.flat()).size).toBe(12);
       await Promise.all(players.map((page, i) => play(page, hands[i]![0]!)));
-      await host.getByRole('button', { name: 'Abrir votação' }).click({ timeout: 15_000 });
+      await expect(host.getByRole('button', { name: 'Encerrar votação' })).toBeVisible({
+        timeout: 15_000,
+      });
       await Promise.all([
         vote(ana, hands[3]![0]!),
         vote(bia, hands[3]![0]!),

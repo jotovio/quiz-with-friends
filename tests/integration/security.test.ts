@@ -103,7 +103,7 @@ async function toVoting(settings: Record<string, unknown> = {}) {
   }
   expect(code(await command(host, { type: 'close_question' }))).toBe('ok');
   await host.until(
-    (d) => d.last?.view.phase === 'revealing' || d.last?.view.phase === 'answers_closed',
+    (d) => d.last?.view.phase === 'voting' || d.last?.view.phase === 'answers_closed',
   );
   if (host.last!.view.phase === 'answers_closed') await command(host, { type: 'start_reveal' });
   expect(code(await command(host, { type: 'open_voting' }))).toBe('ok');

@@ -13,8 +13,8 @@ export type GameMode = 'classic' | 'likely' | 'cards' | 'custom';
 
 /**
  * Tipo de uma pergunta, que define a mecânica dela:
- * write: resposta escrita, depois votação na mais engraçada;
- * cards: uma carta da própria mão, depois votação na mais engraçada;
+ * write: resposta escrita, depois votação na melhor resposta;
+ * cards: uma carta da própria mão, depois votação na melhor;
  * vote: a resposta é um jogador da sala, e a própria escolha já é o voto (não há etapa
  * separada de votação).
  */
@@ -40,10 +40,11 @@ export type VotingTiming = 'end' | 'each';
 /**
  * Fases da partida:
  * lobby → answering (uma vez por pergunta) → answers_closed →
- * [revealing → voting → vote_closed] (uma vez por pergunta) → podium → ranking → finished
+ * [voting → vote_closed] (uma vez por pergunta) → podium → ranking → finished
  * Com votação a cada pergunta, o trecho entre colchetes vem logo depois de cada pergunta.
- * Nas perguntas de votação (vote), revealing e voting não existem: a pergunta vai direto
- * ao resultado.
+ * As respostas aparecem já com a votação aberta. Nas perguntas de votação (vote), voting não
+ * existe: a pergunta vai direto ao resultado. "revealing" (só ler, sem votar) ficou apenas
+ * para compatibilidade: a partida não entra mais nessa fase.
  */
 export type Phase =
   | 'lobby'

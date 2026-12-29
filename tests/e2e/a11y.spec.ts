@@ -70,8 +70,8 @@ test('as telas principais passam na verificação de acessibilidade', async ({ b
   await bia.getByLabel('Sua resposta', { exact: true }).fill('Wi-Fi da vizinha');
   await bia.getByRole('button', { name: 'Enviar resposta' }).click();
   await host.getByRole('button', { name: 'Começar a revelação' }).click();
-  await host.getByRole('button', { name: 'Abrir votação' }).click();
-  await expect(ana.getByRole('heading', { name: 'Qual é a mais engraçada?' })).toBeVisible();
+  await expect(host.getByRole('button', { name: 'Encerrar votação' })).toBeVisible();
+  await expect(ana.getByRole('heading', { name: 'Qual foi a melhor resposta?' })).toBeVisible();
   await expectAccessible(ana, 'votação no celular');
   await expectAccessible(tv, 'revelação na TV');
 

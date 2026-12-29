@@ -48,7 +48,7 @@ test('pódio: luzes, holofotes, 3º, 2º, rufar e campeão em sincronia, sem rec
     await page.getByRole('button', { name: 'Enviar resposta' }).click();
   }
   await host.getByRole('button', { name: 'Começar a revelação' }).click();
-  await host.getByRole('button', { name: 'Abrir votação' }).click();
+  await expect(host.getByRole('button', { name: 'Encerrar votação' })).toBeVisible();
   // Ana: 2 votos (campeã), Bia: 1 voto (2º), Caio: 0 (3º).
   for (const [page, target] of [
     [bia, /feijão/],

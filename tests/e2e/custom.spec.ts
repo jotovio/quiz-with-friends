@@ -215,7 +215,7 @@ test('Personalizado: escrita, votação e cartas na mesma partida, com tipo vis�
   await host.getByRole('button', { name: 'Começar a revelação' }).click();
   await expect(tv.getByText('Um boleto')).toBeVisible();
   await expect(caio.getByText('Um boleto')).toBeVisible();
-  await host.getByRole('button', { name: 'Abrir votação' }).click();
+  await expect(host.getByRole('button', { name: 'Encerrar votação' })).toBeVisible();
   await expect(ana.getByRole('button', { name: /Um boleto/ })).toHaveCount(0);
   for (const [page, text] of [
     [ana, /Meia furada/],

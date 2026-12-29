@@ -40,18 +40,19 @@ test('partida completa: respostas, revelação, votação, pódio, ranking e jog
   await answer(bia, 'Uma pedra embrulhada');
   await host.getByRole('button', { name: 'Encerrar respostas' }).click();
 
-  // Revelação da 1ª pergunta: respostas com autor na TV e nos celulares.
+  // Revelação da 1ª pergunta: as respostas chegam com autor e com a votação já aberta.
   await host.getByRole('button', { name: 'Começar a revelação' }).click();
   await expect(tv.getByText('Wi-Fi da vizinha')).toBeVisible();
   await expect(tv.getByText('Imposto de Renda')).toBeVisible();
-  await expect(caio.getByRole('heading', { name: 'Respostas na TV' })).toBeVisible();
+  await expect(tv.getByText(/Votação aberta! Qual foi a melhor resposta\?/)).toBeVisible();
+  await expect(caio.getByRole('heading', { name: 'Qual foi a melhor resposta?' })).toBeVisible();
   await expect(caio.getByText('Roberto')).toBeVisible();
   await tv.waitForTimeout(800);
   await tv.screenshot({ path: `${SCREENS}/12-tv-revelacao.png` });
 
   // Votação: a própria resposta não é um botão; depois de confirmar, não dá para trocar.
-  await host.getByRole('button', { name: 'Abrir votação' }).click();
-  await expect(ana.getByRole('heading', { name: 'Qual é a mais engraçada?' })).toBeVisible();
+  await expect(host.getByRole('button', { name: 'Encerrar votação' })).toBeVisible();
+  await expect(ana.getByRole('heading', { name: 'Qual foi a melhor resposta?' })).toBeVisible();
   await expect(ana.getByRole('button', { name: /Imposto de Renda/ })).toHaveCount(0);
   await expect(ana.getByRole('button', { name: 'Confirmar voto' })).toBeDisabled();
   await expectNoHorizontalScroll(bia);
@@ -79,20 +80,22 @@ test('partida completa: respostas, revelação, votação, pódio, ranking e jog
   await tv.screenshot({ path: `${SCREENS}/12b-tv-destaque-vencedor.png` });
 
   // Depois do destaque (alguns segundos), a partida segue sozinha para a 2ª pergunta.
-  // O Caio não respondeu, mas vota. O administrador revê a anterior.
+  // O Caio não respondeu, mas vota. Com a votação aberta, todos ficam na mesma pergunta;
+  // depois do resultado, o administrador revê a anterior.
   await expect(tv.getByRole('heading', { name: Q2 })).toBeVisible({ timeout: 8_000 });
   await expect(tv.getByRole('list', { name: 'Sem resposta' })).toHaveText('Não respondeu: Caio');
+  await expect(host.getByRole('button', { name: 'Encerrar votação' })).toBeVisible();
+  await expect(host.getByRole('button', { name: '← Anterior' })).toHaveCount(0);
+  await vote(caio, 'Meia de Natal usada');
+  await vote(ana, 'Uma pedra embrulhada');
+  await vote(bia, 'Meia de Natal usada', true);
+
   await host.getByRole('button', { name: '← Anterior' }).click();
   await expect(tv.getByText('Revendo uma pergunta anterior')).toBeVisible();
   await expect(tv.getByRole('heading', { name: Q1 })).toBeVisible();
   await host.screenshot({ path: `${SCREENS}/16-console-revendo.png` });
   await host.getByRole('button', { name: 'Seguinte →' }).click();
   await expect(tv.getByRole('heading', { name: Q2 })).toBeVisible();
-
-  await host.getByRole('button', { name: 'Abrir votação' }).click();
-  await vote(caio, 'Meia de Natal usada');
-  await vote(ana, 'Uma pedra embrulhada');
-  await vote(bia, 'Meia de Natal usada', true);
 
   // Pódio: Bia 23 + 10 = 33 pontos, Ana 0 + 23 = 23, Caio 10 + 0 = 10. O campeão aparece por último.
   await host.getByRole('button', { name: 'Ver o pódio' }).click();
@@ -160,7 +163,7 @@ test('empate no total: os dois sobem juntos no mesmo degrau do pódio', async ({
   await answer(ana, 'Imposto de Renda');
   await answer(bia, 'Wi-Fi da vizinha');
   await host.getByRole('button', { name: 'Começar a revelação' }).click();
-  await host.getByRole('button', { name: 'Abrir votação' }).click();
+  await expect(host.getByRole('button', { name: 'Encerrar votação' })).toBeVisible();
 
   // Cada uma vota na outra: empate no topo com 1 voto, então 10 + 2 de bônus para cada.
   await vote(ana, 'Wi-Fi da vizinha');

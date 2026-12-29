@@ -410,9 +410,15 @@ function openQuestion(draft: GameState, now: number, random: Random): void {
   }
 }
 
-/** Fase em que o resultado de uma pergunta aparece: nas de votação não há etapa de votos. */
+/**
+ * Fase em que uma pergunta chega à tela depois das respostas. Nas de votação, a escolha já foi
+ * o voto: vai direto ao resultado. Nas de escrita e de cartas, as respostas aparecem com a
+ * votação já aberta (sem a etapa de só ler); sem ninguém para votar, vai ao resultado.
+ */
 function resultPhaseFor(draft: GameState): Phase {
-  return currentQuestion(draft)?.kind === 'vote' ? 'vote_closed' : 'revealing';
+  const question = currentQuestion(draft);
+  if (!question || question.kind === 'vote') return 'vote_closed';
+  return eligibleVoters(draft, question.id).length > 0 ? 'voting' : 'vote_closed';
 }
 
 /**
@@ -698,6 +704,10 @@ function run(
     }
 
     case 'open_voting': {
+      // Compatibilidade: a etapa de só ler as respostas não existe mais, porque a votação já
+      // abre junto com elas. Um console antigo que ainda mande este pedido com a votação aberta
+      // não muda nada; ele só tem efeito num estado antigo, ainda em "revealing".
+      if (draft.phase === 'voting') return null;
       if (draft.phase !== 'revealing') return WRONG_PHASE;
       const question = currentQuestion(draft);
       if (!question) return WRONG_PHASE;

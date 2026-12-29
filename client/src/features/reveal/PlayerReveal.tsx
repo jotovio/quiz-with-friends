@@ -11,7 +11,7 @@ import { AnsweredRow } from '../answering/AnsweredRow';
 import { ProgressSegments } from '../answering/ProgressSegments';
 import { highlightFor, LikelyResult, resultSentence, votesFor } from './result';
 
-/** Celular durante a revelação: ler as respostas, votar na mais engraçada e esperar. */
+/** Celular com as respostas na TV: votar na melhor (a votação já abre com elas) e esperar. */
 export function PlayerReveal({ view }: { view: GameView }) {
   const reveal = view.reveal;
   const me = view.me;
@@ -51,13 +51,13 @@ export function PlayerReveal({ view }: { view: GameView }) {
   const anonymousRound = hidesAuthors(reveal.kind, view.settings) && !result;
   let note =
     reveal.kind === 'cards'
-      ? 'Ninguém sabe quem jogou cada carta. A votação abre já já!'
+      ? 'Ninguém sabe quem jogou cada carta.'
       : anonymousRound
-        ? 'Ninguém sabe quem escreveu cada resposta. A votação abre já já!'
-        : 'Leia com calma: a votação abre já já!';
+        ? 'Ninguém sabe quem escreveu cada resposta.'
+        : 'Veja as respostas na TV.';
   if (canVote) {
-    heading = 'Qual é a mais engraçada?';
-    note = 'Toque na resposta e confirme. Depois de confirmar, não é possível trocar.';
+    heading = reveal.kind === 'cards' ? 'Qual foi a melhor carta?' : 'Qual foi a melhor resposta?';
+    note = 'Escolha sua favorita, toque nela e confirme. Depois de confirmar, não dá para trocar.';
   } else if (voting && me.myVote !== null) {
     heading = 'Voto registrado!';
     note = 'Aguardando os outros votarem...';

@@ -82,7 +82,7 @@ test('estabilidade: conexão caindo, recarregar, entrar e sair, e uma chuva de t
   await caio.getByRole('button', { name: 'Enviar resposta' }).click();
 
   await host.getByRole('button', { name: 'Começar a revelação' }).click();
-  await host.getByRole('button', { name: 'Abrir votação' }).click();
+  await expect(host.getByRole('button', { name: 'Encerrar votação' })).toBeVisible();
   await ana.getByRole('button', { name: /Senhor Gato/ }).click();
   await ana.getByRole('button', { name: 'Confirmar voto' }).click();
   // Recarregar depois de votar: o voto continua lá, e não dá para votar de novo.

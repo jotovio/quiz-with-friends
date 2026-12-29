@@ -190,7 +190,7 @@ test('telas da partida em seis tamanhos: sem rolagem lateral, toque, texto e ace
     await page.getByRole('button', { name: 'Enviar resposta' }).click();
   }
   await host.getByRole('button', { name: 'Começar a revelação' }).click();
-  await host.getByRole('button', { name: 'Abrir votação' }).click();
+  await expect(host.getByRole('button', { name: 'Encerrar votação' })).toBeVisible();
   await expect(small.getByRole('button', { name: 'Confirmar voto' })).toBeVisible();
   await all('votacao');
   await small.getByRole('button', { name: /Copo Sujo/ }).click();

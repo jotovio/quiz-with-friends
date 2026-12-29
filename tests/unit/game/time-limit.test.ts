@@ -198,7 +198,6 @@ describe('tempo para responder', () => {
     state = actAt(state, host, { type: 'close_question' }, NOW);
     state = actAt(state, host, { type: 'start_reveal' }, NOW);
     for (let i = 0; i < 2; i += 1) {
-      state = actAt(state, host, { type: 'open_voting' }, NOW);
       state = actAt(state, host, { type: 'next_reveal' }, NOW);
     }
     state = actAt(state, host, { type: 'restart_game' }, NOW);

@@ -152,7 +152,7 @@ describe('modos de jogo pelo servidor de verdade', () => {
         text: `Resposta ${phone.last?.view.me?.playerId}`,
       });
     }
-    await host.until((d) => d.last?.view.phase === 'revealing');
+    await host.until((d) => d.last?.view.phase === 'voting');
     await host.call('host:command', { command: { type: 'open_voting' } });
     const [ana, bia, caio] = players;
     await ana!.phone.call('player:command', { type: 'cast_vote', authorId: bia!.id });
@@ -182,7 +182,7 @@ describe('modos de jogo pelo servidor de verdade', () => {
     ] as const) {
       await person.phone.call('player:command', { type: 'submit_answer', text });
     }
-    await host.until((d) => d.last?.view.phase === 'revealing');
+    await host.until((d) => d.last?.view.phase === 'voting');
     await host.call('host:command', { command: { type: 'open_voting' } });
     await ana!.phone.until((d) => (d.last?.view.me?.voteTargets.length ?? 0) === 2);
     // Nenhum aparelho recebe o autor de nenhuma resposta antes do resultado.
@@ -265,7 +265,7 @@ describe('modos de jogo pelo servidor de verdade', () => {
     for (const { phone } of players) {
       await phone.call('player:command', { type: 'submit_answer', text: `de ${phone.socket.id}` });
     }
-    await host.until((d) => d.last?.view.phase === 'revealing');
+    await host.until((d) => d.last?.view.phase === 'voting');
     const [ana, bia, caio] = players;
     const target = bia!.id;
     // Antes dos resultados não dá para lançar.

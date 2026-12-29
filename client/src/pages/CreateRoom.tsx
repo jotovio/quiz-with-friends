@@ -774,7 +774,7 @@ export function CreateRoom() {
               );
             })}
           </div>
-          <RulesButton mode={draft.mode} className="text-lg" />
+          <RulesButton mode={draft.mode} className="text-lg" settings={draft} />
         </fieldset>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">{groups}</div>

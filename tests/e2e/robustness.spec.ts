@@ -35,11 +35,11 @@ test('recarregar a página em cada fase não perde nada', async ({ browser }) =>
   await host.reload();
   await expect(host.getByRole('button', { name: 'Começar a revelação' })).toBeVisible();
   await host.getByRole('button', { name: 'Começar a revelação' }).click();
-  await host.getByRole('button', { name: 'Abrir votação' }).click();
+  await expect(host.getByRole('button', { name: 'Encerrar votação' })).toBeVisible();
 
   // Votação: a Ana recarrega antes de votar e ainda consegue votar.
   await ana.reload();
-  await expect(ana.getByRole('heading', { name: 'Qual é a mais engraçada?' })).toBeVisible();
+  await expect(ana.getByRole('heading', { name: 'Qual foi a melhor resposta?' })).toBeVisible();
   await ana.getByRole('button', { name: /Wi-Fi da vizinha/ }).click();
   await ana.getByRole('button', { name: 'Confirmar voto' }).click();
   await expect(ana.getByRole('heading', { name: 'Voto registrado!' })).toBeVisible();

@@ -177,7 +177,7 @@ function PlayerLobby({ view, shell }: { view: GameView; shell: ShellProps }) {
         <h1 className="m-0 text-[clamp(32px,9vw,44px)] leading-tight">{view.roomName}</h1>
         <div className="my-2 flex flex-wrap items-center justify-center gap-2">
           <ModeBadge mode={view.mode} className="text-lg" />
-          <RulesButton mode={view.mode} className="text-lg" />
+          <RulesButton mode={view.mode} className="text-lg" settings={view.settings} />
         </div>
         <p role="status" className="m-0 text-xl text-ink-soft">
           Aguardando {view.hostName} começar a partida.

@@ -223,7 +223,7 @@ test('Cartas Sem Filtro: mão privada, carta anônima, reiniciar mão com limite
   await tv.waitForTimeout(700);
   await tv.screenshot({ path: `${SCREENS}/96-tv-cartas-anonimas.png` });
   await ana.screenshot({ path: `${SCREENS}/96b-celular-cartas-anonimas.png`, fullPage: true });
-  await host.getByRole('button', { name: 'Abrir votação' }).click();
+  await expect(host.getByRole('button', { name: 'Encerrar votação' })).toBeVisible();
   await expect(ana.getByText('Sua carta')).toBeVisible();
   await expect(ana.getByRole('button', { name: hands[0]![0]! })).toHaveCount(0);
 
@@ -420,7 +420,7 @@ test('telas dos modos em TV, projetor, notebook, tablet e celular, sem rolagem l
   await ana.getByRole('button', { name: 'Jogar esta carta' }).click();
   await bia.getByRole('button', { name: biaCard! }).click();
   await bia.getByRole('button', { name: 'Jogar esta carta' }).click();
-  await host.getByRole('button', { name: 'Abrir votação' }).click();
+  await expect(host.getByRole('button', { name: 'Encerrar votação' })).toBeVisible();
   await ana.getByRole('button', { name: biaCard! }).click();
   await ana.getByRole('button', { name: 'Confirmar voto' }).click();
   await bia.getByRole('button', { name: anaCard! }).click();
@@ -481,7 +481,7 @@ test('Tradicional com respostas anônimas: autores escondidos até o resultado d
   await expect(ana.getByText('Bia', { exact: true })).toHaveCount(0);
   await tv.screenshot({ path: `${SCREENS}/97-tv-respostas-anonimas.png` });
 
-  await host.getByRole('button', { name: 'Abrir votação' }).click();
+  await expect(host.getByRole('button', { name: 'Encerrar votação' })).toBeVisible();
   for (const [page, choice] of [
     [ana, 'Peixe Frito'],
     [bia, 'Sushi'],

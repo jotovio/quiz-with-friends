@@ -57,7 +57,6 @@ type PhaseCommand =
   | 'start_game'
   | 'close_question'
   | 'start_reveal'
-  | 'open_voting'
   | 'close_voting'
   | 'next_reveal'
   | 'show_ranking'
@@ -195,7 +194,6 @@ function HostScreen({ view, displayToken }: { view: GameView; displayToken: stri
         </>
       );
       let main = null;
-      if (view.phase === 'revealing') main = button('Abrir votação', 'open_voting', 'green');
       if (view.phase === 'voting') main = button('Encerrar votação', 'close_voting', 'green');
       if (view.phase === 'vote_closed') {
         main = button(last ? 'Ver o pódio' : 'Próxima pergunta', 'next_reveal', 'green');
@@ -276,7 +274,7 @@ function HostFrame({
           {view.phase === 'lobby' && (
             <div className="flex flex-wrap items-center justify-center gap-3 text-[clamp(18px,1.5vw,26px)]">
               <ModeBadge mode={view.mode} />
-              <RulesButton mode={view.mode} />
+              <RulesButton mode={view.mode} settings={view.settings} />
             </div>
           )}
         </header>

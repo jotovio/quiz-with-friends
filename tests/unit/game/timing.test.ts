@@ -34,7 +34,6 @@ describe('início de cada etapa no relógio do servidor', () => {
     state = actAt(state, host, { type: 'close_question' }, NOW);
     state = actAt(state, host, { type: 'close_question' }, NOW);
     state = actAt(state, host, { type: 'start_reveal' }, NOW);
-    state = actAt(state, host, { type: 'open_voting' }, NOW + 10);
     state = actAt(state, host, { type: 'next_reveal' }, NOW + 20);
     expect(state.phaseStartedAt).toBe(NOW + 20);
     state = actAt(state, host, { type: 'view_question', index: 0 }, NOW + 30);

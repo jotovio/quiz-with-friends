@@ -39,7 +39,7 @@ test('tomates no pódio: só jogadores lançam, só no pódio, em tempo real em 
   await answer(bia, 'Sabor Duvidoso');
   await answer(caio, 'Lanche do Ontem');
   await host.getByRole('button', { name: 'Começar a revelação' }).click();
-  await host.getByRole('button', { name: 'Abrir votação' }).click();
+  await expect(host.getByRole('button', { name: 'Encerrar votação' })).toBeVisible();
   await vote(ana, 'Sabor Duvidoso');
   await vote(bia, 'Lanche do Ontem');
   await vote(caio, 'Sabor Duvidoso');
@@ -170,7 +170,7 @@ test('tomates presos ao alvo: rolagem durante o voo, depois do impacto e redimen
   await answer(bia, 'Sabor Duvidoso');
   await answer(caio, 'Lanche do Ontem');
   await host.getByRole('button', { name: 'Começar a revelação' }).click();
-  await host.getByRole('button', { name: 'Abrir votação' }).click();
+  await expect(host.getByRole('button', { name: 'Encerrar votação' })).toBeVisible();
   await vote(ana, 'Sabor Duvidoso');
   await vote(bia, 'Lanche do Ontem');
   await vote(caio, 'Sabor Duvidoso');

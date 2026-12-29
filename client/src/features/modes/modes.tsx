@@ -1,7 +1,38 @@
 import { useState } from 'react';
-import type { GameMode, QuestionKind } from '../../../../shared/game/types';
+import type { GameMode, GameSettings, QuestionKind } from '../../../../shared/game/types';
 import { CrayonButton, type ButtonVariant } from '../../ui/CrayonButton';
 import { PaperDialog } from '../../ui/PaperDialog';
+
+/** As configurações de votação que mudam o texto das regras. */
+export type VoteRules = Pick<GameSettings, 'allowOwnAnswerVote' | 'allowSelfVote'>;
+
+/** Uma etapa das regras: texto fixo ou montado a partir das regras de votação da sala. */
+export type RuleStep = string | ((rules: VoteRules | null) => string);
+
+/** Frase sobre votar na própria resposta (ou carta), conforme a sala. */
+export function ownAnswerRule(rules: VoteRules | null, noun = 'resposta'): string {
+  if (rules === null) {
+    return `Por padrão, não vale votar na própria ${noun}; o administrador pode liberar.`;
+  }
+  return rules.allowOwnAnswerVote
+    ? `Você também pode votar na sua própria ${noun}.`
+    : `Não é permitido votar na própria ${noun}.`;
+}
+
+/** Frase sobre escolher a si mesmo nas perguntas de votação, conforme a sala. */
+export function selfVoteRule(rules: VoteRules | null): string {
+  if (rules === null) {
+    return 'Por padrão, vale escolher seu próprio nome; o administrador pode mudar isso.';
+  }
+  return rules.allowSelfVote
+    ? 'Você pode escolher seu próprio nome.'
+    : 'Você não pode escolher a si mesmo.';
+}
+
+/** Texto final de uma etapa das regras. */
+export function ruleText(step: RuleStep, rules: VoteRules | null): string {
+  return typeof step === 'string' ? step : step(rules);
+}
 
 /** O que cada modo mostra para as pessoas: nome, explicação e a identidade visual. */
 export interface ModeInfo {
@@ -15,8 +46,11 @@ export interface ModeInfo {
   rules: {
     /** Parágrafo de abertura. */
     intro: string;
-    /** Como a partida acontece, passo a passo. */
-    steps: string[];
+    /**
+     * Como a partida acontece, passo a passo. Uma etapa pode depender das regras de votação da
+     * sala; sem sala (na tela inicial), ela descreve o padrão e diz que dá para mudar.
+     */
+    steps: RuleStep[];
     /** Detalhes que costumam gerar dúvida. */
   };
   /** Fundo do cartão, cor de destaque e cor do texto sobre o destaque. */
@@ -39,11 +73,12 @@ export const MODES: Record<GameMode, ModeInfo> = {
     tagline: 'Cada um escreve a sua resposta.',
     rules: {
       intro:
-        'Você escreve as perguntas, todos respondem pelo celular com o que vier à cabeça e a turma vota na resposta mais engraçada.',
+        'Você escreve as perguntas, todos respondem pelo celular com o que vier à cabeça e a turma vota na melhor resposta.',
       steps: [
         'A pergunta aparece na TV e cada um escreve a sua resposta no celular.',
         'Depois, as respostas aparecem na TV, uma pergunta por vez.',
-        'Cada um vota pelo celular na resposta mais engraçada. Não vale votar na própria.',
+        (rules) =>
+          `Cada um vota pelo celular na resposta que achou melhor. ${ownAnswerRule(rules)}`,
         'No fim, o pódio mostra quem recebeu mais votos.',
       ],
     },
@@ -64,7 +99,7 @@ export const MODES: Record<GameMode, ModeInfo> = {
         'Você escreve situações e cada um escolhe, pelo celular, quem da turma tem mais cara de fazer aquilo.',
       steps: [
         'A situação aparece na TV.',
-        'Cada um escolhe uma pessoa da roda no celular. Vale escolher a si mesmo.',
+        (rules) => `Cada um escolhe uma pessoa da roda no celular. ${selfVoteRule(rules)}`,
         'O resultado mostra a pessoa mais escolhida e quantos votos cada um recebeu.',
         'No fim, o pódio mostra quem foi escolhido mais vezes.',
       ],
@@ -88,7 +123,8 @@ export const MODES: Record<GameMode, ModeInfo> = {
         'Cada um recebe três cartas no celular. Só você vê a sua mão.',
         'A pergunta aparece na TV e cada um joga uma carta.',
         'As cartas aparecem na TV sem mostrar quem jogou cada uma.',
-        'Todos votam na carta mais engraçada; os autores aparecem quando a votação termina.',
+        (rules) =>
+          `Todos votam na carta que acharam melhor, e os autores aparecem quando a votação termina. ${ownAnswerRule(rules, 'carta')}`,
       ],
     },
     paper: 'bg-[#F4E9FF]',
@@ -107,9 +143,11 @@ export const MODES: Record<GameMode, ModeInfo> = {
       intro:
         'Você monta a partida do seu jeito: cada pergunta tem o seu tipo, e o jogo troca de mecânica sozinho a cada uma.',
       steps: [
-        'Escrita: cada um escreve uma resposta no celular, e todos votam na mais engraçada.',
-        'Cartas: cada um joga uma carta da própria mão, e todos votam na mais engraçada.',
-        'Votação: cada um escolhe uma pessoa da roda, e a contagem já é o resultado.',
+        'Escrita: cada um escreve uma resposta no celular, e todos votam na melhor.',
+        (rules) =>
+          `Cartas: cada um joga uma carta da própria mão, e todos votam na melhor. Nas duas: ${ownAnswerRule(rules).toLowerCase()}`,
+        (rules) =>
+          `Votação: cada um escolhe uma pessoa da roda, e a contagem já é o resultado. ${selfVoteRule(rules)}`,
         'No fim, o pódio soma os pontos de todas as perguntas.',
       ],
     },
@@ -240,7 +278,16 @@ export function ModeBadge({ mode, className = '' }: { mode: GameMode; className?
 /**
  * Botão "Entenda as regras": as explicações longas ficam numa janela, e a tela continua limpa.
  */
-export function RulesButton({ mode, className = '' }: { mode: GameMode; className?: string }) {
+export function RulesButton({
+  mode,
+  className = '',
+  settings = null,
+}: {
+  mode: GameMode;
+  className?: string;
+  /** Regras de votação da sala; sem sala (tela inicial), as regras descrevem o padrão. */
+  settings?: VoteRules | null;
+}) {
   const [open, setOpen] = useState(false);
   const info = MODES[mode];
   return (
@@ -269,7 +316,7 @@ export function RulesButton({ mode, className = '' }: { mode: GameMode; classNam
           </CrayonButton>
         }
       >
-        <RulesGuide mode={mode} />
+        <RulesGuide mode={mode} settings={settings} />
       </PaperDialog>
     </>
   );
@@ -353,7 +400,7 @@ export function ModeArt({ mode, className = '' }: { mode: GameMode; className?: 
  * As regras de um modo como um pequeno guia: a abertura em destaque e as etapas numeradas em
  * blocos ligados por uma linha. Só as regras: nada de observações extras aqui.
  */
-function RulesGuide({ mode }: { mode: GameMode }) {
+function RulesGuide({ mode, settings }: { mode: GameMode; settings: VoteRules | null }) {
   const info = MODES[mode];
   return (
     <div className="flex flex-col gap-6">
@@ -378,20 +425,22 @@ function RulesGuide({ mode }: { mode: GameMode }) {
             aria-hidden="true"
             className="absolute top-6 bottom-6 left-[calc(0.75rem+19px)] border-l-2 border-dashed border-ink-soft/50"
           />
-          {info.rules.steps.map((step, index) => (
-            <li
-              key={step}
-              className="relative flex items-center gap-4 rounded-[14px_18px_12px_16px] border-2 border-ink/80 bg-white px-3 py-3 shadow-[2px_2px_0_var(--color-ink)]"
-            >
-              <span
-                className={`flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-ink font-hand text-[1.15em] leading-none ${info.paper}`}
+          {info.rules.steps
+            .map((rule) => ruleText(rule, settings))
+            .map((step, index) => (
+              <li
+                key={step}
+                className="relative flex items-center gap-4 rounded-[14px_18px_12px_16px] border-2 border-ink/80 bg-white px-3 py-3 shadow-[2px_2px_0_var(--color-ink)]"
               >
-                <span className="sr-only">Etapa </span>
-                {index + 1}
-              </span>
-              <span className="corrido min-w-0 flex-1">{step}</span>
-            </li>
-          ))}
+                <span
+                  className={`flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-ink font-hand text-[1.15em] leading-none ${info.paper}`}
+                >
+                  <span className="sr-only">Etapa </span>
+                  {index + 1}
+                </span>
+                <span className="corrido min-w-0 flex-1">{step}</span>
+              </li>
+            ))}
         </ol>
       </section>
     </div>

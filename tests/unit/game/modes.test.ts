@@ -143,7 +143,7 @@ describe('votação a cada pergunta (modo tradicional)', () => {
     let state = actAt(game('classic', { votingTiming: 'each' }), host, { type: 'start_game' }, NOW);
     for (const id of PEOPLE)
       state = actAt(state, player(id), { type: 'submit_answer', text: `Resposta de ${id}` }, NOW);
-    expect(state.phase).toBe('revealing');
+    expect(state.phase).toBe('voting');
     expect(state.questionIndex).toBe(0);
     state = actAt(state, host, { type: 'open_voting' }, NOW);
     state = actAt(state, player('ana'), { type: 'cast_vote', authorId: 'bia' }, NOW);
@@ -351,7 +351,7 @@ describe('Cartas Sem Filtro', () => {
         seeded(6),
       );
     }
-    expect(state.phase).toBe('revealing');
+    expect(state.phase).toBe('voting');
     const reveal = buildView(state, 'display').reveal;
     expect(reveal?.answers).toHaveLength(2);
     expect(reveal?.answers[0]?.text.length).toBeGreaterThan(3);
@@ -451,7 +451,7 @@ describe('Respostas anônimas (tradicional)', () => {
     if (state.phase === 'answers_closed') {
       state = actAt(state, host, { type: 'start_reveal' }, NOW + 20);
     }
-    expect(state.phase).toBe('revealing');
+    expect(state.phase).toBe('voting');
     return state;
   }
 

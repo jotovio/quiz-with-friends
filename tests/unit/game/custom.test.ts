@@ -123,7 +123,7 @@ describe('Personalizado: cada pergunta com a sua mecânica', () => {
       'invalid_input',
     );
     state = answerAll(state);
-    expect(state.phase).toBe('revealing');
+    expect(state.phase).toBe('voting');
     state = run(state, host, { type: 'open_voting' });
     state = voteAll(state);
     expect(state.phase).toBe('vote_closed');
@@ -148,7 +148,7 @@ describe('Personalizado: cada pergunta com a sua mecânica', () => {
       'invalid_input',
     );
     state = answerAll(state);
-    expect(state.phase).toBe('revealing');
+    expect(state.phase).toBe('voting');
     const cards = buildView(state, 'display').reveal!;
     expect(cards.kind).toBe('cards');
     expect(cards.answers.every((answer) => answer.authorId === null)).toBe(true);
@@ -180,13 +180,13 @@ describe('Personalizado: cada pergunta com a sua mecânica', () => {
     // A primeira é de votação: vai direto ao resultado.
     expect(state.phase).toBe('vote_closed');
     state = run(state, host, { type: 'next_reveal' });
-    expect(state.phase).toBe('revealing');
+    expect(state.phase).toBe('voting');
     expect(buildView(state, 'display').reveal?.kind).toBe('write');
     state = run(state, host, { type: 'open_voting' });
     state = voteAll(state);
     state = run(state, host, { type: 'next_reveal' });
     expect(buildView(state, 'display').reveal?.kind).toBe('cards');
-    expect(state.phase).toBe('revealing');
+    expect(state.phase).toBe('voting');
   });
 
   it('a mão só recebe cartas novas nas perguntas de cartas depois da primeira', () => {
@@ -194,7 +194,7 @@ describe('Personalizado: cada pergunta com a sua mecânica', () => {
     state = run(state, host, { type: 'start_game' });
     for (let index = 0; index < 3; index += 1) {
       state = answerAll(state);
-      if (state.phase === 'revealing') {
+      if (state.phase === 'voting') {
         state = run(state, host, { type: 'open_voting' });
         state = voteAll(state);
       }
