@@ -12,6 +12,7 @@ import { PaperDialog } from '../../ui/PaperDialog';
 import { SoundControl } from '../../ui/SoundControl';
 import { LobbyQuestions } from '../lobby/LobbyQuestions';
 import { ExportRoomDialog } from '../quizpack/RoomConfigDialogs';
+import { HostPlayerCard } from './HostPlayerCard';
 import { ReviewDialog } from './ReviewDialog';
 
 /** Botão do menu: mesmo traço dos botões do jogo, um pouco menor para caber tudo. */
@@ -43,9 +44,13 @@ function BarButton({
   );
 }
 
+type Dialog = 'questions' | 'export' | 'close' | 'review' | 'player' | 'night';
+
 interface AdminBarProps {
   view: GameView;
   displayToken: string | null;
+  /** Código do link do administrador que também joga (null quando ele não joga). */
+  hostJoinKey?: string | null;
   /** Ações da fase atual (por exemplo, "Começar partida"). Ficam em destaque, à direita. */
   actions?: ReactNode;
   onCommand: (request: HostRequest) => void;
@@ -57,18 +62,24 @@ interface AdminBarProps {
  * Em telas menores, as ferramentas ficam em "Mais opções" e a ação principal continua à mão.
  * A altura do menu é publicada em --admin-bar-h, para o conteúdo não ficar escondido.
  */
-export function AdminBar({ view, displayToken, actions, onCommand }: AdminBarProps) {
+export function AdminBar({
+  view,
+  displayToken,
+  hostJoinKey = null,
+  actions,
+  onCommand,
+}: AdminBarProps) {
   const navigate = useNavigate();
   const connection = useConnection();
   const ref = useRef<HTMLElement>(null);
-  const [dialog, setDialog] = useState<'questions' | 'export' | 'close' | 'review' | null>(null);
+  const [dialog, setDialog] = useState<Dialog | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [closeError, setCloseError] = useState<string | null>(null);
   // Em telas menores, as ferramentas ficam num menu, e o rodapé mostra só o essencial.
   const [menu, setMenu] = useState(false);
   const menuId = useId();
   const lobby = view.phase === 'lobby';
-  const pick = (next: 'questions' | 'export' | 'close' | 'review') => {
+  const pick = (next: Dialog) => {
     setMenu(false);
     setDialog(next);
   };
@@ -104,6 +115,10 @@ export function AdminBar({ view, displayToken, actions, onCommand }: AdminBarPro
     <>
       {lobby && <BarButton onClick={() => pick('questions')}>Editar perguntas</BarButton>}
       {view.review && <BarButton onClick={() => pick('review')}>Rever votação</BarButton>}
+      {hostJoinKey && !lobby && (
+        <BarButton onClick={() => pick('player')}>Meu link de jogador</BarButton>
+      )}
+      {view.night && <BarButton onClick={() => pick('night')}>Zerar placar da noite</BarButton>}
       <BarButton onClick={() => pick('export')} disabled={!view.questions}>
         Exportar sala
       </BarButton>
@@ -204,6 +219,9 @@ export function AdminBar({ view, displayToken, actions, onCommand }: AdminBarPro
               allowOwnAnswerVote: view.settings.allowOwnAnswerVote,
               shuffleOrder: view.settings.shuffleOrder,
               questionTarget: view.settings.questionTarget,
+              theme: view.settings.theme,
+              hostPlays: view.settings.hostPlays,
+              packs: view.settings.packs,
             },
             // Os dados atuais da sala, com as perguntas adicionadas ou editadas no lobby.
             questions: view.questions.map(({ text, kind, rating, bankId }) => ({
@@ -222,6 +240,50 @@ export function AdminBar({ view, displayToken, actions, onCommand }: AdminBarPro
       )}
 
       <ReviewDialog view={view} open={dialog === 'review'} onClose={() => setDialog(null)} />
+
+      {hostJoinKey && (
+        <PaperDialog
+          open={dialog === 'player'}
+          title="Meu link de jogador"
+          onClose={() => setDialog(null)}
+          actions={
+            <CrayonButton variant="green" onClick={() => setDialog(null)}>
+              Pronto
+            </CrayonButton>
+          }
+        >
+          <HostPlayerCard view={view} hostJoinKey={hostJoinKey} />
+        </PaperDialog>
+      )}
+
+      <PaperDialog
+        open={dialog === 'night'}
+        title="Zerar o placar da noite?"
+        onClose={() => setDialog(null)}
+        actions={
+          <>
+            <CrayonButton variant="white" onClick={() => setDialog(null)}>
+              Cancelar
+            </CrayonButton>
+            <CrayonButton
+              variant="red"
+              onClick={() => {
+                setDialog(null);
+                onCommand({ command: { type: 'reset_night' } });
+                setNotice('Placar da noite zerado. A próxima partida começa uma noite nova.');
+              }}
+            >
+              Zerar placar
+            </CrayonButton>
+          </>
+        }
+      >
+        <p className="corrido m-0">
+          Os pontos somados de {view.night?.matches ?? 0}{' '}
+          {view.night?.matches === 1 ? 'partida' : 'partidas'} saem do placar da noite. O resultado
+          de cada partida não muda, e quem está na sala continua nela.
+        </p>
+      </PaperDialog>
 
       <PaperDialog
         open={dialog === 'close'}

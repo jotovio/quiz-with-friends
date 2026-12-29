@@ -8,6 +8,7 @@ import { RevealStage } from '../features/reveal/RevealStage';
 import { ResultsStage } from '../features/results/ResultsStage';
 import { BoardBackdrop } from '../features/board/BoardBackdrop';
 import { AdminBar } from '../features/host/AdminBar';
+import { HostPlayerCard } from '../features/host/HostPlayerCard';
 import { KINDS, ModeBadge, RulesButton } from '../features/modes/modes';
 import { api } from '../session/api';
 import { hostStorage } from '../session/storage';
@@ -50,7 +51,13 @@ export function HostConsole() {
     return <Notice title="Abrindo a sala...">Conectando ao servidor do jogo.</Notice>;
   }
 
-  return <HostScreen view={room.update.view} displayToken={room.update.displayToken} />;
+  return (
+    <HostScreen
+      view={room.update.view}
+      displayToken={room.update.displayToken}
+      hostJoinKey={room.update.hostJoinKey ?? null}
+    />
+  );
 }
 
 type PhaseCommand =
@@ -64,7 +71,15 @@ type PhaseCommand =
   | 'restart_game';
 
 /** Console do administrador: escolhe o conteúdo conforme a fase e mantém o rodapé de controle. */
-function HostScreen({ view, displayToken }: { view: GameView; displayToken: string | null }) {
+function HostScreen({
+  view,
+  displayToken,
+  hostJoinKey,
+}: {
+  view: GameView;
+  displayToken: string | null;
+  hostJoinKey: string | null;
+}) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -91,6 +106,7 @@ function HostScreen({ view, displayToken }: { view: GameView; displayToken: stri
   const frame = {
     view,
     displayToken,
+    hostJoinKey,
     error,
     onCommand: (request: HostRequest) => void command(request),
   };
@@ -112,7 +128,11 @@ function HostScreen({ view, displayToken }: { view: GameView; displayToken: stri
             </CrayonButton>
           }
         >
-          <HostLobby view={view} onCommand={(request) => void command(request)} />
+          <HostLobby
+            view={view}
+            hostJoinKey={hostJoinKey}
+            onCommand={(request) => void command(request)}
+          />
         </HostFrame>
       );
     }
@@ -247,6 +267,7 @@ function HostScreen({ view, displayToken }: { view: GameView; displayToken: stri
 interface HostFrameProps {
   view: GameView;
   displayToken: string | null;
+  hostJoinKey: string | null;
   error: string | null;
   onCommand: (request: HostRequest) => void;
   children: ReactNode;
@@ -259,6 +280,7 @@ interface HostFrameProps {
 function HostFrame({
   view,
   displayToken,
+  hostJoinKey,
   error,
   children,
   actions,
@@ -284,16 +306,24 @@ function HostFrame({
 
       {error && <ErrorText>{error}</ErrorText>}
 
-      <AdminBar view={view} displayToken={displayToken} actions={actions} onCommand={onCommand} />
+      <AdminBar
+        view={view}
+        displayToken={displayToken}
+        hostJoinKey={hostJoinKey}
+        actions={actions}
+        onCommand={onCommand}
+      />
     </main>
   );
 }
 
 function HostLobby({
   view,
+  hostJoinKey,
   onCommand,
 }: {
   view: GameView;
+  hostJoinKey: string | null;
   onCommand: (request: Parameters<typeof api.hostCommand>[0]) => void;
 }) {
   const onKick = (playerId: string) => onCommand({ command: { type: 'kick_player', playerId } });
@@ -349,6 +379,7 @@ function HostLobby({
             Entrem pelo celular
           </h2>
           <JoinInfo roomCode={view.roomCode} />
+          {hostJoinKey && <HostPlayerCard view={view} hostJoinKey={hostJoinKey} />}
         </section>
 
         <section aria-labelledby="quem-chegou" className="flex flex-col items-center gap-6">

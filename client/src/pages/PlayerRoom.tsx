@@ -67,6 +67,14 @@ function PlayerScreen({ view, hostOnline }: { view: GameView; hostOnline: boolea
   const shell = { roomCode: view.roomCode, hostOnline, hostName: view.hostName };
 
   if (view.phase === 'lobby') return <PlayerLobby view={view} shell={shell} />;
+  // Chegou com a partida em andamento: acompanha e espera a vez de entrar.
+  if (view.me?.waiting) {
+    return (
+      <PhoneShell {...shell}>
+        <LateArrival view={view} />
+      </PhoneShell>
+    );
+  }
 
   let content: ReactNode;
   switch (view.phase) {
@@ -110,6 +118,86 @@ function PlayerWaiting({ view }: { view: GameView }) {
         </p>
       </div>
     </PaperCard>
+  );
+}
+
+const PHASE_LABELS: Partial<Record<GameView['phase'], string>> = {
+  answering: 'Respondendo',
+  answers_closed: 'Respostas encerradas',
+  voting: 'Votação aberta',
+  vote_closed: 'Resultado da pergunta',
+  podium: 'Pódio',
+  ranking: 'Lista completa',
+  finished: 'Partida encerrada',
+};
+
+/** Quem chegou no meio: vê quem está jogando, em que pé está a partida e quando entra. */
+function LateArrival({ view }: { view: GameView }) {
+  const navigate = useNavigate();
+  const [error, setError] = useState<string | null>(null);
+  const playing = view.players.filter((player) => player.status === 'active');
+  const nextQuestion = view.me?.waiting === 'question';
+  const index = view.reveal?.index ?? view.questionIndex;
+  const stage = PHASE_LABELS[view.phase] ?? 'Em andamento';
+
+  async function leave() {
+    const result = await api.playerCommand({ type: 'leave' });
+    if (!result.ok) return setError(result.error.message);
+    playerStorage.clear(view.roomCode);
+    navigate('/', { replace: true });
+  }
+
+  return (
+    <div className="flex flex-col gap-4" data-testid="espera-proxima-rodada">
+      <PaperCard color="postit" tilt={-1.2}>
+        <div className="flex flex-col items-center gap-3">
+          <h1 className="anim-slap m-0 text-[clamp(30px,8.5vw,42px)] leading-tight">
+            Você chegou no meio da partida!
+          </h1>
+          <p className="m-0 text-xl leading-snug">
+            {nextQuestion
+              ? 'Entre e acompanhe a rodada atual. Você começará a jogar na próxima pergunta.'
+              : 'Acompanhe pela TV: esta partida está no fim, e você entra na próxima.'}
+          </p>
+        </div>
+      </PaperCard>
+
+      <p
+        role="status"
+        className="m-0 rounded-2xl border-2 border-ink bg-white px-4 py-3 text-xl leading-snug"
+      >
+        Agora: {stage}
+        {view.phase !== 'podium' && view.phase !== 'ranking' && view.phase !== 'finished'
+          ? ` · pergunta ${index + 1} de ${view.totalQuestions}`
+          : ''}
+      </p>
+
+      <section aria-labelledby="jogando-agora" className="flex flex-col gap-3">
+        <h2 id="jogando-agora" className="m-0 text-[26px]">
+          Jogando agora ({playing.length})
+        </h2>
+        <ul className="m-0 flex flex-wrap justify-center gap-3 p-0">
+          {playing.map((player) => (
+            <li
+              key={player.id}
+              className="flex list-none items-center gap-2 rounded-full border-2 border-ink bg-white py-1 pr-4 pl-1 text-xl"
+            >
+              <Avatar avatar={player.avatar} size="40px" />
+              {player.name}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <button
+        type="button"
+        onClick={() => void leave()}
+        className="min-h-11 self-center text-xl text-ink-soft underline decoration-dashed underline-offset-4"
+      >
+        Desistir e sair da sala
+      </button>
+      {error && <ErrorText>{error}</ErrorText>}
+    </div>
   );
 }
 

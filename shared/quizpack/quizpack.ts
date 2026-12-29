@@ -3,7 +3,14 @@ import { APP_NAME } from '../config';
 import { LIMITS } from '../game/limits';
 import { textLength } from '../game/text';
 import { ANSWER_TIME_MAX_SEC, ANSWER_TIME_MIN_SEC } from '../game/timing';
-import type { ContentRating, GameMode, QuestionKind, ShuffleOrder } from '../game/types';
+import type {
+  ContentRating,
+  GameMode,
+  PackId,
+  QuestionKind,
+  ShuffleOrder,
+  ThemeId,
+} from '../game/types';
 import { findBankQuestion } from '../questions/catalog';
 
 /*
@@ -22,7 +29,7 @@ import { findBankQuestion } from '../questions/catalog';
  */
 
 export const QUIZPACK_FORMAT = 'quizpack';
-export const QUIZPACK_VERSION = 6;
+export const QUIZPACK_VERSION = 7;
 export const QUIZPACK_MAX_BYTES = 256 * 1024;
 export const QUIZPACK_EXTENSION = '.quizpack';
 
@@ -63,6 +70,12 @@ export interface RoomConfig {
     shuffleOrder: ShuffleOrder;
     /** Quantidade de perguntas desejada na montagem (null: sem meta). */
     questionTarget: number | null;
+    /** Tema visual da partida. */
+    theme: ThemeId;
+    /** O administrador também joga. */
+    hostPlays: boolean;
+    /** Pacotes do banco escolhidos (vazio: todos). */
+    packs: PackId[];
   };
   /** Perguntas, na ordem, com os textos exatamente como foram digitados. */
   questions: ConfigQuestion[];
@@ -214,6 +227,23 @@ export const quizpackSchema = z
                 `A quantidade de perguntas pode ser no máximo ${LIMITS.maxQuestions}.`,
               )
               .nullable(),
+            theme: z.enum(['notebook', 'chalkboard', 'kraft', 'blueprint'], {
+              error: 'O tema visual da sala é inválido.',
+            }),
+            hostPlays: z.boolean({
+              error: 'A opção "Eu também vou jogar" precisa ser sim ou não.',
+            }),
+            packs: z
+              .array(
+                z.enum(['geral', 'amigos', 'familia', 'faculdade', 'trabalho'], {
+                  error: 'Um dos pacotes de perguntas é inválido.',
+                }),
+              )
+              .max(10)
+              .refine(
+                (packs) => new Set(packs).size === packs.length,
+                'Os pacotes de perguntas estão repetidos.',
+              ),
           })
           .strict(),
         questions: z
@@ -300,6 +330,20 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * estiver estranha, a migração não mexe nela e o esquema recusa o arquivo depois.
  */
 const MIGRATIONS: Record<number, (input: Record<string, unknown>) => Record<string, unknown>> = {
+  // Versão 7: tema visual (o caderno de sempre), administrador que também joga (desligado,
+  // como antes) e pacotes do banco (todos).
+  6: (input) => {
+    const room = input.room;
+    if (!isRecord(room) || !isRecord(room.settings)) return { ...input, version: 7 };
+    return {
+      ...input,
+      version: 7,
+      room: {
+        ...room,
+        settings: { ...room.settings, theme: 'notebook', hostPlays: false, packs: [] },
+      },
+    };
+  },
   // Versão 6: votação anônima (desligada, como antes). Na 1.5.0 dava para mudar a
   // classificação de uma pergunta do banco ou ficar com mais perguntas do que a quantidade
   // desejada; essas perguntas viram perguntas próprias e a quantidade acompanha a lista,
@@ -428,6 +472,9 @@ const FIELD_NAMES: Record<string, string> = {
   allowOwnAnswerVote: 'votar na própria resposta',
   shuffleOrder: 'embaralhar as perguntas',
   questionTarget: 'quantidade de perguntas',
+  theme: 'tema visual',
+  hostPlays: 'eu também vou jogar',
+  packs: 'pacotes de perguntas',
   kind: 'tipo da pergunta',
   rating: 'classificação da pergunta',
   questions: 'perguntas',
@@ -577,6 +624,9 @@ export function buildQuizpack(
         allowOwnAnswerVote: config.settings.allowOwnAnswerVote,
         shuffleOrder: config.settings.shuffleOrder,
         questionTarget: config.settings.questionTarget,
+        theme: config.settings.theme,
+        hostPlays: config.settings.hostPlays,
+        packs: [...config.settings.packs],
       },
       questions: config.questions
         .filter((question) => question.text.trim().length > 0)

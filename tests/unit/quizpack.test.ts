@@ -48,6 +48,9 @@ const CONFIG: RoomConfig = {
     allowOwnAnswerVote: true,
     shuffleOrder: 'bank',
     questionTarget: 10,
+    theme: 'kraft',
+    hostPlays: true,
+    packs: ['amigos', 'faculdade'],
   },
   questions: [
     card('Qual seria o pior nome para um cachorro?'),
@@ -94,7 +97,7 @@ describe('exportar e importar (.quizpack)', () => {
   it('o arquivo tem o formato e a versão, e não tem jogadores, respostas nem votos', () => {
     const document = JSON.parse(exported()) as JsonDocument;
     expect(document.format).toBe('quizpack');
-    expect(document.version).toBe(6);
+    expect(document.version).toBe(7);
     expect(document.room.settings.answerTimeLimitSec).toBe(45);
     expect(document.room.questions[2]).toEqual({ order: 3, ...CONFIG.questions[2] });
     expect(exported()).not.toMatch(/"(players|answers|votes|scores|\w*token)"/i);
@@ -128,6 +131,9 @@ describe('exportar e importar (.quizpack)', () => {
       'shuffleOrder',
       'questionTarget',
       'anonymousVotes',
+      'theme',
+      'hostPlays',
+      'packs',
     ]) {
       delete d.room.settings[key];
     }
@@ -271,7 +277,7 @@ describe('arquivos inválidos são recusados com uma mensagem clara', () => {
 
   it('outro formato ou versão desconhecida', () => {
     expect(rejectionOf(tampered((d) => (d.format = 'kahoot')))).toMatch(/não é uma configuração/);
-    expect(rejectionOf(tampered((d) => (d.version = 7)))).toMatch(/versão mais nova/);
+    expect(rejectionOf(tampered((d) => (d.version = 8)))).toMatch(/versão mais nova/);
     expect(rejectionOf(tampered((d) => (d.version = '1')))).toMatch(/versão do arquivo é inválida/);
     expect(rejectionOf(tampered((d) => (d.version = 0)))).toMatch(/versão do arquivo é inválida/);
   });
@@ -465,6 +471,9 @@ describe('exportar e importar salas de cada modo (versão 5 e 6)', () => {
       'shuffleOrder',
       'questionTarget',
       'anonymousVotes',
+      'theme',
+      'hostPlays',
+      'packs',
     ]) {
       delete document.room.settings[key];
     }
@@ -522,6 +531,7 @@ describe('versão 6: votação anônima, perguntas do banco e quantidade desejad
     const document = JSON.parse(exported(base)) as JsonDocument;
     document.version = 5;
     delete document.room.settings.anonymousVotes;
+    for (const key of ['theme', 'hostPlays', 'packs']) delete document.room.settings[key];
     // Na 1.5.0 dava para mudar a classificação de uma pergunta do banco...
     document.room.questions[0].rating = 'adult';
     // ...e ficar com mais perguntas do que a quantidade desejada.
@@ -536,5 +546,31 @@ describe('versão 6: votação anônima, perguntas do banco e quantidade desejad
       rating: 'adult',
     });
     expect(result.config.questions[1]).toEqual(base.questions[1]);
+  });
+
+  it('arquivos da versão 6 ganham o caderno, o administrador fora do jogo e todos os pacotes', () => {
+    const document = JSON.parse(exported(base)) as JsonDocument;
+    document.version = 6;
+    for (const key of ['theme', 'hostPlays', 'packs']) delete document.room.settings[key];
+    const result = parseQuizpack(JSON.stringify(document));
+    if (!result.ok) throw new Error(result.error);
+    expect(result.config.settings).toMatchObject({
+      theme: 'notebook',
+      hostPlays: false,
+      packs: [],
+    });
+    expect(result.config.questions).toEqual(base.questions);
+  });
+
+  it('tema, administrador jogador e pacotes inválidos são recusados', () => {
+    const tamper = (change: (d: JsonDocument) => void) => {
+      const document = JSON.parse(exported(base)) as JsonDocument;
+      change(document);
+      return rejectionOf(JSON.stringify(document));
+    };
+    expect(tamper((d) => (d.room.settings.theme = 'neon'))).toMatch(/tema visual/);
+    expect(tamper((d) => (d.room.settings.hostPlays = 'sim'))).toMatch(/Eu também vou jogar/);
+    expect(tamper((d) => (d.room.settings.packs = ['amigos', 'amigos']))).toMatch(/repetidos/);
+    expect(tamper((d) => (d.room.settings.packs = ['piratas']))).toMatch(/pacotes/);
   });
 });
