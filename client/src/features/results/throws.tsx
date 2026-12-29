@@ -51,13 +51,30 @@ export function useThrows(round: number): ThrowFeed {
   const [events, setEvents] = useState<ThrowEvent[]>([]);
   const seen = useRef(new Set<string>());
 
+  const timers = useRef(new Set<number>());
+
   const show = useCallback((event: ThrowEvent) => {
+    // Só os ids recentes importam (um lançamento não volta depois de alguns segundos): os
+    // mais antigos saem primeiro (o Set guarda a ordem de chegada).
+    if (seen.current.size > 500) {
+      for (const old of [...seen.current].slice(0, 250)) seen.current.delete(old);
+    }
     seen.current.add(event.id);
     setEvents((list) => [...list, event].slice(-MAX_ACTIVE));
-    window.setTimeout(
-      () => setEvents((list) => list.filter((item) => item.id !== event.id)),
-      THROW_TOTAL_MS + 200,
-    );
+    const timer = window.setTimeout(() => {
+      timers.current.delete(timer);
+      setEvents((list) => list.filter((item) => item.id !== event.id));
+    }, THROW_TOTAL_MS + 200);
+    timers.current.add(timer);
+  }, []);
+
+  // Ao sair da tela de resultados, nenhum temporizador fica pendurado.
+  useEffect(() => {
+    const pending = timers.current;
+    return () => {
+      for (const timer of pending) window.clearTimeout(timer);
+      pending.clear();
+    };
   }, []);
 
   useEffect(() => {

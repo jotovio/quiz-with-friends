@@ -26,8 +26,15 @@ const STYLES = {
 
 type Place = 1 | 2 | 3;
 
-/** Avatares do pódio no celular. */
-const COMPACT_AVATAR = { 1: '84px', 2: '68px', 3: '60px' } as const;
+/**
+ * Avatares do pódio no celular e no tablet: crescem com a tela, para o alvo ser fácil de
+ * acertar com o dedo.
+ */
+const COMPACT_AVATAR = {
+  1: 'clamp(84px, 16vw, 132px)',
+  2: 'clamp(68px, 13vw, 108px)',
+  3: 'clamp(60px, 11.5vw, 96px)',
+} as const;
 
 /** O papel picado só cai no momento do campeão (não de novo para quem recarrega depois). */
 const CONFETTI_WINDOW_MS = 4_000;

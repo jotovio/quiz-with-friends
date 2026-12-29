@@ -47,7 +47,9 @@ export function RankingList({
           </span>
           <span className="flex shrink-0 flex-col items-center leading-tight">
             <span>{points(entry.points)}</span>
-            <span className="text-[0.65em] text-ink-soft">{votes(entry.votesReceived)}</span>
+            <span className="text-[max(14px,0.65em)] text-ink-soft">
+              {votes(entry.votesReceived)}
+            </span>
           </span>
         </li>
       ))}

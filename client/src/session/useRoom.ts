@@ -37,7 +37,19 @@ export function useRoom(credentials: Credentials | null): RoomState {
       });
     };
     const onUpdate = (update: RoomUpdate) => {
-      setState({ status: 'ready', update, endReason: null });
+      setState((previous) => {
+        // Uma atualização mais antiga da mesma sala (chegando fora de ordem, por exemplo
+        // depois de reconectar) nunca substitui uma mais nova.
+        const current = previous.update?.view;
+        if (
+          current &&
+          current.roomCode === update.view.roomCode &&
+          current.version > update.view.version
+        ) {
+          return previous;
+        }
+        return { status: 'ready', update, endReason: null };
+      });
     };
     const onEnded = (reason: SessionEndReason) => {
       setState((previous) => ({ ...previous, status: 'ended', endReason: reason }));

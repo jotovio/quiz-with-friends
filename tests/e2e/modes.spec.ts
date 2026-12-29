@@ -139,7 +139,7 @@ test('Cartas Sem Filtro: mão privada, carta anônima, reiniciar mão com limite
         // A dica do "i" abre com toque e com o mouse.
         await page.getByRole('button', { name: /Como funciona reiniciar as cartas/ }).click();
         await expect(page.getByRole('tooltip')).toContainText(
-          'Quando ativada, esta opção faz com que as cartas utilizadas',
+          'No fim de cada pergunta, as cartas da mão saem',
         );
         await page.screenshot({ path: `${SCREENS}/94-criar-cartas-dica.png`, fullPage: true });
         await page.keyboard.press('Escape');
@@ -444,7 +444,7 @@ test('Tradicional com respostas anônimas: autores escondidos até o resultado d
   const { host, roomCode } = await createRoom(browser, ['Qual o pior nome para um peixe?'], {
     configure: async (page) => {
       await page.getByRole('button', { name: 'Como funcionam as respostas anônimas' }).click();
-      await expect(page.getByRole('tooltip')).toContainText('sem o nome de quem escreveu');
+      await expect(page.getByRole('tooltip')).toContainText('Esconde quem escreveu cada resposta');
       await page.keyboard.press('Escape');
       await page.getByLabel('Respostas anônimas', { exact: true }).check();
     },

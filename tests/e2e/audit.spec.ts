@@ -77,12 +77,13 @@ async function write(page: Page, question: string, text: string): Promise<void> 
   await page.getByLabel('Sua resposta', { exact: true }).fill(text);
   await page.getByRole('button', { name: 'Enviar resposta' }).click();
   // Enviada: aparece a confirmação; para o último a responder, a pergunta já pode ter dado
-  // lugar à próxima.
+  // lugar à próxima ou à revelação.
   await expect
     .poll(
       async () =>
         (await page.getByText('Resposta enviada!').isVisible()) ||
-        !(await page.getByText(question).first().isVisible()),
+        !(await page.getByText(question).first().isVisible()) ||
+        (await page.getByLabel('Sua resposta', { exact: true }).count()) === 0,
     )
     .toBe(true);
 }

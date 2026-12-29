@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { createRoom, expectNoHorizontalScroll, joinAs, openTv, phone, SCREENS } from './helpers';
 
 const RED = 'rgb(217, 58, 43)';
-const GREEN = 'rgb(46, 140, 85)';
+const GREEN = 'rgb(36, 119, 74)';
 
 async function editor(page: Page, mode: string): Promise<void> {
   await page.goto(`/criar?modo=${mode}`);
@@ -89,10 +89,14 @@ test('Entenda as regras: guia organizado, botão Entendi verde e o fundo não ro
     const page = await browser.newPage({ viewport });
     await page.goto('/');
     await page.evaluate(() => window.scrollTo(0, 400));
+    // O clique do teste rola o botão para dentro da tela, se preciso: a posição de referência
+    // é a de depois disso, a mesma em que a janela abre.
+    const rules = page.getByRole('button', { name: /Entenda as regras do modo Tradicional/ });
+    await rules.scrollIntoViewIfNeeded();
     const before = await page.evaluate(() => window.scrollY);
     expect(before).toBeGreaterThan(300);
 
-    await page.getByRole('button', { name: /Entenda as regras do modo Tradicional/ }).click();
+    await rules.click();
     const dialog = page.getByRole('dialog', { name: 'Tradicional' });
     await expect(dialog).toBeVisible();
     // Todos os textos continuam: abertura, as quatro etapas e as três observações.
@@ -123,7 +127,7 @@ test('Entenda as regras: guia organizado, botão Entendi verde e o fundo não ro
     await understood.click();
     await expect(dialog).toBeHidden();
     expect(await page.evaluate(() => document.body.style.position)).toBe('');
-    expect(await page.evaluate(() => window.scrollY)).toBe(before);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(before);
 
     // Várias janelas em sequência (fechando pelo X e pelo Esc): nada fica travado.
     for (const name of ['Quem é Mais Provável?', 'Cartas Sem Filtro', 'Personalizado']) {

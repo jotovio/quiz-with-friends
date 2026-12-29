@@ -603,7 +603,11 @@ export function CreateRoom() {
   return (
     <main className="paper-margin mx-auto flex min-h-dvh max-w-6xl flex-col gap-8 px-[var(--margin-x)] pt-10 pb-16">
       <header className="flex flex-col items-center gap-4">
-        <Link to="/" aria-label="Voltar ao início" className="no-underline">
+        <Link
+          to="/"
+          aria-label="Voltar ao início"
+          className="inline-flex min-h-11 items-center no-underline"
+        >
           <Logo size="clamp(30px, 6vw, 52px)" />
         </Link>
         <h1 className="m-0 text-[clamp(36px,5vw,56px)] leading-tight">

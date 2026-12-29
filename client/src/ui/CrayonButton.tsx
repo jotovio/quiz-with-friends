@@ -14,7 +14,7 @@ export type ButtonVariant = 'red' | 'blue' | 'green' | 'purple' | 'white';
 const VARIANTS: Record<ButtonVariant, string> = {
   red: 'bg-crayon-red text-white hover:bg-[#c43325]',
   blue: 'bg-crayon-blue text-white hover:bg-[#295fae]',
-  green: 'bg-crayon-green text-white hover:bg-[#287c4b]',
+  green: 'bg-crayon-green-deep text-white hover:bg-[#1d663e]',
   purple: 'bg-crayon-purple-deep text-white hover:bg-[#6c41b4]',
   white: 'bg-white text-ink hover:bg-paper',
 };

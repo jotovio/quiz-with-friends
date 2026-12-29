@@ -59,7 +59,7 @@ export function JoinInfo({ roomCode, tv = false }: { roomCode: string; tv?: bool
             size={tv ? 'clamp(38px, 3.8vw, 92px)' : 'clamp(28px, 2.6vw, 54px)'}
             wrap={false}
           />
-          <span className="text-[0.72em] break-all text-ink-soft">{url}</span>
+          <span className="text-[max(14px,0.72em)] break-all text-ink-soft">{url}</span>
         </div>
         <ol
           aria-label="Como entrar na sala"
@@ -72,7 +72,7 @@ export function JoinInfo({ roomCode, tv = false }: { roomCode: string; tv?: bool
           <Step number={3}>Todos precisam estar no mesmo Wi-Fi.</Step>
         </ol>
         {!onLan && isLocalhost && (
-          <p className="m-0 max-w-[26em] text-[0.7em] text-[#A35E00]">
+          <p className="m-0 max-w-[26em] text-[max(14px,0.7em)] text-[#A35E00]">
             Não encontrei a rede local. Confira se o computador está conectado ao Wi-Fi.
           </p>
         )}
