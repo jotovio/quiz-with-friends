@@ -133,6 +133,8 @@ test('tela de entrada: título e sala centralizados, QR Code grande e passos ali
   // No celular, o cabeçalho cabe numa linha só.
   const ana = await phone(browser, 360, 740);
   await joinAs(ana, roomCode, 'Ana');
+  // Espera o selo aparecer antes de medir (sem isso, a medida às vezes sai antes da tela).
+  await expect(ana.getByText(`Sala ${roomCode}`)).toBeVisible();
   const pill = await ana.getByText(`Sala ${roomCode}`).boundingBox();
   expect(pill!.height).toBeLessThan(48);
 });

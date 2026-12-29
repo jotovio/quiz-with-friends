@@ -70,7 +70,9 @@ test('pódio: luzes, holofotes, 3º, 2º, rufar e campeão em sincronia, sem rec
   // Começo: ninguém revelado ainda, sem holofotes. Os celulares olham para a TV.
   await at(1_200);
   expect(await revealed(tv)).toEqual([]);
-  await expect(ana.getByRole('heading', { name: 'Olhe para a TV!' })).toBeVisible();
+  // O celular acompanha o pódio da TV durante a apresentação, sem tomates ainda.
+  await expect(ana.getByRole('heading', { name: 'Pódio' })).toBeVisible();
+  await expect(ana.getByRole('button', { name: 'Lançar tomate' })).toHaveCount(0);
 
   // 3º lugar: revelação simples, sem holofotes e sem escurecer.
   await at(2_700);
@@ -125,11 +127,16 @@ test('pódio: luzes, holofotes, 3º, 2º, rufar e campeão em sincronia, sem rec
     expect(sounds.filter((item) => item === sound)).toHaveLength(1);
   }
 
-  // Fim: pódio iluminado ao lado do ranking; cada celular mostra o próprio resultado.
-  await expect(tv.getByRole('heading', { name: 'Ranking final' })).toBeVisible({
+  // Fim: o pódio fica aceso na TV, pronto para os tomates; cada celular alterna entre o pódio
+  // e a lista completa com o próprio resultado.
+  await expect(tv.getByText('Lancem tomates pelo celular em quem está no pódio!')).toBeVisible({
     timeout: 8_000,
   });
   await expect(tv.locator('.podium-dim')).toHaveCount(0);
+  for (const page of [ana, caio]) {
+    await expect(page.getByRole('button', { name: 'Lançar tomate' })).toBeVisible();
+    await page.getByRole('tab', { name: 'Lista completa' }).click();
+  }
   await expect(ana.getByRole('heading', { name: '1º lugar' })).toBeVisible();
   await expect(caio.getByRole('heading', { name: '3º lugar' })).toBeVisible();
   await expectNoHorizontalScroll(caio);

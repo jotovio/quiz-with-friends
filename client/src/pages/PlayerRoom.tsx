@@ -81,7 +81,8 @@ function PlayerScreen({ view, hostOnline }: { view: GameView; hostOnline: boolea
     case 'podium':
     case 'ranking':
     case 'finished':
-      content = <PlayerResults view={view} />;
+      // Ao mudar de fase, o celular acompanha a TV (pódio ou lista); depois, cada um alterna.
+      content = <PlayerResults key={view.phase} view={view} />;
       break;
     default:
       content = <PlayerWaiting view={view} />;

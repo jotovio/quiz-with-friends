@@ -17,7 +17,7 @@ test('tempo para responder: contagem em todas as telas e o servidor fecha a perg
   await host.getByLabel('Segundos por pergunta').fill('5');
   await expect(host.getByText('De 10 a 600 segundos.')).toBeVisible();
   await host.getByLabel('Pergunta 1', { exact: true }).fill(Q1);
-  await host.getByRole('button', { name: '+ Adicionar pergunta' }).click();
+  await host.getByRole('button', { name: 'Nova pergunta', exact: true }).click();
   await host.getByLabel('Pergunta 2', { exact: true }).fill(Q2);
   await host.getByRole('button', { name: /Criar sala com/ }).click();
   await expect(host.getByRole('alert')).toHaveText('Confira o tempo para responder.');

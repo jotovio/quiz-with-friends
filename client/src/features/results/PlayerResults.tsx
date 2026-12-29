@@ -16,7 +16,7 @@ import { ItemSprite, ThrowLayer, useThrows } from './throws';
 export function PlayerResults({ view }: { view: GameView }) {
   const now = useServerNow(250, view.phase === 'podium');
   const showing = view.phase === 'podium' && now - view.phaseStartedAt < PODIUM_CUES.end;
-  const [tab, setTab] = useState<'podium' | 'list'>('podium');
+  const [tab, setTab] = useState<'podium' | 'list'>(view.phase === 'ranking' ? 'list' : 'podium');
   const [armed, setArmed] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState<string | null>(null);

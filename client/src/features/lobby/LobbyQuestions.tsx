@@ -302,32 +302,36 @@ export function LobbyQuestions({ mode, settings, questions, onCommand }: LobbyQu
           </button>
         </form>
       )}
-      <QuestionBankDialog
-        open={dialog === 'bank'}
-        onClose={() => setDialog(null)}
-        kinds={kinds}
-        selected={bankIds}
-        full={full}
-        onAdd={(question) => addFromBank([question])}
-        onRemove={(bankId) => {
-          const question = questions.find((item) => item.bankId === bankId);
-          if (question && questions.length > 1) {
-            onCommand({ command: { type: 'remove_question', questionId: question.id } });
-          }
-        }}
-      />
-      <CompleteDialog
-        open={dialog === 'complete'}
-        onClose={() => setDialog(null)}
-        kinds={kinds}
-        current={questions.length}
-        target={target ?? questions.length}
-        selected={bankIds}
-        onComplete={(list) => {
-          addFromBank(list);
-          setDialog(null);
-        }}
-      />
+      {dialog === 'bank' && (
+        <QuestionBankDialog
+          open
+          onClose={() => setDialog(null)}
+          kinds={kinds}
+          selected={bankIds}
+          full={full}
+          onAdd={(question) => addFromBank([question])}
+          onRemove={(bankId) => {
+            const question = questions.find((item) => item.bankId === bankId);
+            if (question && questions.length > 1) {
+              onCommand({ command: { type: 'remove_question', questionId: question.id } });
+            }
+          }}
+        />
+      )}
+      {dialog === 'complete' && (
+        <CompleteDialog
+          open
+          onClose={() => setDialog(null)}
+          kinds={kinds}
+          current={questions.length}
+          target={target ?? questions.length}
+          selected={bankIds}
+          onComplete={(list) => {
+            addFromBank(list);
+            setDialog(null);
+          }}
+        />
+      )}
     </div>
   );
 }

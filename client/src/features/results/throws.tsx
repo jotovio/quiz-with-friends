@@ -88,6 +88,7 @@ export function ThrowLayer({ events, players, stage, animate }: ThrowLayerProps)
       <p
         role="status"
         aria-live="polite"
+        data-testid="aviso-de-lancamento"
         className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--admin-bar-h,0px)+16px)] z-[60] m-0 flex justify-center px-4"
       >
         {last && (

@@ -59,7 +59,7 @@ export function ResultsStage({ view, live, size = 'tv' }: ResultsStageProps) {
       className="mx-auto flex w-full max-w-4xl flex-col gap-5"
     >
       <h1 id="ranking-geral" className="m-0 text-[clamp(32px,3.8vw,80px)]">
-        Classificação completa
+        Ranking final
       </h1>
       <RankingList ranking={ranking} {...(big ? { size: 'clamp(20px, 2vw, 40px)' } : {})} />
       <ScoringNote mode={view.mode} className={big ? 'text-[clamp(18px,1.4vw,28px)]' : 'text-xl'} />

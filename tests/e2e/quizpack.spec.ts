@@ -35,7 +35,7 @@ test('exportar a sala e importar de novo devolve tudo igual, mesmo com o arquivo
   await source.getByLabel('Deixar trocar a resposta antes de fechar a pergunta').check();
   const typed = [MULTILINE, SPACED, ACCENTS];
   for (const [index, question] of typed.entries()) {
-    if (index > 0) await source.getByRole('button', { name: '+ Adicionar pergunta' }).click();
+    if (index > 0) await source.getByRole('button', { name: 'Nova pergunta', exact: true }).click();
     await source.getByLabel(`Pergunta ${index + 1}`, { exact: true }).fill(question);
   }
   // Exportar não existe mais no editor: só depois que a sala é criada.
@@ -68,10 +68,16 @@ test('exportar a sala e importar de novo devolve tudo igual, mesmo com o arquivo
   const document = JSON.parse(content) as {
     format: string;
     version: number;
-    room: { mode: string; questions: { order: number; text: string }[] };
+    room: {
+      mode: string;
+      questions: { order: number; text: string; kind: string; rating: string }[];
+    };
   };
   expect(document.format).toBe('quizpack');
-  expect(document.version).toBe(4);
+  expect(document.version).toBe(5);
+  expect(document.room.questions.every((q) => q.kind === 'write' && q.rating === 'normal')).toBe(
+    true,
+  );
   expect(document.room.mode).toBe('classic');
   expect(document.room.questions.map((question) => question.text)).toEqual(questions);
 
@@ -95,7 +101,7 @@ test('exportar a sala e importar de novo devolve tudo igual, mesmo com o arquivo
 
   await importDialog.getByRole('button', { name: 'Substituir e importar' }).click();
   await expect(importDialog).toBeHidden();
-  await expect(target.getByRole('status')).toHaveText(/importada com 3 perguntas/);
+  await expect(target.getByText(/importada com 3 perguntas/)).toBeVisible();
   await expect(target).toHaveURL(/\/criar(\?modo=tradicional)?$/);
   await expect(target.getByLabel('Nome da sala')).toHaveValue('Churrasco do sábado');
   await expect(target.getByLabel('Seu nome')).toHaveValue('João');
@@ -186,7 +192,7 @@ test('quebras de linha aparecem na TV e a exportação sai com as perguntas edit
   await editor.getByLabel('Texto da pergunta 2').fill('Terceira, agora editada?');
   await editor.getByRole('button', { name: 'Salvar' }).click();
   await expect(editor.getByText('2. Terceira, agora editada?')).toBeVisible();
-  await editor.getByLabel('Nova pergunta').fill('Novinha?');
+  await editor.getByLabel('Nova pergunta', { exact: true }).fill('Novinha?');
   await editor.getByRole('button', { name: 'Adicionar' }).click();
   await expect(editor.getByText('3. Novinha?')).toBeVisible();
   await editor.getByRole('button', { name: 'Subir a pergunta 3' }).click();

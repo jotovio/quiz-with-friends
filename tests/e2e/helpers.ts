@@ -40,7 +40,7 @@ export async function createRoom(
   await expect(autoAdvance).not.toBeChecked();
   await autoAdvance.check();
   for (const [index, question] of questions.entries()) {
-    if (index > 0) await host.getByRole('button', { name: '+ Adicionar pergunta' }).click();
+    if (index > 0) await host.getByRole('button', { name: 'Nova pergunta', exact: true }).click();
     await host.getByLabel(`Pergunta ${index + 1}`, { exact: true }).fill(question);
   }
   await options.configure?.(host);

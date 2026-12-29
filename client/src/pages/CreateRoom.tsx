@@ -859,32 +859,38 @@ export function CreateRoom() {
           </div>
         </PaperCard>
 
-        <QuestionBankDialog
-          open={dialog === 'bank'}
-          onClose={() => setDialog(null)}
-          kinds={kinds}
-          selected={bankIds}
-          full={full}
-          onAdd={(question) => addFromBank([question])}
-          onRemove={(bankId) =>
-            update({ questions: draft.questions.filter((question) => question.bankId !== bankId) })
-          }
-        />
-        <CompleteDialog
-          open={dialog === 'complete'}
-          onClose={() => setDialog(null)}
-          kinds={kinds}
-          current={filled.length}
-          target={target ?? filled.length}
-          selected={bankIds}
-          onComplete={(list) => {
-            addFromBank(list);
-            setDialog(null);
-            setNotice(
-              `${list.length} ${list.length === 1 ? 'pergunta do banco adicionada' : 'perguntas do banco adicionadas'}. Confira a lista antes de criar a sala.`,
-            );
-          }}
-        />
+        {dialog === 'bank' && (
+          <QuestionBankDialog
+            open
+            onClose={() => setDialog(null)}
+            kinds={kinds}
+            selected={bankIds}
+            full={full}
+            onAdd={(question) => addFromBank([question])}
+            onRemove={(bankId) => {
+              const questions = draft.questions.filter((question) => question.bankId !== bankId);
+              // A lista nunca fica vazia: sobra um campo em branco para escrever.
+              update({ questions: questions.length > 0 ? questions : [blankQuestion(kinds[0]!)] });
+            }}
+          />
+        )}
+        {dialog === 'complete' && (
+          <CompleteDialog
+            open
+            onClose={() => setDialog(null)}
+            kinds={kinds}
+            current={filled.length}
+            target={target ?? filled.length}
+            selected={bankIds}
+            onComplete={(list) => {
+              addFromBank(list);
+              setDialog(null);
+              setNotice(
+                `${list.length} ${list.length === 1 ? 'pergunta do banco adicionada' : 'perguntas do banco adicionadas'}. Confira a lista antes de criar a sala.`,
+              );
+            }}
+          />
+        )}
 
         {error && <ErrorText>{error}</ErrorText>}
 

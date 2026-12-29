@@ -96,7 +96,9 @@ test('partida completa: respostas, revelação, votação, pódio, ranking e jog
 
   // Pódio: Bia 23 + 10 = 33 pontos, Ana 0 + 23 = 23, Caio 10 + 0 = 10. O campeão aparece por último.
   await host.getByRole('button', { name: 'Ver o pódio' }).click();
-  await expect(ana.getByRole('heading', { name: 'Olhe para a TV!' })).toBeVisible();
+  // Durante a apresentação, o celular acompanha o pódio da TV, ainda sem tomates.
+  await expect(ana.getByRole('heading', { name: 'Pódio' })).toBeVisible();
+  await expect(ana.getByRole('button', { name: 'Lançar tomate' })).toHaveCount(0);
   await expect(tv.getByText('Campeão!')).toBeVisible({ timeout: 20_000 });
   await expect(tv.getByText('Bia', { exact: true })).toBeVisible();
   await tv.waitForTimeout(600);
