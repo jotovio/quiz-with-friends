@@ -2,8 +2,18 @@ import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { HAND_RESET_OPTIONS } from '../../../shared/game/cards';
 import { LIMITS } from '../../../shared/game/limits';
-import type { GameMode } from '../../../shared/game/types';
+import { kindForMode } from '../../../shared/game/machine';
+import type {
+  ContentRating,
+  GameMode,
+  QuestionKind,
+  ShuffleOrder,
+} from '../../../shared/game/types';
 import type { RoomConfig } from '../../../shared/quizpack/quizpack';
+import { findBankQuestion, type BankQuestion } from '../../../shared/questions/catalog';
+import { CompleteDialog } from '../features/questions/CompleteDialog';
+import { NewQuestionButton } from '../features/questions/NewQuestionButton';
+import { QuestionBankDialog } from '../features/questions/QuestionBankDialog';
 import { ImportRoomDialog } from '../features/quizpack/RoomConfigDialogs';
 import { TimeLimitField } from '../features/timer/TimeLimitField';
 import { api } from '../session/api';
@@ -13,7 +23,15 @@ import { Logo } from '../ui/Logo';
 import { ErrorText } from '../ui/Notice';
 import { PaperCard } from '../ui/PaperCard';
 import { InfoTip } from '../ui/InfoTip';
-import { MODE_LIST, MODES, ModeArt, modeFromSlug, RulesButton } from '../features/modes/modes';
+import {
+  KINDS,
+  KindTag,
+  MODE_LIST,
+  MODES,
+  ModeArt,
+  modeFromSlug,
+  RulesButton,
+} from '../features/modes/modes';
 import type { ReactNode } from 'react';
 
 export const RESET_EACH_TOOLTIP =
@@ -42,6 +60,24 @@ const RATING_TIPS = {
 const RESET_LIMIT_TOOLTIP =
   'Reiniciar a mão troca todas as cartas por três novas. As cartas também acumulam: duas novas a cada pergunta.';
 
+export const SELF_VOTE_TOOLTIP =
+  'Nas perguntas de votação, cada jogador pode escolher o próprio nome. Desligada, o próprio nome aparece desabilitado.';
+
+export const OWN_ANSWER_TOOLTIP =
+  'Nas perguntas de escrita e de cartas, cada jogador pode votar na própria resposta, e esse voto conta pontos. Desligada, a própria resposta não pode ser escolhida.';
+
+const SHUFFLE_TOOLTIP =
+  'A ordem é sorteada quando a partida começa (de novo a cada "Jogar de novo"). "Só as do banco" deixa as perguntas que você escreveu nos lugares em que estão.';
+
+const TARGET_TOOLTIP =
+  'Quantas perguntas você quer na partida. Com a meta definida, o botão "Completar com o banco" sorteia as que faltam, sem repetir. Deixe em branco para não ter meta.';
+
+const SHUFFLE_LABELS: Array<[ShuffleOrder, string]> = [
+  ['off', 'Na ordem da lista'],
+  ['bank', 'Embaralhar só as do banco'],
+  ['all', 'Embaralhar todas'],
+];
+
 const RESET_LIMIT_LABELS = new Map<number | null, string>([
   [0, 'Nenhuma'],
   [1, '1 vez'],
@@ -64,7 +100,33 @@ interface Draft {
   resetHandEachQuestion: boolean;
   handResetLimit: number | null;
   anonymousAnswers: boolean;
-  questions: string[];
+  allowSelfVote: boolean;
+  allowOwnAnswerVote: boolean;
+  shuffleOrder: ShuffleOrder;
+  questionTarget: number | null;
+  questions: DraftQuestion[];
+}
+
+/** Uma pergunta no editor; `key` só identifica a linha na tela. */
+interface DraftQuestion {
+  key: string;
+  text: string;
+  kind: QuestionKind;
+  rating: ContentRating;
+  bankId?: string;
+}
+
+let nextKey = 0;
+const newKey = () => `p${Date.now().toString(36)}${(nextKey += 1)}`;
+
+/** Tipos de pergunta que o modo aceita: o do modo, ou os três no Personalizado. */
+function kindsOf(mode: GameMode): QuestionKind[] {
+  const fixed = kindForMode(mode);
+  return fixed ? [fixed] : ['write', 'cards', 'vote'];
+}
+
+function blankQuestion(kind: QuestionKind): DraftQuestion {
+  return { key: newKey(), text: '', kind, rating: 'normal' };
 }
 
 const DRAFT_KEY = 'qwf:draft';
@@ -81,26 +143,42 @@ const EMPTY_DRAFT: Draft = {
   resetHandEachQuestion: false,
   handResetLimit: 1,
   anonymousAnswers: false,
-  questions: [''],
+  allowSelfVote: true,
+  allowOwnAnswerVote: false,
+  shuffleOrder: 'off',
+  questionTarget: null,
+  questions: [],
 };
 
 /** O rascunho fica guardado no navegador, para não perder as perguntas ao recarregar. */
 function loadDraft(): Draft {
   try {
     const raw = localStorage.getItem(DRAFT_KEY);
-    return raw ? { ...EMPTY_DRAFT, ...(JSON.parse(raw) as Partial<Draft>) } : EMPTY_DRAFT;
+    if (!raw) return EMPTY_DRAFT;
+    const saved = JSON.parse(raw) as Partial<Draft> & { questions?: unknown[] };
+    const draft = { ...EMPTY_DRAFT, ...saved } as Draft;
+    // Rascunhos de versões anteriores guardavam só os textos.
+    const kind = kindForMode(draft.mode) ?? 'write';
+    draft.questions = (saved.questions ?? []).map((item) =>
+      typeof item === 'string'
+        ? { key: newKey(), text: item, kind, rating: 'normal' }
+        : { ...(item as DraftQuestion), key: newKey() },
+    );
+    return draft;
   } catch {
     return EMPTY_DRAFT;
   }
 }
 
 function fromConfig(config: RoomConfig): Draft {
+  const questions = config.questions.map((question) => ({ ...question, key: newKey() }));
   return {
     mode: config.mode,
     roomName: config.name,
     hostName: config.hostName,
     ...config.settings,
-    questions: config.questions.length > 0 ? [...config.questions] : [''],
+    questions:
+      questions.length > 0 ? questions : [blankQuestion(kindForMode(config.mode) ?? 'write')],
   };
 }
 
@@ -116,17 +194,23 @@ export function CreateRoom() {
     maxPlayers: useId(),
     resetLimit: useId(),
     resetEach: useId(),
+    target: useId(),
+    shuffle: useId(),
   };
   // O modo vem do endereço (escolhido na tela inicial); sem ele, vale o do rascunho.
   const [draft, setDraft] = useState<Draft>(() => {
     const loaded = loadDraft();
-    return { ...loaded, mode: modeFromSlug(params.get('modo')) ?? loaded.mode };
+    const chosen = modeFromSlug(params.get('modo')) ?? loaded.mode;
+    const withMode = convertToMode({ ...loaded, mode: chosen }, chosen);
+    return withMode.questions.length > 0
+      ? withMode
+      : { ...withMode, questions: [blankQuestion(kindsOf(chosen)[0]!)] };
   });
   const mode = MODES[draft.mode];
   const [error, setError] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
   const [sending, setSending] = useState(false);
-  const [dialog, setDialog] = useState<'import' | null>(null);
+  const [dialog, setDialog] = useState<'import' | 'bank' | 'complete' | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [timeValid, setTimeValid] = useState(true);
   // Muda quando um arquivo é importado, para o campo de tempo recomeçar com o valor novo.
@@ -140,15 +224,53 @@ export function CreateRoom() {
     }
   }, [draft]);
 
-  const filled = draft.questions.map((text) => text.trim()).filter(Boolean);
+  const filled = draft.questions.filter((question) => question.text.trim() !== '');
   const hasData = filled.length > 0 || draft.roomName.trim() !== '' || draft.hostName.trim() !== '';
+  const kinds = kindsOf(draft.mode);
+  const bankIds = new Set(
+    draft.questions.flatMap((question) => (question.bankId ? [question.bankId] : [])),
+  );
+  // Opções de um tipo só aparecem quando a sala tem (ou pode ter, nos modos fixos) esse tipo.
+  const hasKind = (kind: QuestionKind) =>
+    kinds.includes(kind) &&
+    (draft.mode !== 'custom' || draft.questions.some((question) => question.kind === kind));
+  const full = draft.questions.length >= LIMITS.maxQuestions;
+  const target = draft.questionTarget;
   const update = (patch: Partial<Draft>) => setDraft((current) => ({ ...current, ...patch }));
   const chooseMode = (next: GameMode) => {
-    update({ mode: next });
+    setDraft((current) => convertToMode(current, next));
     setParams({ modo: MODES[next].slug }, { replace: true });
   };
-  const setQuestion = (index: number, text: string) =>
-    update({ questions: draft.questions.map((item, i) => (i === index ? text : item)) });
+  const patchQuestion = (index: number, patch: Partial<DraftQuestion>) =>
+    update({
+      questions: draft.questions.map((item, i) => {
+        if (i !== index) return item;
+        const next = { ...item, ...patch };
+        // Mudar o texto (ou o tipo) de uma pergunta do banco a torna uma pergunta sua.
+        if (next.bankId) {
+          const original = findBankQuestion(next.bankId);
+          if (!original || original.text !== next.text || original.kind !== next.kind) {
+            delete next.bankId;
+          }
+        }
+        return next;
+      }),
+    });
+  const addFromBank = (list: BankQuestion[]) =>
+    setDraft((current) => {
+      const kept = current.questions.filter((question) => question.text.trim() !== '');
+      const added = list.map((question) => ({
+        key: newKey(),
+        text: question.text,
+        kind: question.kind,
+        rating: question.rating,
+        bankId: question.id,
+      }));
+      return {
+        ...current,
+        questions: [...kept, ...added].slice(0, LIMITS.maxQuestions),
+      };
+    });
   const moveQuestion = (index: number, offset: number) => {
     const target = index + offset;
     if (target < 0 || target >= draft.questions.length) return;
@@ -159,7 +281,9 @@ export function CreateRoom() {
   const removeQuestion = (index: number) =>
     update({
       questions:
-        draft.questions.length === 1 ? [''] : draft.questions.filter((_, i) => i !== index),
+        draft.questions.length === 1
+          ? [blankQuestion(kinds[0]!)]
+          : draft.questions.filter((_, i) => i !== index),
     });
 
   async function submit(replace: boolean) {
@@ -174,7 +298,12 @@ export function CreateRoom() {
       mode: draft.mode,
       roomName: draft.roomName,
       hostName: draft.hostName,
-      questions: filled,
+      questions: filled.map(({ text, kind, rating, bankId }) => ({
+        text,
+        kind,
+        rating,
+        ...(bankId ? { bankId } : {}),
+      })),
       settings: {
         maxPlayers: draft.maxPlayers,
         autoAdvance: draft.autoAdvance,
@@ -185,6 +314,10 @@ export function CreateRoom() {
         resetHandEachQuestion: draft.resetHandEachQuestion,
         handResetLimit: draft.handResetLimit,
         anonymousAnswers: draft.anonymousAnswers,
+        allowSelfVote: draft.allowSelfVote,
+        allowOwnAnswerVote: draft.allowOwnAnswerVote,
+        shuffleOrder: draft.shuffleOrder,
+        questionTarget: draft.questionTarget,
       },
       replace,
     });
@@ -377,7 +510,7 @@ export function CreateRoom() {
                     ? 'Deixar trocar a carta antes de fechar a pergunta'
                     : 'Deixar trocar a resposta antes de fechar a pergunta'}
               </Check>
-              {draft.mode === 'classic' && (
+              {hasKind('write') && (
                 <Check
                   checked={draft.anonymousAnswers}
                   onChange={(anonymousAnswers) => update({ anonymousAnswers })}
@@ -389,6 +522,29 @@ export function CreateRoom() {
                   }
                 >
                   Respostas anônimas
+                </Check>
+              )}
+              {hasKind('vote') && (
+                <Check
+                  checked={draft.allowSelfVote}
+                  onChange={(allowSelfVote) => update({ allowSelfVote })}
+                  tip={<InfoTip label="Como funciona votar em si mesmo" text={SELF_VOTE_TOOLTIP} />}
+                >
+                  Permitir votar em si mesmo
+                </Check>
+              )}
+              {(hasKind('write') || hasKind('cards')) && (
+                <Check
+                  checked={draft.allowOwnAnswerVote}
+                  onChange={(allowOwnAnswerVote) => update({ allowOwnAnswerVote })}
+                  tip={
+                    <InfoTip
+                      label="Como funciona votar na própria resposta"
+                      text={OWN_ANSWER_TOOLTIP}
+                    />
+                  }
+                >
+                  Permitir votar na própria resposta
                 </Check>
               )}
             </div>
@@ -428,7 +584,7 @@ export function CreateRoom() {
           </div>
         </PaperCard>
 
-        {draft.mode === 'cards' && (
+        {hasKind('cards') && (
           <PaperCard color="white" tilt={0.4} tape={mode.tape}>
             <div className="flex flex-col items-center gap-6">
               <h2 className="m-0 text-[clamp(28px,3.4vw,40px)]">Cartas de resposta</h2>
@@ -522,29 +678,154 @@ export function CreateRoom() {
               <h2 className="m-0 text-[clamp(28px,3.4vw,40px)] leading-tight">
                 {draft.mode === 'likely' ? 'Situações' : 'Perguntas'}
               </h2>
-              <span className="text-xl text-ink-soft">
-                {filled.length} de {LIMITS.maxQuestions}
+              <span role="status" className="text-xl text-ink-soft">
+                {filled.length}{' '}
+                {target !== null ? `de ${target} desejadas` : `de ${LIMITS.maxQuestions}`}
               </span>
             </div>
 
+            <div className="flex flex-wrap items-end justify-center gap-x-6 gap-y-3 text-xl">
+              <div className="flex flex-col items-center gap-2">
+                <span className="inline-flex items-center gap-2">
+                  <label htmlFor={ids.target}>Quantidade desejada</label>
+                  <InfoTip label="Como funciona a quantidade desejada" text={TARGET_TOOLTIP} />
+                </span>
+                <input
+                  id={ids.target}
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={LIMITS.maxQuestions}
+                  placeholder="Sem meta"
+                  className={`${inputClass} max-w-[9em]`}
+                  value={target ?? ''}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    update({
+                      questionTarget:
+                        value === ''
+                          ? null
+                          : Math.min(
+                              LIMITS.maxQuestions,
+                              Math.max(1, Math.round(Number(value)) || 1),
+                            ),
+                    });
+                  }}
+                />
+              </div>
+              <div className="flex flex-col items-center gap-2">
+                <span className="inline-flex items-center gap-2">
+                  <label htmlFor={ids.shuffle}>Ordem das perguntas</label>
+                  <InfoTip label="Como funciona embaralhar as perguntas" text={SHUFFLE_TOOLTIP} />
+                </span>
+                <select
+                  id={ids.shuffle}
+                  className={inputClass}
+                  value={draft.shuffleOrder}
+                  onChange={(event) => update({ shuffleOrder: event.target.value as ShuffleOrder })}
+                >
+                  {SHUFFLE_LABELS.map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => setDialog('bank')}
+                className="inline-flex min-h-13 items-center gap-2 rounded-[14px_18px_12px_16px] border-3 border-ink bg-postit px-5 text-[22px] shadow-sticker transition-transform hover:rotate-1"
+              >
+                <BookIcon />
+                Banco de perguntas
+              </button>
+              <button
+                type="button"
+                onClick={() => setDialog('complete')}
+                disabled={target === null || filled.length >= target || full}
+                title={
+                  target === null
+                    ? 'Defina a quantidade desejada para completar com o banco.'
+                    : undefined
+                }
+                className="inline-flex min-h-13 items-center gap-2 rounded-[14px_18px_12px_16px] border-3 border-ink bg-sky px-5 text-[22px] shadow-sticker transition-transform hover:-rotate-1 disabled:opacity-40"
+              >
+                <DiceIcon />
+                Completar com o banco
+              </button>
+            </div>
+            {target !== null && filled.length < target && (
+              <p className="m-0 text-lg text-ink-soft">
+                Faltam {target - filled.length} para chegar a {target}. Se criar a sala agora, ela
+                começa com {filled.length}.
+              </p>
+            )}
+
             <ol className="m-0 flex list-none flex-col gap-5 p-0">
-              {draft.questions.map((text, index) => (
-                <li key={index} className="flex flex-col gap-2">
-                  <label htmlFor={`pergunta-${index}`} className="text-xl">
-                    Pergunta {index + 1}
-                  </label>
+              {draft.questions.map((question, index) => (
+                <li
+                  key={question.key}
+                  data-testid="pergunta-do-editor"
+                  className="flex flex-col gap-2 border-b-2 border-dashed border-ink-soft/40 pb-4"
+                >
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <label htmlFor={`pergunta-${index}`} className="text-xl">
+                      Pergunta {index + 1}
+                    </label>
+                    {draft.mode === 'custom' ? (
+                      <select
+                        aria-label={`Tipo da pergunta ${index + 1}`}
+                        value={question.kind}
+                        onChange={(event) =>
+                          patchQuestion(index, { kind: event.target.value as QuestionKind })
+                        }
+                        className="min-h-10 rounded-full border-2 border-ink bg-white px-3 text-lg"
+                      >
+                        {kinds.map((kind) => (
+                          <option key={kind} value={kind}>
+                            {KINDS[kind].name}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <KindTag kind={question.kind} className="text-base" />
+                    )}
+                    <select
+                      aria-label={`Classificação da pergunta ${index + 1}`}
+                      value={question.rating}
+                      onChange={(event) =>
+                        patchQuestion(index, { rating: event.target.value as ContentRating })
+                      }
+                      className={`min-h-10 rounded-full border-2 px-3 text-lg ${
+                        question.rating === 'adult'
+                          ? 'border-crayon-red bg-crayon-red text-white'
+                          : 'border-ink bg-white'
+                      }`}
+                    >
+                      <option value="normal">Normal</option>
+                      <option value="adult">+18</option>
+                    </select>
+                    {question.bankId && (
+                      <span className="rounded-full border-2 border-dashed border-ink-soft px-2 text-base text-ink-soft">
+                        Do banco
+                      </span>
+                    )}
+                  </div>
                   <textarea
                     id={`pergunta-${index}`}
                     rows={2}
                     maxLength={LIMITS.questionMaxLength}
-                    value={text}
-                    placeholder={mode.placeholder}
-                    onChange={(event) => setQuestion(index, event.target.value)}
+                    value={question.text}
+                    placeholder={KINDS[question.kind].placeholder}
+                    onChange={(event) => patchQuestion(index, { text: event.target.value })}
                     className={`${inputClass} resize-y py-2 leading-snug`}
                   />
                   <div className="flex items-center justify-center gap-2">
                     <span className="min-w-[4.5em] text-base text-ink-soft">
-                      {[...text].length}/{LIMITS.questionMaxLength}
+                      {[...question.text].length}/{LIMITS.questionMaxLength}
                     </span>
                     <IconButton
                       label={`Subir a pergunta ${index + 1}`}
@@ -568,16 +849,42 @@ export function CreateRoom() {
               ))}
             </ol>
 
-            <CrayonButton
-              variant="white"
-              className="self-center"
-              disabled={draft.questions.length >= LIMITS.maxQuestions}
-              onClick={() => update({ questions: [...draft.questions, ''] })}
-            >
-              + Adicionar pergunta
-            </CrayonButton>
+            <div className="flex justify-center">
+              <NewQuestionButton
+                kinds={kinds}
+                disabled={full}
+                onAdd={(kind) => update({ questions: [...draft.questions, blankQuestion(kind)] })}
+              />
+            </div>
           </div>
         </PaperCard>
+
+        <QuestionBankDialog
+          open={dialog === 'bank'}
+          onClose={() => setDialog(null)}
+          kinds={kinds}
+          selected={bankIds}
+          full={full}
+          onAdd={(question) => addFromBank([question])}
+          onRemove={(bankId) =>
+            update({ questions: draft.questions.filter((question) => question.bankId !== bankId) })
+          }
+        />
+        <CompleteDialog
+          open={dialog === 'complete'}
+          onClose={() => setDialog(null)}
+          kinds={kinds}
+          current={filled.length}
+          target={target ?? filled.length}
+          selected={bankIds}
+          onComplete={(list) => {
+            addFromBank(list);
+            setDialog(null);
+            setNotice(
+              `${list.length} ${list.length === 1 ? 'pergunta do banco adicionada' : 'perguntas do banco adicionadas'}. Confira a lista antes de criar a sala.`,
+            );
+          }}
+        />
 
         {error && <ErrorText>{error}</ErrorText>}
 
@@ -640,6 +947,58 @@ function Check({
       </label>
       {tip}
     </span>
+  );
+}
+
+/** Muda o modo do rascunho: nos modos fixos, todas as perguntas passam a ser do tipo do modo. */
+function convertToMode(draft: Draft, mode: GameMode): Draft {
+  const fixed = kindForMode(mode);
+  return {
+    ...draft,
+    mode,
+    questions: fixed
+      ? draft.questions.map((question) => {
+          if (question.kind === fixed) return question;
+          return { key: question.key, text: question.text, rating: question.rating, kind: fixed };
+        })
+      : draft.questions,
+  };
+}
+
+function BookIcon() {
+  return (
+    <svg
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5M8 7h7M8 11h5" />
+    </svg>
+  );
+}
+
+function DiceIcon() {
+  return (
+    <svg
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="4" y="4" width="16" height="16" rx="3" />
+      <path d="M9 9h.01M15 15h.01M15 9h.01M9 15h.01M12 12h.01" strokeWidth="3.2" />
+    </svg>
   );
 }
 

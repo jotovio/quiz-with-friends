@@ -129,6 +129,8 @@ export interface MyView {
 
 export interface GameView {
   mode: GameMode;
+  /** Partida atual (cresce a cada "Começar"); separa os lançamentos de uma partida e da outra. */
+  round: number;
   role: ViewRole;
   version: number;
   roomCode: string;
@@ -347,6 +349,7 @@ export function buildView(state: GameState, role: ViewRole, playerId?: string): 
 
   return {
     mode: state.mode,
+    round: state.round,
     role,
     version: state.version,
     roomCode: state.roomCode,

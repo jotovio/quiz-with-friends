@@ -26,6 +26,9 @@ const STYLES = {
 
 type Place = 1 | 2 | 3;
 
+/** Avatares do pódio no celular. */
+const COMPACT_AVATAR = { 1: '84px', 2: '68px', 3: '60px' } as const;
+
 /** O papel picado só cai no momento do campeão (não de novo para quem recarrega depois). */
 const CONFETTI_WINDOW_MS = 4_000;
 
@@ -38,6 +41,14 @@ interface PodiumProps {
    * false: o pódio completo e iluminado, sem apresentação (fase do ranking).
    */
   live?: boolean;
+  /**
+   * Com o tomate na mão (só jogadores, só no pódio montado), cada avatar vira um alvo:
+   * tocar nele lança o tomate.
+   */
+  armed?: boolean;
+  onThrow?: (playerId: string) => void;
+  /** Tamanhos menores, para o celular. */
+  compact?: boolean;
 }
 
 /**
@@ -47,7 +58,14 @@ interface PodiumProps {
  * Tudo segue o horário do servidor; com movimento reduzido, as revelações acontecem nos
  * mesmos momentos, mas sem luzes se mexendo.
  */
-export function Podium({ ranking, startedAt, live = true }: PodiumProps) {
+export function Podium({
+  ranking,
+  startedAt,
+  live = true,
+  armed = false,
+  onThrow,
+  compact = false,
+}: PodiumProps) {
   // Medido ao montar: as animações CSS começam do ponto certo (atraso negativo).
   const [mountElapsed] = useState(() => (live ? serverNow() - startedAt : Infinity));
   const now = useServerNow(100, live && mountElapsed < PODIUM_CUES.end);
@@ -146,9 +164,30 @@ export function Podium({ ranking, startedAt, live = true }: PodiumProps) {
                       </span>
                     )}
                     <div className="anim-slap flex flex-wrap justify-center gap-2">
-                      {entries.map((entry) => (
-                        <Avatar key={entry.playerId} avatar={entry.avatar} size={look.avatar} />
-                      ))}
+                      {entries.map((entry) => {
+                        const size = compact ? COMPACT_AVATAR[position] : look.avatar;
+                        // O avatar é o alvo dos lançamentos (data-throw-target), em todas as telas.
+                        return armed && onThrow ? (
+                          <button
+                            key={entry.playerId}
+                            type="button"
+                            data-throw-target={entry.playerId}
+                            onClick={() => onThrow(entry.playerId)}
+                            aria-label={`Lançar tomate em ${entry.name}`}
+                            className="throw-target cursor-crosshair rounded-full bg-transparent p-0 transition-[scale]"
+                          >
+                            <Avatar avatar={entry.avatar} size={size} />
+                          </button>
+                        ) : (
+                          <span
+                            key={entry.playerId}
+                            data-throw-target={entry.playerId}
+                            className="inline-flex rounded-full"
+                          >
+                            <Avatar avatar={entry.avatar} size={size} />
+                          </span>
+                        );
+                      })}
                     </div>
                     <span className="flex max-w-full flex-col items-center rounded-[14px_18px_12px_16px] border-2 border-ink bg-white px-4 py-1 text-center shadow-sticker">
                       <span className="text-[clamp(22px,2.4vw,48px)] leading-tight break-words">

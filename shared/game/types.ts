@@ -217,6 +217,8 @@ export type HostCommand =
   | { type: 'next_reveal' }
   | { type: 'view_question'; index: number }
   | { type: 'show_ranking' }
+  /** Volta da lista completa para o pódio, já montado (sem repetir a apresentação). */
+  | { type: 'show_podium' }
   | { type: 'finish_game' }
   /** Volta para o lobby com as mesmas pessoas e perguntas, para jogar de novo. */
   | { type: 'restart_game' };

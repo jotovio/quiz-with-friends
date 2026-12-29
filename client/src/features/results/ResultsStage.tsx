@@ -1,53 +1,69 @@
+import { useRef } from 'react';
 import { PODIUM_CUES } from '../../../../shared/game/podium';
 import type { GameView } from '../../../../shared/game/views';
 import { useServerNow } from '../../realtime/clock';
 import { Podium } from './Podium';
 import { RankingList } from './RankingList';
 import { ScoringNote } from './ScoringNote';
+import { ItemSprite, ThrowLayer, useThrows } from './throws';
 
 interface ResultsStageProps {
   view: GameView;
-  /** Fase do pódio: começa pela apresentação. Na fase do ranking, vai direto ao final. */
+  /** Fase do pódio: começa pela apresentação. Na lista completa, vai direto ao final. */
   live: boolean;
   /** Tamanho do título e do ranking. */
   size?: 'tv' | 'console';
 }
 
 /**
- * Resultado na tela grande: a apresentação do pódio e, quando ela termina, o pódio
- * iluminado ao lado do ranking completo.
+ * Resultado na tela grande (TV e console): a apresentação do pódio e, quando ela termina, o
+ * pódio montado, onde aparecem os tomates que os jogadores lançam pelo celular. Na fase da
+ * lista completa (o administrador escolhe), aparece a classificação de todos; ali os
+ * lançamentos não são animados, só avisados.
  */
 export function ResultsStage({ view, live, size = 'tv' }: ResultsStageProps) {
   const ranking = view.ranking ?? [];
   const now = useServerNow(250, live);
   const done = !live || now - view.phaseStartedAt >= PODIUM_CUES.end;
   const big = size === 'tv';
+  const stage = useRef<HTMLDivElement>(null);
+  const throws = useThrows(view.round);
+  const podiumView = view.phase === 'podium';
 
   if (!done) {
     return (
       <>
-        <h1 className="m-0 text-center text-[clamp(36px,4.6vw,96px)]">Pódio</h1>
+        <h1 className="m-0 text-[clamp(36px,4.6vw,96px)]">Pódio</h1>
         <Podium ranking={ranking} startedAt={view.phaseStartedAt} />
       </>
     );
   }
 
-  return (
-    <div className="grid flex-1 grid-cols-1 items-end gap-[clamp(24px,4vw,72px)] xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-      <div className="flex min-h-[clamp(360px,60vh,760px)] flex-col">
-        <h1 className="m-0 text-center text-[clamp(36px,4.2vw,88px)]">Pódio</h1>
+  if (podiumView) {
+    return (
+      <div ref={stage} className="flex flex-1 flex-col items-center gap-[clamp(10px,1.6vh,24px)]">
+        <h1 className="m-0 text-[clamp(36px,4.2vw,88px)]">Pódio</h1>
+        <p className="m-0 inline-flex items-center gap-2 text-[clamp(18px,1.5vw,30px)] text-ink-soft">
+          <ItemSprite item="tomato" className="size-[1.6em]" />
+          Lancem tomates pelo celular em quem está no pódio!
+        </p>
         <Podium ranking={ranking} startedAt={view.phaseStartedAt} live={false} />
+        <ThrowLayer events={throws} players={view.players} stage={stage} animate />
       </div>
-      <section aria-labelledby="ranking-geral" className="flex flex-col gap-5 self-start">
-        <h2 id="ranking-geral" className="m-0 text-[clamp(32px,3.6vw,72px)]">
-          Ranking final
-        </h2>
-        <RankingList ranking={ranking} {...(big ? { size: 'clamp(20px, 2vw, 40px)' } : {})} />
-        <ScoringNote
-          mode={view.mode}
-          className={big ? 'text-[clamp(18px,1.4vw,28px)]' : 'text-xl'}
-        />
-      </section>
-    </div>
+    );
+  }
+
+  return (
+    <section
+      aria-labelledby="ranking-geral"
+      className="mx-auto flex w-full max-w-4xl flex-col gap-5"
+    >
+      <h1 id="ranking-geral" className="m-0 text-[clamp(32px,3.8vw,80px)]">
+        Classificação completa
+      </h1>
+      <RankingList ranking={ranking} {...(big ? { size: 'clamp(20px, 2vw, 40px)' } : {})} />
+      <ScoringNote mode={view.mode} className={big ? 'text-[clamp(18px,1.4vw,28px)]' : 'text-xl'} />
+      <ThrowLayer events={throws} players={view.players} stage={stage} animate={false} />
+    </section>
   );
 }

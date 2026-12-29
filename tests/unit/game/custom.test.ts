@@ -410,3 +410,23 @@ describe('Tomates no pódio', () => {
     for (const item of THROW_RULES.specials) expect(counts.get(item) ?? 0).toBeGreaterThan(150);
   });
 });
+
+describe('Pódio e lista completa', () => {
+  it('voltar da lista para o pódio não repete a apresentação', () => {
+    let state = run(room(['write']), host, { type: 'start_game' });
+    state = answerAll(state);
+    state = run(state, host, { type: 'open_voting' });
+    state = voteAll(state);
+    state = run(state, host, { type: 'next_reveal' });
+    expect(state.phase).toBe('podium');
+    state = run(state, host, { type: 'show_ranking' });
+    expect(state.phase).toBe('ranking');
+    state = run(state, host, { type: 'show_podium' });
+    expect(state.phase).toBe('podium');
+    expect(clock - state.phaseStartedAt).toBeGreaterThanOrEqual(PODIUM_CUES.end);
+    // E os tomates já podem ser lançados na hora.
+    const target = podiumTargets(state)[0]!;
+    expect(checkThrow(state, 'ana', target, clock)).toBeNull();
+    expect(refuse(state, host, { type: 'show_podium' }).code).toBe('wrong_phase');
+  });
+});

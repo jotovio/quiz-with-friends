@@ -172,7 +172,14 @@ export function AdminBar({ view, displayToken, actions, onCommand }: AdminBarPro
           </CrayonButton>
         }
       >
-        {view.questions && <LobbyQuestions questions={view.questions} onCommand={onCommand} />}
+        {view.questions && (
+          <LobbyQuestions
+            mode={view.mode}
+            settings={view.settings}
+            questions={view.questions}
+            onCommand={onCommand}
+          />
+        )}
       </PaperDialog>
 
       {view.questions && (
@@ -192,8 +199,18 @@ export function AdminBar({ view, displayToken, actions, onCommand }: AdminBarPro
               resetHandEachQuestion: view.settings.resetHandEachQuestion,
               handResetLimit: view.settings.handResetLimit,
               anonymousAnswers: view.settings.anonymousAnswers,
+              allowSelfVote: view.settings.allowSelfVote,
+              allowOwnAnswerVote: view.settings.allowOwnAnswerVote,
+              shuffleOrder: view.settings.shuffleOrder,
+              questionTarget: view.settings.questionTarget,
             },
-            questions: view.questions.map((question) => question.text),
+            // Os dados atuais da sala, com as perguntas adicionadas ou editadas no lobby.
+            questions: view.questions.map(({ text, kind, rating, bankId }) => ({
+              text,
+              kind,
+              rating,
+              ...(bankId !== undefined ? { bankId } : {}),
+            })),
           }}
           onClose={() => setDialog(null)}
           onExported={(fileName) => {

@@ -2,13 +2,13 @@ import { useState, type ReactNode } from 'react';
 import { LIMITS } from '../../../shared/game/limits';
 import { formatTimeLimit } from '../../../shared/game/timing';
 import type { HostRequest } from '../../../shared/events';
-import { hidesAuthors, type GameView } from '../../../shared/game/views';
+import { modeHasKind, type GameView } from '../../../shared/game/views';
 import { QuestionStage } from '../features/answering/QuestionStage';
 import { RevealStage } from '../features/reveal/RevealStage';
 import { ResultsStage } from '../features/results/ResultsStage';
 import { BoardBackdrop } from '../features/board/BoardBackdrop';
 import { AdminBar } from '../features/host/AdminBar';
-import { ModeBadge, RulesButton } from '../features/modes/modes';
+import { KINDS, ModeBadge, RulesButton } from '../features/modes/modes';
 import { api } from '../session/api';
 import { hostStorage } from '../session/storage';
 import { useRoom } from '../session/useRoom';
@@ -61,6 +61,7 @@ type PhaseCommand =
   | 'close_voting'
   | 'next_reveal'
   | 'show_ranking'
+  | 'show_podium'
   | 'restart_game';
 
 /** Console do administrador: escolhe o conteúdo conforme a fase e mantém o rodapé de controle. */
@@ -220,18 +221,22 @@ function HostScreen({ view, displayToken }: { view: GameView; displayToken: stri
 
     case 'podium':
       return (
-        <HostFrame
-          {...frame}
-          compact
-          actions={button('Ver ranking completo', 'show_ranking', 'red')}
-        >
+        <HostFrame {...frame} compact actions={button('Ver lista completa', 'show_ranking', 'red')}>
           <ResultsStage view={view} live size="console" />
         </HostFrame>
       );
 
     default:
       return (
-        <HostFrame {...frame} actions={button('Jogar de novo', 'restart_game', 'green')}>
+        <HostFrame
+          {...frame}
+          actions={
+            <>
+              {button('Voltar ao pódio', 'show_podium', 'blue')}
+              {button('Jogar de novo', 'restart_game', 'green')}
+            </>
+          }
+        >
           <ResultsStage view={view} live={false} size="console" />
           <p className="m-0 text-xl text-ink-soft">
             “Jogar de novo” volta para o lobby com as mesmas pessoas e perguntas.
@@ -311,10 +316,29 @@ function HostLobby({
       : view.mode === 'likely'
         ? 'Resultados no final'
         : 'Votação no final',
-    ...(view.mode === 'cards'
+    ...(modeHasKind(view.mode, 'cards', view.questions)
       ? [settings.cardRating === 'adult' ? 'Cartas +18' : 'Cartas normais']
       : []),
-    ...(hidesAuthors(view.mode, settings) ? ['Respostas anônimas'] : []),
+    ...(view.mode === 'custom' && view.questions
+      ? (['write', 'cards', 'vote'] as const).flatMap((kind) => {
+          const count = view.questions!.filter((question) => question.kind === kind).length;
+          return count > 0 ? [`${count} de ${KINDS[kind].name.toLowerCase()}`] : [];
+        })
+      : []),
+    ...(settings.anonymousAnswers && modeHasKind(view.mode, 'write', view.questions)
+      ? ['Respostas anônimas']
+      : []),
+    ...(modeHasKind(view.mode, 'vote', view.questions)
+      ? [settings.allowSelfVote ? 'Pode votar em si mesmo' : 'Não vota em si mesmo']
+      : []),
+    ...((modeHasKind(view.mode, 'write', view.questions) ||
+      modeHasKind(view.mode, 'cards', view.questions)) &&
+    settings.allowOwnAnswerVote
+      ? ['Pode votar na própria resposta']
+      : []),
+    ...(settings.shuffleOrder !== 'off'
+      ? [settings.shuffleOrder === 'all' ? 'Ordem embaralhada' : 'Banco embaralhado']
+      : []),
   ];
 
   return (

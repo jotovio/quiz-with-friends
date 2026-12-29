@@ -103,7 +103,7 @@ test('partida completa: respostas, revelação, votação, pódio, ranking e jog
   await tv.screenshot({ path: `${SCREENS}/17-tv-podio.png` });
 
   // Ranking completo e resultado individual no celular.
-  await host.getByRole('button', { name: 'Ver ranking completo' }).click();
+  await host.getByRole('button', { name: 'Ver lista completa' }).click();
   await expect(tv.getByRole('heading', { name: 'Ranking final' })).toBeVisible();
   await expect(bia.getByRole('heading', { name: '1º lugar' })).toBeVisible();
   await expect(bia.getByText('33 pontos').first()).toBeVisible();
@@ -135,7 +135,7 @@ test('partida completa: respostas, revelação, votação, pódio, ranking e jog
   await host.screenshot({ path: `${SCREENS}/19b-console-rever-votacao.png` });
   await review.getByRole('button', { name: '← Anterior' }).click();
   await expect(review.getByText(Q1)).toBeVisible();
-  await review.getByRole('button', { name: 'Fechar' }).click();
+  await review.getByRole('button', { name: 'Fechar', exact: true }).click();
   await expect(review).toBeHidden();
 
   // Jogar de novo: todos voltam ao lobby, sem precisar entrar outra vez.
@@ -177,7 +177,7 @@ test('empate no total: os dois sobem juntos no mesmo degrau do pódio', async ({
   await tv.waitForTimeout(600);
   await tv.screenshot({ path: `${SCREENS}/20-tv-podio-empate.png` });
 
-  await host.getByRole('button', { name: 'Ver ranking completo' }).click();
+  await host.getByRole('button', { name: 'Ver lista completa' }).click();
   for (const page of [ana, bia]) {
     await expect(page.getByRole('heading', { name: '1º lugar' })).toBeVisible();
   }

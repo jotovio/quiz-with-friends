@@ -9,6 +9,7 @@ import type {
   RoomCreated,
   SessionRole,
 } from '../../../shared/events';
+import type { ThrowEvent } from '../../../shared/game/types';
 import { socket } from '../realtime/socket';
 
 const TIMEOUT_MS = 8_000;
@@ -43,4 +44,6 @@ export const api = {
   playerCommand: (command: PlayerCommandRequest) =>
     call<{ version: number }>('player:command', command),
   resume: (credentials: Credentials) => call<{ role: SessionRole }>('session:resume', credentials),
+  /** Lança um tomate em alguém do pódio (o objeto é sorteado pelo servidor). */
+  throwAt: (targetId: string) => call<{ throw: ThrowEvent }>('podium:throw', { targetId }),
 };

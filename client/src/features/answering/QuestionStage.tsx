@@ -4,7 +4,7 @@ import { Countdown } from '../timer/Countdown';
 import { morphClass, QuestionIntro } from '../transitions/QuestionIntro';
 import { AnsweredRow } from './AnsweredRow';
 import { QuestionCard } from './QuestionCard';
-import { MODES } from '../modes/modes';
+import { KINDS, KindTag } from '../modes/modes';
 
 interface QuestionStageProps {
   view: GameView;
@@ -90,6 +90,12 @@ function StageContent({ view, controls }: QuestionStageProps) {
               >
                 Sala {view.roomCode}
               </span>
+              {view.mode === 'custom' && (
+                <KindTag
+                  kind={question.kind}
+                  className={`text-[clamp(18px,1.6vw,30px)] ${intro.fadeClass}`}
+                />
+              )}
             </div>
             {question.deadline !== null && (
               <div className={`w-full max-w-[1200px] ${intro.fadeClass}`}>
@@ -103,7 +109,7 @@ function StageContent({ view, controls }: QuestionStageProps) {
               <QuestionCard
                 text={question.text}
                 size="clamp(34px, 4.6vw, 96px)"
-                hint={MODES[view.mode].answerHint}
+                hint={KINDS[question.kind].answerHint}
                 animationKey={question.index}
               />
             </div>
@@ -117,9 +123,9 @@ function StageContent({ view, controls }: QuestionStageProps) {
               className="font-hand text-[clamp(26px,2.6vw,52px)] leading-none whitespace-nowrap"
             >
               {progress.doneIds.length} de {progress.expectedIds.length}{' '}
-              {view.mode === 'likely'
+              {question.kind === 'vote'
                 ? 'já escolheram'
-                : view.mode === 'cards'
+                : question.kind === 'cards'
                   ? 'já jogaram'
                   : 'já responderam'}
             </span>

@@ -1,4 +1,5 @@
 import { useRef, useState, type ChangeEvent } from 'react';
+import { KindTag, MODES, RatingTag } from '../modes/modes';
 import { APP_VERSION } from '../../../../shared/config';
 import { formatTimeLimit } from '../../../../shared/game/timing';
 import {
@@ -32,7 +33,8 @@ function plural(count: number, one: string, many: string) {
 
 /** Resumo do que está (ou vai entrar) no arquivo. Todo texto aparece como texto puro. */
 function ConfigSummary({ config, exportedAt }: { config: RoomConfig; exportedAt?: string }) {
-  const questions = config.questions.filter((text) => text.trim().length > 0);
+  const questions = config.questions.filter((question) => question.text.trim().length > 0);
+  const adult = questions.filter((question) => question.rating === 'adult').length;
   const shown = questions.slice(0, 5);
   return (
     <div
@@ -40,6 +42,8 @@ function ConfigSummary({ config, exportedAt }: { config: RoomConfig; exportedAt?
       data-testid="resumo-configuracao"
     >
       <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+        <dt className="text-ink-soft">Modo</dt>
+        <dd className="m-0">{MODES[config.mode].name}</dd>
         <dt className="text-ink-soft">Sala</dt>
         <dd className="m-0 break-words">{config.name.trim() || 'Sem nome'}</dd>
         <dt className="text-ink-soft">Administrador</dt>
@@ -60,12 +64,19 @@ function ConfigSummary({ config, exportedAt }: { config: RoomConfig; exportedAt?
           </>
         )}
       </dl>
-      <p className="m-0 font-bold">{plural(questions.length, 'pergunta', 'perguntas')}</p>
+      <p className="m-0 font-bold">
+        {plural(questions.length, 'pergunta', 'perguntas')}
+        {adult > 0 && ` (${adult} +18)`}
+      </p>
       {shown.length > 0 && (
-        <ol className="m-0 flex flex-col gap-1 pl-7">
-          {shown.map((text, index) => (
-            <li key={index} className="whitespace-pre-line break-words">
-              {text}
+        <ol className="m-0 flex flex-col gap-2 p-0">
+          {shown.map((question, index) => (
+            <li key={index} className="flex flex-col items-center gap-1 break-words">
+              <span className="whitespace-pre-line">{question.text}</span>
+              <span className="flex flex-wrap justify-center gap-1 text-sm">
+                {config.mode === 'custom' && <KindTag kind={question.kind} />}
+                <RatingTag rating={question.rating} />
+              </span>
             </li>
           ))}
         </ol>

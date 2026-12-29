@@ -1,0 +1,398 @@
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import type { ThrowEvent, ThrowItem } from '../../../../shared/game/types';
+import type { PublicPlayer } from '../../../../shared/game/views';
+import { audio } from '../../audio/AudioManager';
+import { serverNow } from '../../realtime/clock';
+import { socket } from '../../realtime/socket';
+
+/*
+ * Lançamentos no pódio. O servidor sorteia o objeto e manda o mesmo evento para todos;
+ * cada aparelho calcula a trajetória no próprio layout, a partir do alvo na própria tela
+ * (o avatar com data-throw-target), e por isso o mesmo lançamento aparece igual em telas
+ * de tamanhos diferentes.
+ *
+ * Regra para quem não está vendo o pódio (lista completa aberta): o lançamento não é
+ * animado ali, para nunca acertar outra coisa; aparece só o aviso de texto.
+ */
+
+/** Quanto tempo um lançamento fica na tela: voo, impacto, escorrimento e sumiço. */
+const FLIGHT_MS = 700;
+const STAY_MS = 2_600;
+const FADE_MS = 700;
+export const THROW_TOTAL_MS = FLIGHT_MS + STAY_MS + FADE_MS;
+/** Eventos que chegam atrasados demais (por exemplo, depois de reconectar) não são animados. */
+const TOO_OLD_MS = 4_000;
+/** Limite de lançamentos animados ao mesmo tempo num aparelho. */
+const MAX_ACTIVE = 12;
+
+export const ITEM_NAMES: Record<ThrowItem, string> = {
+  tomato: 'um tomate',
+  egg: 'um ovo',
+  slipper: 'um chinelo',
+  poop: 'um cocô',
+};
+
+/**
+ * Lançamentos recebidos desta partida, cada um uma vez só (pelo id), enquanto estão na tela.
+ */
+export function useThrows(round: number): ThrowEvent[] {
+  const [active, setActive] = useState<ThrowEvent[]>([]);
+  const seen = useRef(new Set<string>());
+
+  useEffect(() => {
+    const onThrow = (event: ThrowEvent) => {
+      if (event.round !== round || seen.current.has(event.id)) return;
+      seen.current.add(event.id);
+      if (serverNow() - event.at > TOO_OLD_MS) return;
+      setActive((list) => [...list, event].slice(-MAX_ACTIVE));
+      window.setTimeout(
+        () => setActive((list) => list.filter((item) => item.id !== event.id)),
+        THROW_TOTAL_MS + 200,
+      );
+    };
+    socket.on('podium:throw', onThrow);
+    return () => {
+      socket.off('podium:throw', onThrow);
+    };
+  }, [round]);
+
+  return active;
+}
+
+/** Número estável a partir do id do lançamento: todos os aparelhos sorteiam o mesmo desvio. */
+function hash(text: string): number {
+  let value = 0;
+  for (const char of text) value = (value * 31 + char.charCodeAt(0)) >>> 0;
+  return value / 4_294_967_295;
+}
+
+const reducedMotion = () =>
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+interface ThrowLayerProps {
+  events: ThrowEvent[];
+  players: PublicPlayer[];
+  /** Área do pódio: só os alvos dentro dela podem ser atingidos. */
+  stage: RefObject<HTMLElement | null>;
+  /** false quando a lista completa está aberta: sem animação, só o aviso. */
+  animate: boolean;
+}
+
+/** Camada por cima da tela que anima os lançamentos e mostra quem jogou o quê em quem. */
+export function ThrowLayer({ events, players, stage, animate }: ThrowLayerProps) {
+  const name = (id: string) => players.find((player) => player.id === id)?.name ?? 'Alguém';
+  const last = events.at(-1);
+  return (
+    <>
+      {animate && events.map((event) => <Flight key={event.id} event={event} stage={stage} />)}
+      <p
+        role="status"
+        aria-live="polite"
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--admin-bar-h,0px)+16px)] z-[60] m-0 flex justify-center px-4"
+      >
+        {last && (
+          <span
+            key={last.id}
+            className="anim-pop rounded-full border-2 border-ink bg-white px-4 py-1 text-[clamp(16px,1.4vw,26px)] shadow-sticker"
+          >
+            {last.item === 'tomato' ? '' : 'Que isso?! '}
+            {name(last.byId)} jogou {ITEM_NAMES[last.item]} em {name(last.targetId)}!
+          </span>
+        )}
+      </p>
+    </>
+  );
+}
+
+interface Geometry {
+  from: { x: number; y: number };
+  target: DOMRect;
+}
+
+/** Um lançamento: o voo até o alvo e, ao chegar, o impacto preso à área do alvo. */
+function Flight({ event, stage }: { event: ThrowEvent; stage: RefObject<HTMLElement | null> }) {
+  // O alvo é medido uma vez, antes de qualquer animação (o pódio já está na tela quando o
+  // lançamento chega); sem alvo visível, nada é desenhado.
+  const [geometry] = useState(() => measure(event, stage.current));
+  const [landed, setLanded] = useState(reducedMotion);
+  const projectile = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const element = projectile.current;
+    if (!geometry || !element) return;
+    const { from, target } = geometry;
+    const to = { x: target.left + target.width / 2, y: target.top + target.height / 2 };
+    // Arco de lançamento: sobe acima do alvo e cai nele, girando e ficando menor (vai "para
+    // dentro" da tela, como quem joga algo para longe).
+    const peak = Math.min(from.y, to.y) - Math.max(120, window.innerHeight * 0.22);
+    const frames: Keyframe[] = [];
+    const steps = 14;
+    for (let step = 0; step <= steps; step += 1) {
+      const t = step / steps;
+      const x = (1 - t) * (1 - t) * from.x + 2 * (1 - t) * t * ((from.x + to.x) / 2) + t * t * to.x;
+      const y = (1 - t) * (1 - t) * from.y + 2 * (1 - t) * t * peak + t * t * to.y;
+      const scale = 1.7 - t * 1.05;
+      frames.push({
+        transform: `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${scale}) rotate(${t * 620}deg)`,
+        offset: t,
+      });
+    }
+    const animation = element.animate(frames, {
+      duration: FLIGHT_MS,
+      easing: 'cubic-bezier(.3,.1,.6,1)',
+      fill: 'forwards',
+    });
+    animation.onfinish = () => {
+      setLanded(true);
+      audio.play('splat');
+    };
+    return () => animation.cancel();
+  }, [geometry]);
+
+  if (!geometry) return null;
+  const { target } = geometry;
+  return (
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[55]">
+      {!landed && (
+        <div ref={projectile} className="absolute top-0 left-0 size-[clamp(40px,5vw,84px)]">
+          <ItemSprite item={event.item} />
+        </div>
+      )}
+      {landed && <Impact item={event.item} target={target} seed={hash(event.id)} />}
+    </div>
+  );
+}
+
+/** Onde está o alvo do lançamento nesta tela e de onde o objeto sai. */
+function measure(event: ThrowEvent, root: HTMLElement | null): Geometry | null {
+  const target = root?.querySelector<HTMLElement>(
+    `[data-throw-target="${CSS.escape(event.targetId)}"]`,
+  );
+  if (!target) return null;
+  const rect = target.getBoundingClientRect();
+  if (rect.width === 0 || rect.height === 0) return null;
+  const spread = (hash(event.id) - 0.5) * 0.5;
+  return {
+    from: { x: window.innerWidth * (0.5 + spread), y: window.innerHeight + 40 },
+    target: rect,
+  };
+}
+
+/** Mancha (ou marca) presa à área do alvo: escorre e some sozinha. */
+function Impact({ item, target, seed }: { item: ThrowItem; target: DOMRect; seed: number }) {
+  const look = SPLATS[item];
+  return (
+    <div
+      className="throw-impact absolute overflow-hidden rounded-full"
+      style={{
+        left: target.left,
+        top: target.top,
+        width: target.width,
+        height: target.height,
+        animationDelay: `${STAY_MS}ms`,
+        animationDuration: `${FADE_MS}ms`,
+      }}
+    >
+      <svg viewBox="0 0 100 100" className="throw-splat absolute inset-0 size-full">
+        {look.blob(seed)}
+      </svg>
+      {look.drips &&
+        [0.28, 0.46, 0.62, 0.74].map((position, index) => (
+          <span
+            key={position}
+            className="throw-drip absolute top-[48%] rounded-b-full"
+            style={{
+              left: `${(position + (seed - 0.5) * 0.1) * 100}%`,
+              width: `${7 + ((index * 3 + seed * 10) % 5)}%`,
+              height: `${32 + ((index * 17 + seed * 40) % 24)}%`,
+              background: look.color,
+              animationDelay: `${120 + index * 90}ms`,
+            }}
+          />
+        ))}
+      {item === 'slipper' && (
+        <span className="anim-pop absolute inset-0 flex items-center justify-center font-hand text-[clamp(22px,3vw,56px)] text-crayon-red [text-shadow:2px_2px_0_#fff]">
+          PÁ!
+        </span>
+      )}
+    </div>
+  );
+}
+
+const SPLATS: Record<
+  ThrowItem,
+  { color: string; drips: boolean; blob: (seed: number) => ReactNode }
+> = {
+  tomato: {
+    color: '#D93A2B',
+    drips: true,
+    blob: (seed) => (
+      <>
+        <path d={splatPath(seed, 34)} fill="#D93A2B" opacity="0.92" />
+        <circle cx="44" cy="46" r="2" fill="#F7D46B" />
+        <circle cx="56" cy="52" r="2" fill="#F7D46B" />
+        <circle cx="50" cy="40" r="1.6" fill="#F7D46B" />
+        <path
+          d="M46 30q4-5 8 0"
+          stroke="#3DAE6B"
+          strokeWidth="3"
+          fill="none"
+          strokeLinecap="round"
+        />
+      </>
+    ),
+  },
+  egg: {
+    color: '#F4C430',
+    drips: true,
+    blob: (seed) => (
+      <>
+        <path
+          d={splatPath(seed, 36)}
+          fill="#FFFDF4"
+          stroke="#E9E2CC"
+          strokeWidth="1"
+          opacity="0.95"
+        />
+        <circle cx="50" cy="50" r="14" fill="#F4C430" />
+        <circle cx="46" cy="46" r="4" fill="#FFE58A" />
+      </>
+    ),
+  },
+  poop: {
+    color: '#7A4B24',
+    drips: true,
+    blob: (seed) => (
+      <>
+        <path d={splatPath(seed, 32)} fill="#7A4B24" opacity="0.93" />
+        <path
+          d="M34 34l-4-6M64 32l3-7M50 28v-7"
+          stroke="#9AA04A"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        />
+      </>
+    ),
+  },
+  slipper: {
+    color: 'transparent',
+    drips: false,
+    blob: () => (
+      <g transform="rotate(-24 50 50)">
+        <ellipse cx="50" cy="52" rx="17" ry="32" fill="#3B7DD8" opacity="0.85" />
+        <ellipse cx="50" cy="52" rx="12" ry="26" fill="#FFFFFF" opacity="0.5" />
+        <path
+          d="M38 40q12 12 24 0"
+          stroke="#F7C631"
+          strokeWidth="5"
+          fill="none"
+          strokeLinecap="round"
+        />
+      </g>
+    ),
+  },
+};
+
+/** Contorno irregular de mancha, igual em todos os aparelhos para o mesmo lançamento. */
+function splatPath(seed: number, radius: number): string {
+  const points = 14;
+  const parts: string[] = [];
+  for (let index = 0; index < points; index += 1) {
+    const angle = (index / points) * Math.PI * 2;
+    const wobble = 0.72 + ((Math.sin(seed * 97 + index * 2.3) + 1) / 2) * 0.5;
+    const r = radius * (index % 2 === 0 ? wobble : wobble * 0.78);
+    const x = 50 + Math.cos(angle) * r;
+    const y = 50 + Math.sin(angle) * r;
+    parts.push(`${index === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`);
+  }
+  return `${parts.join(' ')}Z`;
+}
+
+/** Desenho do objeto em voo. */
+export function ItemSprite({
+  item,
+  className = 'size-full',
+}: {
+  item: ThrowItem;
+  className?: string;
+}) {
+  return (
+    <svg viewBox="0 0 100 100" className={className} aria-hidden="true">
+      {item === 'tomato' && (
+        <>
+          <circle cx="50" cy="56" r="36" fill="#E4432F" stroke="#2B2A33" strokeWidth="4" />
+          <path
+            d="M32 46q6-10 14-8"
+            stroke="#FFB4A6"
+            strokeWidth="5"
+            fill="none"
+            strokeLinecap="round"
+          />
+          <path
+            d="M50 24l-8-10 8 5 8-5-8 10 12-2-10 6 10 6-12-3z"
+            fill="#3DAE6B"
+            stroke="#2B2A33"
+            strokeWidth="3"
+            strokeLinejoin="round"
+          />
+        </>
+      )}
+      {item === 'egg' && (
+        <>
+          <ellipse
+            cx="50"
+            cy="54"
+            rx="28"
+            ry="36"
+            fill="#FFF8E7"
+            stroke="#2B2A33"
+            strokeWidth="4"
+          />
+          <path
+            d="M38 40q4-8 10-9"
+            stroke="#FFFFFF"
+            strokeWidth="5"
+            fill="none"
+            strokeLinecap="round"
+          />
+        </>
+      )}
+      {item === 'slipper' && (
+        <g transform="rotate(-20 50 50)">
+          <ellipse
+            cx="50"
+            cy="52"
+            rx="20"
+            ry="40"
+            fill="#3B7DD8"
+            stroke="#2B2A33"
+            strokeWidth="4"
+          />
+          <path
+            d="M34 40q16 16 32 0"
+            stroke="#F7C631"
+            strokeWidth="7"
+            fill="none"
+            strokeLinecap="round"
+          />
+          <path d="M50 52v-14" stroke="#F7C631" strokeWidth="6" strokeLinecap="round" />
+        </g>
+      )}
+      {item === 'poop' && (
+        <>
+          <path
+            d="M20 80q-6-14 12-18q-4-14 12-18q2-14 14-12q-2 10 8 14q14 2 10 16q14 4 8 18z"
+            fill="#7A4B24"
+            stroke="#2B2A33"
+            strokeWidth="4"
+            strokeLinejoin="round"
+          />
+          <circle cx="42" cy="62" r="4" fill="#fff" />
+          <circle cx="58" cy="62" r="4" fill="#fff" />
+          <circle cx="42" cy="63" r="2" fill="#2B2A33" />
+          <circle cx="58" cy="63" r="2" fill="#2B2A33" />
+        </>
+      )}
+    </svg>
+  );
+}

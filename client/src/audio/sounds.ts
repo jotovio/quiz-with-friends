@@ -13,7 +13,8 @@ export type SoundName =
   | 'spotlight'
   | 'drumRoll'
   | 'placeReveal'
-  | 'victory';
+  | 'victory'
+  | 'splat';
 
 type Stoppable = AudioScheduledSourceNode;
 type Synth = (ctx: BaseAudioContext, out: AudioNode, when: number) => Stoppable[];
@@ -93,6 +94,12 @@ export const SYNTHS: Record<SoundName, Synth> = {
   answerSent: (ctx, out, when) => [note(ctx, out, when, 420, 0.18, { gain: 0.32, glideTo: 880 })],
 
   // Voto confirmado: "plim-plim".
+  // Tomate acertando: um "splosh" de ruído abafado com uma batida grave.
+  splat: (ctx, out, when) => [
+    snare(ctx, out, when, 0.35),
+    note(ctx, out, when, 160, 0.18, { type: 'sine', gain: 0.3, glideTo: 60 }),
+  ],
+
   voteConfirmed: (ctx, out, when) => [
     note(ctx, out, when, G5, 0.22, { type: 'triangle', gain: 0.25 }),
     note(ctx, out, when + 0.11, C6, 0.32, { type: 'triangle', gain: 0.25 }),
@@ -177,4 +184,5 @@ export const SOUND_LENGTH: Record<SoundName, number> = {
   drumRoll: 3.3,
   placeReveal: 0.7,
   victory: 3.1,
+  splat: 0.2,
 };

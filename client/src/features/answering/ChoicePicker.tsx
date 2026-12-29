@@ -90,19 +90,26 @@ export function ChoicePicker({ view, opened, timeUp }: ChoicePickerProps) {
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="m-0 text-xl">Quem tem mais a ver com isso? Vale você mesmo.</p>
+      <p className="m-0 text-xl">
+        {view.settings.allowSelfVote
+          ? 'Quem tem mais a ver com isso? Vale você mesmo.'
+          : 'Quem tem mais a ver com isso? Nesta sala, não vale escolher você mesmo.'}
+      </p>
       <ul
         className="m-0 grid list-none grid-cols-2 gap-3 p-0 min-[420px]:grid-cols-3"
         aria-label="Pessoas da sala"
       >
         {players.map((player) => {
           const chosen = selected === player.id;
+          // A sala pode proibir escolher a si mesmo: o próprio nome fica visível, mas desabilitado.
+          const blocked = player.id === me.playerId && !view.settings.allowSelfVote;
           return (
             <li key={player.id}>
               <button
                 type="button"
                 aria-pressed={chosen}
-                disabled={!opened}
+                disabled={!opened || blocked}
+                title={blocked ? 'Nesta sala, não vale escolher você mesmo.' : undefined}
                 onClick={() => {
                   setChoice({ question: index, id: player.id });
                   setError(null);

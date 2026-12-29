@@ -4,6 +4,7 @@ import { hidesAuthors, type GameView } from '../../../../shared/game/views';
 import { AnsweredRow } from '../answering/AnsweredRow';
 import { ProgressSegments } from '../answering/ProgressSegments';
 import { PaperCard } from '../../ui/PaperCard';
+import { KindTag } from '../modes/modes';
 import { AnswerCard } from './AnswerCard';
 import { CARD_GAP, cardBasis } from './layout';
 import { highlightFor, LikelyResult, resultSentence, votesFor } from './result';
@@ -79,13 +80,13 @@ export function RevealStage({ view, controls }: RevealStageProps) {
         data-testid="resultado-da-pergunta"
         className="anim-slap font-hand text-[clamp(26px,2.6vw,52px)] leading-tight text-ink-green"
       >
-        {resultSentence(result, view.players, view.mode)}
+        {resultSentence(result, view.players, reveal.kind)}
       </span>
     );
   }
   // Autores escondidos (cartas ou respostas anônimas): o aviso lembra que é segredo.
-  const secret = hidesAuthors(view.mode, view.settings) && !result;
-  const noun = view.mode === 'cards' ? 'cada carta' : 'cada resposta';
+  const secret = hidesAuthors(reveal.kind, view.settings) && !result;
+  const noun = reveal.kind === 'cards' ? 'cada carta' : 'cada resposta';
   if (!reviewing && view.phase === 'voting' && secret) {
     status = (
       <div className="flex flex-col items-center gap-1">
@@ -113,6 +114,9 @@ export function RevealStage({ view, controls }: RevealStageProps) {
             Pergunta <span className="text-crayon-red">{pad(reveal.index + 1)}</span>/
             {pad(view.totalQuestions)}
           </span>
+          {view.mode === 'custom' && (
+            <KindTag kind={reveal.kind} className="text-[clamp(18px,1.5vw,30px)]" />
+          )}
           {reviewing && (
             <span className="rotate-2 rounded-full border-2 border-ink bg-sky px-4 py-1 text-[clamp(18px,1.5vw,30px)]">
               Revendo uma pergunta anterior
@@ -140,7 +144,7 @@ export function RevealStage({ view, controls }: RevealStageProps) {
       </div>
 
       <div className="flex flex-1 flex-col justify-center gap-[clamp(14px,2vh,28px)]">
-        {view.mode === 'likely' ? (
+        {reveal.kind === 'vote' ? (
           result && (
             <LikelyResult key={reveal.index} result={result} players={view.players} size="tv" />
           )
@@ -159,7 +163,7 @@ export function RevealStage({ view, controls }: RevealStageProps) {
                 key={answer.key}
                 author={answer.authorId ? byId.get(answer.authorId) : undefined}
                 anonymous={answer.authorId === null}
-                cardStyle={view.mode === 'cards'}
+                cardStyle={reveal.kind === 'cards'}
                 text={answer.text}
                 index={index}
                 basis={sizing.basis}

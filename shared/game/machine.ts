@@ -11,6 +11,7 @@ import {
   type Random,
 } from './cards';
 import { LIMITS } from './limits';
+import { PODIUM_CUES } from './podium';
 import {
   activePlayers,
   currentQuestion,
@@ -143,6 +144,7 @@ const HOST_COMMANDS: ReadonlySet<Command['type']> = new Set([
   'next_reveal',
   'view_question',
   'show_ranking',
+  'show_podium',
   'finish_game',
   'restart_game',
 ]);
@@ -704,6 +706,12 @@ function run(
       return null;
     }
 
+    case 'show_podium': {
+      if (draft.phase !== 'ranking' && draft.phase !== 'finished') return WRONG_PHASE;
+      draft.phase = 'podium';
+      return null;
+    }
+
     case 'finish_game': {
       if (draft.phase !== 'ranking') return WRONG_PHASE;
       draft.phase = 'finished';
@@ -954,6 +962,8 @@ export function applyCommand(
   if (draft.phase !== state.phase || draft.questionIndex !== state.questionIndex) {
     draft.phaseStartedAt = options.now;
   }
+  // De volta ao pódio pela lista: ele aparece já montado, sem repetir a apresentação.
+  if (command.type === 'show_podium') draft.phaseStartedAt = options.now - PODIUM_CUES.end;
   draft.version = state.version + 1;
   draft.updatedAt = options.now;
   return { ok: true, value: draft };

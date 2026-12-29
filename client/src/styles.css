@@ -557,3 +557,78 @@
 .result-winner.result-soft {
   scale: 1.02;
 }
+
+/*
+ * Tomates no pódio. A mancha aparece de uma vez (como um "splash"), os pingos escorrem para
+ * baixo e tudo some sozinho depois de alguns segundos. A mancha fica presa à área do alvo.
+ */
+.throw-impact {
+  animation-name: throw-fade;
+  animation-fill-mode: forwards;
+  animation-timing-function: ease-in;
+}
+
+.throw-splat {
+  transform-origin: 50% 50%;
+  animation: throw-splash 160ms ease-out both;
+}
+
+.throw-drip {
+  opacity: 0.9;
+  transform-origin: top;
+  animation: throw-drip 1600ms cubic-bezier(0.4, 0, 0.7, 1) both;
+}
+
+@keyframes throw-splash {
+  from {
+    transform: scale(0.2);
+    opacity: 0.4;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes throw-drip {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes throw-fade {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Alvos do pódio quando o jogador está com o tomate na mão. */
+.throw-target {
+  border-radius: 9999px;
+  outline: 3px dashed var(--color-crayon-red);
+  outline-offset: 4px;
+  animation: throw-target 1100ms ease-in-out infinite;
+}
+
+.throw-target:hover,
+.throw-target:focus-visible {
+  outline-style: solid;
+  scale: 1.06;
+}
+
+@keyframes throw-target {
+  50% {
+    outline-offset: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .throw-splat,
+  .throw-drip,
+  .throw-target {
+    animation: none;
+  }
+}

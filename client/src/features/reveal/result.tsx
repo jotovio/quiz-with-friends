@@ -1,4 +1,4 @@
-import type { GameMode } from '../../../../shared/game/types';
+import type { QuestionKind } from '../../../../shared/game/types';
 import type { PublicPlayer, QuestionResult } from '../../../../shared/game/views';
 import { Avatar } from '../../avatars/Avatar';
 import type { Highlight } from './AnswerCard';
@@ -25,24 +25,26 @@ function joinNames(names: string[]): string {
 export function resultSentence(
   result: QuestionResult,
   players: PublicPlayer[],
-  mode: GameMode,
+  kind: QuestionKind,
 ): string {
+  const vote = kind === 'vote';
+  const item = kind === 'cards' ? 'carta' : 'resposta';
   const names = result.winnerIds.map(
     (id) => players.find((player) => player.id === id)?.name ?? 'Jogador',
   );
   if (names.length === 0) {
-    return mode === 'likely'
+    return vote
       ? 'Ninguém foi escolhido nesta pergunta.'
-      : 'Nenhuma resposta recebeu votos nesta pergunta.';
+      : `Nenhuma ${item} recebeu votos nesta pergunta.`;
   }
   const top = votesFor(result, result.winnerIds[0] ?? null);
   const count = `${top} ${top === 1 ? 'voto' : 'votos'}`;
   if (result.tie) {
-    return mode === 'likely'
+    return vote
       ? `Empate! ${joinNames(names)} ficaram com ${count} cada.`
-      : `Empate! As respostas de ${joinNames(names)} ficaram com ${count} cada.`;
+      : `Empate! As ${item}s de ${joinNames(names)} ficaram com ${count} cada.`;
   }
-  return mode === 'likely'
+  return vote
     ? `${names[0]} foi a pessoa mais escolhida, com ${count}!`
     : `A mais votada é de ${names[0]}, com ${count}!`;
 }

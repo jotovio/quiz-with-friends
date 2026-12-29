@@ -83,7 +83,7 @@ test('as telas principais passam na verificação de acessibilidade', async ({ b
   await expect(tv.getByText(/Campeões?!/)).toBeVisible({ timeout: 20_000 });
   await expectAccessible(tv, 'pódio na TV');
 
-  await host.getByRole('button', { name: 'Ver ranking completo' }).click();
+  await host.getByRole('button', { name: 'Ver lista completa' }).click();
   await expect(ana.getByRole('heading', { name: /lugar/ })).toBeVisible();
   await expectAccessible(ana, 'resultado no celular');
   await expectAccessible(tv, 'ranking na TV');

@@ -1,7 +1,5 @@
-import { PODIUM_CUES } from '../../../shared/game/podium';
 import { BoardBackdrop } from '../features/board/BoardBackdrop';
 import { DrawingMode } from '../features/board/DrawingMode';
-import { useServerNow } from '../realtime/clock';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import type { AvatarChoice } from '../../../shared/avatars/catalog';
@@ -16,7 +14,7 @@ import { CrayonButton, CrayonLink } from '../ui/CrayonButton';
 import { PhoneShell } from '../ui/PhoneShell';
 import { PlayerAnswer } from '../features/answering/PlayerAnswer';
 import { PlayerReveal } from '../features/reveal/PlayerReveal';
-import { PlayerResult } from '../features/results/PlayerResult';
+import { PlayerResults } from '../features/results/PlayerResults';
 import { ErrorText, Notice } from '../ui/Notice';
 import { PaperCard } from '../ui/PaperCard';
 import { ModeBadge, RulesButton } from '../features/modes/modes';
@@ -81,23 +79,14 @@ function PlayerScreen({ view, hostOnline }: { view: GameView; hostOnline: boolea
       content = <PlayerReveal view={view} />;
       break;
     case 'podium':
-      content = <PlayerPodium view={view} />;
-      break;
     case 'ranking':
     case 'finished':
-      content = <PlayerResult view={view} />;
+      content = <PlayerResults view={view} />;
       break;
     default:
       content = <PlayerWaiting view={view} />;
   }
   return <PhoneShell {...shell}>{content}</PhoneShell>;
-}
-
-/** Durante a apresentação do pódio, todos olham para a TV; depois, cada um vê o seu resultado. */
-function PlayerPodium({ view }: { view: GameView }) {
-  const now = useServerNow(250);
-  if (now - view.phaseStartedAt >= PODIUM_CUES.end) return <PlayerResult view={view} />;
-  return <PlayerWaiting view={view} />;
 }
 
 /** Entre as fases: quando não há nada para fazer no celular, o jogador olha para a TV. */

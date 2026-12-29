@@ -63,7 +63,7 @@ test('recarregar a página em cada fase não perde nada', async ({ browser }) =>
   await expect(hostAgain.getByRole('button', { name: 'Ver o pódio' })).toBeVisible();
   await expect(ana.getByText(/João saiu por um instante/)).toHaveCount(0);
   await hostAgain.getByRole('button', { name: 'Ver o pódio' }).click();
-  await hostAgain.getByRole('button', { name: 'Ver ranking completo' }).click();
+  await hostAgain.getByRole('button', { name: 'Ver lista completa' }).click();
 
   // Resultado: recarregar o celular mostra o mesmo resultado.
   await expect(ana.getByRole('heading', { name: '1º lugar' })).toBeVisible();

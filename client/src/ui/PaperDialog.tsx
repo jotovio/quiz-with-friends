@@ -43,8 +43,28 @@ export function PaperDialog({
       }}
       className={`paper-dialog m-auto ${wide ? 'w-[min(980px,calc(100vw-24px))]' : 'w-[min(640px,calc(100vw-24px))]'} max-w-none rounded-[18px_24px_16px_22px] border-3 border-ink bg-paper p-0 text-ink shadow-sticker`}
     >
-      <div className="flex max-h-[calc(100dvh-48px)] flex-col gap-5 overflow-y-auto p-[clamp(18px,4vw,32px)]">
-        <h2 id={titleId} className="m-0 text-[clamp(28px,4.4vw,38px)] leading-tight">
+      <div className="relative flex max-h-[calc(100dvh-48px)] flex-col gap-5 overflow-y-auto p-[clamp(18px,4vw,32px)]">
+        {/* X no canto: fecha sem fazer nada, como a tecla Esc. */}
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Fechar janela"
+          className="absolute top-3 right-3 flex size-11 items-center justify-center rounded-full border-2 border-ink bg-white transition-transform hover:rotate-6"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+        <h2 id={titleId} className="m-0 px-12 text-[clamp(28px,4.4vw,38px)] leading-tight">
           {title}
         </h2>
         <div className="corrido flex flex-col gap-4 text-[clamp(19px,2.4vw,22px)] leading-snug">

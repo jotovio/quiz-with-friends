@@ -27,6 +27,7 @@ export function PlayerReveal({ view }: { view: GameView }) {
   const selected = choice?.question === reveal.index ? choice.key : null;
   const votedText = reveal.answers.find((answer) => answer.key === me.myVote)?.text;
   const result = reveal.result;
+  const kind = reveal.kind;
 
   async function confirmVote() {
     if (!selected) return;
@@ -35,9 +36,9 @@ export function PlayerReveal({ view }: { view: GameView }) {
     // Com autores escondidos, o voto vai pela carta ou pela chave sorteada da resposta:
     // o celular nem sabe quem a escreveu.
     const result = await api.playerCommand(
-      view.mode === 'cards'
+      kind === 'cards'
         ? { type: 'cast_vote', cardId: selected }
-        : hidesAuthors(view.mode, view.settings)
+        : hidesAuthors(kind, view.settings)
           ? { type: 'cast_vote', answerId: selected }
           : { type: 'cast_vote', authorId: selected },
     );
@@ -46,10 +47,10 @@ export function PlayerReveal({ view }: { view: GameView }) {
     else audio.play('voteConfirmed');
   }
 
-  let heading = view.mode === 'cards' ? 'Cartas na TV' : 'Respostas na TV';
-  const anonymousRound = hidesAuthors(view.mode, view.settings) && !result;
+  let heading = reveal.kind === 'cards' ? 'Cartas na TV' : 'Respostas na TV';
+  const anonymousRound = hidesAuthors(reveal.kind, view.settings) && !result;
   let note =
-    view.mode === 'cards'
+    reveal.kind === 'cards'
       ? 'Ninguém sabe quem jogou cada carta. A votação abre já já!'
       : anonymousRound
         ? 'Ninguém sabe quem escreveu cada resposta. A votação abre já já!'
@@ -64,8 +65,8 @@ export function PlayerReveal({ view }: { view: GameView }) {
     heading = 'Aguarde os outros votarem';
     note = 'Nesta pergunta não há outra resposta em que você possa votar.';
   } else if (view.phase === 'vote_closed' && result) {
-    heading = view.mode === 'likely' ? 'Resultado' : 'Votação encerrada!';
-    note = resultSentence(result, view.players, view.mode);
+    heading = reveal.kind === 'vote' ? 'Resultado' : 'Votação encerrada!';
+    note = resultSentence(result, view.players, reveal.kind);
   }
 
   return (
@@ -106,7 +107,7 @@ export function PlayerReveal({ view }: { view: GameView }) {
         </p>
       )}
 
-      {view.mode === 'likely' ? (
+      {reveal.kind === 'vote' ? (
         result && (
           <LikelyResult result={result} players={view.players} meId={me.playerId} size="phone" />
         )
@@ -129,7 +130,7 @@ export function PlayerReveal({ view }: { view: GameView }) {
                   {(!anonymous || mine) && (
                     <span className="text-base text-ink-soft">
                       {anonymous
-                        ? view.mode === 'cards'
+                        ? reveal.kind === 'cards'
                           ? 'Sua carta'
                           : 'Sua resposta'
                         : (author?.name ?? 'Jogador')}

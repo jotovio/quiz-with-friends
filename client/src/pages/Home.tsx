@@ -51,7 +51,7 @@ export function Home() {
             Escolha o modo de jogo.
           </p>
         </div>
-        <ul className="m-0 grid list-none grid-cols-1 gap-10 p-0 md:grid-cols-2 xl:grid-cols-3">
+        <ul className="m-0 grid list-none grid-cols-1 gap-10 p-0 md:grid-cols-2 xl:grid-cols-4">
           {MODE_LIST.map((mode, index) => (
             <ModeCard key={mode.id} mode={mode} tilt={MODE_TILTS[index] ?? 0} />
           ))}

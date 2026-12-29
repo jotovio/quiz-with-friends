@@ -13,6 +13,7 @@ import { AnsweredRow } from './AnsweredRow';
 import { CardHand } from './CardHand';
 import { ChoicePicker } from './ChoicePicker';
 import { QuestionCard } from './QuestionCard';
+import { KindTag } from '../modes/modes';
 import { TimeUpCard } from './TimeUpCard';
 
 /*
@@ -58,8 +59,10 @@ function AnswerField({ opened, ...props }: AnswerFieldProps) {
 export function PlayerAnswer({ view }: { view: GameView }) {
   const question = view.currentQuestion;
   const index = question?.index ?? 0;
-  // Só o modo tradicional tem texto livre; nos outros, a escolha e a carta têm telas próprias.
-  const sent = view.mode === 'classic' ? (view.me?.myAnswer ?? null) : null;
+  // O tipo de cada pergunta define a mecânica (no Personalizado, ele muda de uma para outra).
+  const kind = question?.kind ?? 'write';
+  // Só as perguntas de escrita têm texto livre; a escolha e a carta têm telas próprias.
+  const sent = kind === 'write' ? (view.me?.myAnswer ?? null) : null;
 
   const fieldId = useId();
   const counterId = useId();
@@ -136,6 +139,9 @@ export function PlayerAnswer({ view }: { view: GameView }) {
             >
               Pergunta {index + 1} de {view.totalQuestions}
             </span>
+            {view.mode === 'custom' && (
+              <KindTag kind={kind} className={`self-center text-lg ${intro.fadeClass}`} />
+            )}
           </div>
           <div className={`flex flex-col gap-5 ${intro.fadeClass}`}>
             {deadline !== null && (
@@ -155,9 +161,9 @@ export function PlayerAnswer({ view }: { view: GameView }) {
               <QuestionCard text={question.text} animationKey={index} />
             </div>
 
-            {view.mode === 'likely' ? (
+            {kind === 'vote' ? (
               <ChoicePicker view={view} opened={intro.opened} timeUp={timeUp} />
-            ) : view.mode === 'cards' ? (
+            ) : kind === 'cards' ? (
               <CardHand view={view} opened={intro.opened} timeUp={timeUp} />
             ) : showForm && timeUp ? (
               <TimeUpCard sent={sent !== null} />
@@ -232,9 +238,9 @@ export function PlayerAnswer({ view }: { view: GameView }) {
             <div className="rounded-2xl border-2 border-dashed border-ink-soft/60 bg-white/70 px-4 py-3">
               <p className="m-0 mb-2 text-xl">
                 {progress.doneIds.length} de {progress.expectedIds.length}{' '}
-                {view.mode === 'likely'
+                {kind === 'vote'
                   ? 'já escolheram'
-                  : view.mode === 'cards'
+                  : kind === 'cards'
                     ? 'já jogaram'
                     : 'já responderam'}
               </p>

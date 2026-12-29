@@ -54,7 +54,9 @@ export function PlayerResult({ view }: { view: GameView }) {
               ? 'Escolhas feitas'
               : view.mode === 'cards'
                 ? 'Cartas jogadas'
-                : 'Respostas enviadas'
+                : view.mode === 'custom'
+                  ? 'Perguntas respondidas'
+                  : 'Respostas enviadas'
           }
           value={result.answersSubmitted}
           unit={`de ${result.totalQuestions}`}
@@ -73,7 +75,9 @@ export function PlayerResult({ view }: { view: GameView }) {
             ? 'Onde mais escolheram você'
             : view.mode === 'cards'
               ? 'Sua carta mais votada'
-              : 'Sua resposta mais votada'}
+              : view.mode === 'custom'
+                ? 'Seu melhor momento'
+                : 'Sua resposta mais votada'}
         </h2>
         {best ? (
           <PaperCard color="sky" tilt={1} tape={null}>
@@ -93,7 +97,7 @@ export function PlayerResult({ view }: { view: GameView }) {
           <p className="m-0 text-xl text-ink-soft">
             {likely
               ? 'Ninguém escolheu você desta vez. Na próxima vai!'
-              : 'Nenhuma resposta sua recebeu votos desta vez. Na próxima vai!'}
+              : 'Você não recebeu votos desta vez. Na próxima vai!'}
           </p>
         )}
       </section>

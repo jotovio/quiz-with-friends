@@ -65,9 +65,9 @@ export function ReviewDialog({ view, open, onClose }: ReviewDialogProps) {
             className="m-0 font-hand text-[26px] leading-tight text-ink-green"
             data-testid="revisao-resultado"
           >
-            {resultSentence(entry.result, view.players, view.mode)}
+            {resultSentence(entry.result, view.players, entry.kind)}
           </p>
-          {view.mode === 'likely' ? (
+          {entry.kind === 'vote' ? (
             <LikelyResult result={entry.result} players={view.players} size="phone" />
           ) : entry.answers.length === 0 ? (
             <p className="m-0 text-ink-soft">Ninguém respondeu esta pergunta.</p>
@@ -79,7 +79,7 @@ export function ReviewDialog({ view, open, onClose }: ReviewDialogProps) {
                   author={answer.authorId ? byId.get(answer.authorId) : undefined}
                   text={answer.text}
                   index={position}
-                  cardStyle={view.mode === 'cards'}
+                  cardStyle={entry.kind === 'cards'}
                   basis="min(100%, 400px)"
                   size="22px"
                   avatarSize="40px"

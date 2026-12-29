@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { SCORING } from '../../../../shared/game/scoring';
-import type { GameMode } from '../../../../shared/game/types';
+import type { GameMode, QuestionKind } from '../../../../shared/game/types';
 import { CrayonButton } from '../../ui/CrayonButton';
 import { PaperDialog } from '../../ui/PaperDialog';
 
@@ -116,9 +116,128 @@ export const MODES: Record<GameMode, ModeInfo> = {
     placeholder: 'O segredo de um churrasco perfeito é ______.',
     answerHint: 'Escolham uma carta pelo celular!',
   },
+  custom: {
+    id: 'custom',
+    slug: 'personalizado',
+    name: 'Personalizado',
+    tagline: 'Misture escrita, cartas e votação na mesma partida.',
+    rules: {
+      intro:
+        'Você monta a partida do seu jeito: cada pergunta tem o seu tipo, e o jogo troca de mecânica sozinho a cada uma.',
+      steps: [
+        'Escrita: cada um escreve uma resposta no celular, e todos votam na mais engraçada.',
+        'Cartas: cada um joga uma carta da própria mão, e todos votam na mais engraçada.',
+        'Votação: cada um escolhe uma pessoa da roda, e a contagem já é o resultado.',
+        'No fim, o pódio soma os pontos de todas as perguntas.',
+      ],
+      tips: [
+        POINTS,
+        'Dá para escrever perguntas próprias, pegar perguntas prontas do banco ou pedir para o jogo completar a quantidade que você quiser.',
+        'Quando houver perguntas de cartas, cada um recebe uma mão no começo da partida.',
+      ],
+    },
+    paper: 'bg-[#E4F6E8]',
+    accent: 'var(--color-crayon-green)',
+    tape: 'rgb(236 111 169 / 0.7)',
+    button: 'green',
+    placeholder: 'Escreva a pergunta...',
+    answerHint: 'Respondam pelo celular!',
+  },
 };
 
-export const MODE_LIST: ModeInfo[] = [MODES.classic, MODES.likely, MODES.cards];
+/** Tipos de pergunta: nome, explicação curta e dica para a TV. */
+export const KINDS: Record<
+  QuestionKind,
+  { name: string; short: string; answerHint: string; placeholder: string }
+> = {
+  write: {
+    name: 'Escrita',
+    short: 'Cada um escreve a resposta.',
+    answerHint: 'Respondam pelo celular!',
+    placeholder: 'Qual seria o pior nome possível para um cachorro?',
+  },
+  cards: {
+    name: 'Cartas',
+    short: 'Cada um responde com uma carta da mão.',
+    answerHint: 'Escolham uma carta pelo celular!',
+    placeholder: 'O segredo de um churrasco perfeito é ______.',
+  },
+  vote: {
+    name: 'Votação',
+    short: 'Cada um escolhe alguém da roda.',
+    answerHint: 'Escolham alguém pelo celular!',
+    placeholder: 'Quem é mais provável de esquecer o próprio aniversário?',
+  },
+};
+
+/** Ícone do tipo de pergunta (sempre acompanhado do nome, nunca só a cor). */
+export function KindIcon({ kind, className = '' }: { kind: QuestionKind; className?: string }) {
+  const stroke = {
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 2.2,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+  };
+  return (
+    <svg viewBox="0 0 24 24" className={`shrink-0 ${className}`} aria-hidden="true">
+      {kind === 'write' && (
+        <>
+          <path d="M4 20l1-4L16 5l3 3L8 19z" {...stroke} />
+          <path d="M14 7l3 3" {...stroke} />
+        </>
+      )}
+      {kind === 'cards' && (
+        <>
+          <rect x="7" y="3" width="12" height="17" rx="2" {...stroke} />
+          <path d="M5 6v13a2 2 0 0 0 2 2h9" {...stroke} />
+        </>
+      )}
+      {kind === 'vote' && (
+        <>
+          <circle cx="12" cy="8" r="3.5" {...stroke} />
+          <path d="M5 20c1-4 4-6 7-6s6 2 7 6" {...stroke} />
+        </>
+      )}
+    </svg>
+  );
+}
+
+/** Etiqueta do tipo de pergunta: ícone e nome. */
+export function KindTag({ kind, className = '' }: { kind: QuestionKind; className?: string }) {
+  const colors = { write: 'bg-postit', cards: 'bg-[#F4E9FF]', vote: 'bg-sky' } as const;
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-full border-2 border-ink px-2 py-0.5 leading-none whitespace-nowrap ${colors[kind]} ${className}`}
+    >
+      <KindIcon kind={kind} className="size-[1.1em]" />
+      {KINDS[kind].name}
+    </span>
+  );
+}
+
+/** Etiqueta da classificação: "Normal" ou "+18". */
+export function RatingTag({
+  rating,
+  className = '',
+}: {
+  rating: 'normal' | 'adult';
+  className?: string;
+}) {
+  return (
+    <span
+      className={`inline-flex items-center rounded-full border-2 px-2 py-0.5 leading-none whitespace-nowrap ${
+        rating === 'adult'
+          ? 'border-crayon-red bg-crayon-red text-white'
+          : 'border-ink-soft/60 bg-white text-ink-soft'
+      } ${className}`}
+    >
+      {rating === 'adult' ? '+18' : 'Normal'}
+    </span>
+  );
+}
+
+export const MODE_LIST: ModeInfo[] = [MODES.classic, MODES.likely, MODES.cards, MODES.custom];
 
 /** O modo pelo endereço (?modo=...), aceitando o nome em português ou o identificador. */
 export function modeFromSlug(slug: string | null): GameMode | null {
@@ -232,6 +351,25 @@ export function ModeArt({ mode, className = '' }: { mode: GameMode; className?: 
         <path d="M70 72l34-34 8 8-34 34-11 3z" {...stroke} fill="var(--color-crayon-yellow)" />
         <path d="M100 42l8 8" {...stroke} />
         <path d="M70 72l-3 11 11-3" {...stroke} fill="var(--color-crayon-red)" />
+      </svg>
+    );
+  }
+  if (mode === 'custom') {
+    // Uma folha, uma carta e uma carinha misturadas, com um sinal de mais.
+    return (
+      <svg viewBox="0 0 120 90" className={className} aria-hidden="true">
+        <g transform="rotate(-10 30 50)">
+          <path d="M10 22h34l4 4v42H10z" {...stroke} fill="#fff" />
+          <path d="M17 36h22M17 46h22M17 56h14" {...stroke} stroke="var(--color-crayon-blue)" />
+        </g>
+        <g transform="rotate(12 72 48)">
+          <rect x="54" y="16" width="32" height="46" rx="5" {...stroke} fill="var(--color-ink)" />
+          <path d="M61 28h18M61 36h12" {...stroke} stroke="#fff" strokeWidth={2.5} />
+        </g>
+        <circle cx="96" cy="66" r="13" {...stroke} fill="var(--color-crayon-yellow)" />
+        <path d="M91 63v1M101 63v1" {...stroke} strokeWidth={4} />
+        <path d="M91 70q5 4 10 0" {...stroke} strokeWidth={2.5} />
+        <path d="M58 72v14M51 79h14" {...stroke} stroke="var(--color-crayon-red)" strokeWidth={4} />
       </svg>
     );
   }

@@ -117,6 +117,7 @@ export const hostCommandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('next_reveal') }),
   z.object({ type: z.literal('view_question'), index: z.number().int() }),
   z.object({ type: z.literal('show_ranking') }),
+  z.object({ type: z.literal('show_podium') }),
   z.object({ type: z.literal('finish_game') }),
   z.object({ type: z.literal('restart_game') }),
 ]);
