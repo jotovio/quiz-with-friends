@@ -36,6 +36,7 @@ describe('sigilo das visões', () => {
     expect(view.currentQuestion).toEqual({
       index: 0,
       text: 'Pergunta 1?',
+      kind: 'write',
       opensAt: NOW,
       deadline: null,
     });

@@ -10,8 +10,9 @@ import {
   playerCommandSchema,
   toHostCommand,
   toPlayerCommand,
+  throwSchema,
 } from '../../shared/game/schemas';
-import type { GameError } from '../../shared/game/types';
+import type { GameError, ThrowEvent } from '../../shared/game/types';
 import { buildView } from '../../shared/game/views';
 import type {
   Ack,
@@ -291,6 +292,21 @@ export function attachRealtime(io: GameServer, options: RealtimeOptions) {
       if (typeof rawAck !== 'function') return;
       const inLobby = socket.data.session && manager.state?.phase === 'lobby';
       rawAck(inLobby ? (manager.board?.snapshot() ?? []) : []);
+    });
+
+    socket.on('podium:throw', (input, rawAck) => {
+      const ack = safeAck<{ throw: ThrowEvent }>(rawAck);
+      const session = socket.data.session;
+      // Só jogadores lançam: o administrador e a TV apenas assistem.
+      if (session?.role !== 'player' || !session.playerId) {
+        return ack({ ok: false, error: FORBIDDEN });
+      }
+      const data = parse(throwSchema, input);
+      if (!data) return ack({ ok: false, error: INVALID });
+      const result = manager.throwAt(session.playerId, data.targetId);
+      if (!result.ok) return ack(result);
+      io.to(ROOM).emit('podium:throw', result.value);
+      ack({ ok: true, throw: result.value });
     });
 
     socket.on('player:join', (input, rawAck) => {

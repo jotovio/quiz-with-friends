@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { AVATAR_ACCESSORIES, AVATAR_BASES, AVATAR_COLORS } from '../avatars/catalog';
 import { LIMITS } from './limits';
-import type { GameSettings, HostCommand, PlayerCommand } from './types';
+import type { GameSettings, HostCommand, PlayerCommand, QuestionInput } from './types';
 
 /*
  * Esquemas do que chega pela rede. Tudo que vem de um aparelho é tratado como
@@ -34,18 +34,46 @@ const settingsSchema = z
     resetHandEachQuestion: z.boolean(),
     handResetLimit: z.number().int().nullable(),
     anonymousAnswers: z.boolean(),
+    allowSelfVote: z.boolean(),
+    allowOwnAnswerVote: z.boolean(),
+    shuffleOrder: z.enum(['off', 'bank', 'all']),
+    questionTarget: z.number().int().nullable(),
   })
   .partial();
 
-export const gameModeSchema = z.enum(['classic', 'likely', 'cards']);
+export const gameModeSchema = z.enum(['classic', 'likely', 'cards', 'custom']);
+export const questionKindSchema = z.enum(['write', 'cards', 'vote']);
+export const contentRatingSchema = z.enum(['normal', 'adult']);
+const bankId = z.string().regex(/^[wcv][na]\d{3}$/);
+
+/** Uma pergunta: o texto e, se for o caso, o tipo, a classificação e a origem no banco. */
+const questionInputSchema = z.object({
+  text: shortText,
+  kind: questionKindSchema.optional(),
+  rating: contentRatingSchema.optional(),
+  bankId: bankId.optional(),
+});
 
 export const createRoomSchema = z.object({
   mode: gameModeSchema.optional(),
   roomName: shortText,
   hostName: shortText,
-  questions: z.array(shortText).max(LIMITS.maxQuestions),
+  // Só o texto (como nas versões anteriores) ou a pergunta completa.
+  questions: z.array(z.union([shortText, questionInputSchema])).max(LIMITS.maxQuestions),
   settings: settingsSchema.optional(),
 });
+
+/** Remove chaves ausentes de uma pergunta, para combinar com o tipo exato. */
+export function definedQuestion(
+  input: string | z.infer<typeof questionInputSchema>,
+): QuestionInput {
+  if (typeof input === 'string') return { text: input };
+  const question: QuestionInput = { text: input.text };
+  if (input.kind !== undefined) question.kind = input.kind;
+  if (input.rating !== undefined) question.rating = input.rating;
+  if (input.bankId !== undefined) question.bankId = input.bankId;
+  return question;
+}
 
 /** Pedido de criação de sala; `replace` fecha a sala atual e abre outra. */
 export const createRoomRequestSchema = createRoomSchema.extend({
@@ -69,8 +97,14 @@ export const joinSchema = z.object({
 });
 
 export const hostCommandSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('add_question'), text: shortText }),
-  z.object({ type: z.literal('edit_question'), questionId: id, text: shortText }),
+  questionInputSchema.extend({ type: z.literal('add_question') }),
+  z.object({
+    type: z.literal('edit_question'),
+    questionId: id,
+    text: shortText,
+    kind: questionKindSchema.optional(),
+    rating: contentRatingSchema.optional(),
+  }),
   z.object({ type: z.literal('remove_question'), questionId: id }),
   z.object({ type: z.literal('move_question'), questionId: id, toIndex: z.number().int() }),
   z.object({ type: z.literal('update_settings'), settings: settingsSchema }),
@@ -126,6 +160,9 @@ export const playerCommandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('reset_hand') }),
 ]);
 
+/** Lançamento no pódio: só o alvo. O objeto é sorteado pelo servidor. */
+export const throwSchema = z.object({ targetId: id });
+
 export type HostCommandInput = z.infer<typeof hostCommandSchema>;
 export type PlayerCommandInput = z.infer<typeof playerCommandSchema>;
 
@@ -145,6 +182,12 @@ function definedSettings(input: z.infer<typeof settingsSchema>): Partial<GameSet
   }
   if (input.handResetLimit !== undefined) settings.handResetLimit = input.handResetLimit;
   if (input.anonymousAnswers !== undefined) settings.anonymousAnswers = input.anonymousAnswers;
+  if (input.allowSelfVote !== undefined) settings.allowSelfVote = input.allowSelfVote;
+  if (input.allowOwnAnswerVote !== undefined) {
+    settings.allowOwnAnswerVote = input.allowOwnAnswerVote;
+  }
+  if (input.shuffleOrder !== undefined) settings.shuffleOrder = input.shuffleOrder;
+  if (input.questionTarget !== undefined) settings.questionTarget = input.questionTarget;
   return settings;
 }
 
@@ -152,7 +195,17 @@ function definedSettings(input: z.infer<typeof settingsSchema>): Partial<GameSet
 export function toHostCommand(input: HostCommandInput, newId: () => string): HostCommand {
   switch (input.type) {
     case 'add_question':
-      return { type: 'add_question', questionId: newId(), text: input.text };
+      return { type: 'add_question', questionId: newId(), ...definedQuestion(input) };
+    case 'edit_question': {
+      const command: HostCommand = {
+        type: 'edit_question',
+        questionId: input.questionId,
+        text: input.text,
+      };
+      if (input.kind !== undefined) command.kind = input.kind;
+      if (input.rating !== undefined) command.rating = input.rating;
+      return command;
+    }
     case 'update_settings':
       return { type: 'update_settings', settings: definedSettings(input.settings) };
     default:

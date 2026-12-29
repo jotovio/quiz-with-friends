@@ -3,6 +3,7 @@ import { APP_NAME } from '../config';
 import { LIMITS } from '../game/limits';
 import { textLength } from '../game/text';
 import { ANSWER_TIME_MAX_SEC, ANSWER_TIME_MIN_SEC } from '../game/timing';
+import type { ContentRating, GameMode, QuestionKind, ShuffleOrder } from '../game/types';
 
 /*
  * Formato .quizpack: a configuração de uma sala (perguntas e opções) salva num
@@ -20,14 +21,23 @@ import { ANSWER_TIME_MAX_SEC, ANSWER_TIME_MIN_SEC } from '../game/timing';
  */
 
 export const QUIZPACK_FORMAT = 'quizpack';
-export const QUIZPACK_VERSION = 4;
+export const QUIZPACK_VERSION = 5;
 export const QUIZPACK_MAX_BYTES = 256 * 1024;
 export const QUIZPACK_EXTENSION = '.quizpack';
+
+/** Uma pergunta da configuração: texto, tipo, classificação e, se veio do banco, a origem. */
+export interface ConfigQuestion {
+  text: string;
+  kind: QuestionKind;
+  rating: ContentRating;
+  /** Identificador no banco de perguntas; ausente nas escritas pelo administrador. */
+  bankId?: string;
+}
 
 /** Configuração da sala como fica no editor. */
 export interface RoomConfig {
   /** Modo de jogo da sala. */
-  mode: 'classic' | 'likely' | 'cards';
+  mode: GameMode;
   name: string;
   hostName: string;
   settings: {
@@ -40,12 +50,27 @@ export interface RoomConfig {
     cardRating: 'normal' | 'adult';
     resetHandEachQuestion: boolean;
     handResetLimit: number | null;
-    /** Tradicional: autores escondidos até o resultado de cada pergunta. */
+    /** Perguntas de escrita: autores escondidos até o resultado de cada pergunta. */
     anonymousAnswers: boolean;
+    /** Perguntas de votação: escolher a si mesmo. */
+    allowSelfVote: boolean;
+    /** Perguntas de escrita e de cartas: votar na própria resposta. */
+    allowOwnAnswerVote: boolean;
+    /** Embaralhar a ordem das perguntas a cada partida. */
+    shuffleOrder: ShuffleOrder;
+    /** Quantidade de perguntas desejada na montagem (null: sem meta). */
+    questionTarget: number | null;
   };
-  /** Textos das perguntas, na ordem, exatamente como foram digitados. */
-  questions: string[];
+  /** Perguntas, na ordem, com os textos exatamente como foram digitados. */
+  questions: ConfigQuestion[];
 }
+
+/** Tipo das perguntas de cada modo (o Personalizado mistura os três). */
+const MODE_KIND: Partial<Record<string, QuestionKind>> = {
+  classic: 'write',
+  likely: 'vote',
+  cards: 'cards',
+};
 
 export interface QuizpackInfo {
   exportedAt: string;
@@ -83,6 +108,16 @@ const questionSchema = z
       required: true,
       multiline: true,
     }),
+    kind: z.enum(['write', 'cards', 'vote'], {
+      error: 'O tipo da pergunta precisa ser escrita, cartas ou votação.',
+    }),
+    rating: z.enum(['normal', 'adult'], {
+      error: 'A classificação da pergunta precisa ser normal ou +18.',
+    }),
+    bankId: z
+      .string({ error: 'A origem da pergunta no banco é inválida.' })
+      .regex(/^[wcv][na]\d{3}$/, 'A origem da pergunta no banco é inválida.')
+      .optional(),
   })
   .strict();
 
@@ -101,7 +136,9 @@ export const quizpackSchema = z
       .strict(),
     room: z
       .object({
-        mode: z.enum(['classic', 'likely', 'cards'], { error: 'Modo de jogo desconhecido.' }),
+        mode: z.enum(['classic', 'likely', 'cards', 'custom'], {
+          error: 'Modo de jogo desconhecido.',
+        }),
         name: boundedText(LIMITS.roomNameMaxLength, 'O nome da sala', {
           required: false,
           multiline: false,
@@ -153,6 +190,24 @@ export const quizpackSchema = z
             anonymousAnswers: z.boolean({
               error: 'A opção de respostas anônimas precisa ser sim ou não.',
             }),
+            allowSelfVote: z.boolean({
+              error: 'A opção de votar em si mesmo precisa ser sim ou não.',
+            }),
+            allowOwnAnswerVote: z.boolean({
+              error: 'A opção de votar na própria resposta precisa ser sim ou não.',
+            }),
+            shuffleOrder: z.enum(['off', 'bank', 'all'], {
+              error: 'A opção de embaralhar as perguntas é inválida.',
+            }),
+            questionTarget: z
+              .number({ error: 'A quantidade de perguntas precisa ser um número.' })
+              .int('A quantidade de perguntas precisa ser um número inteiro.')
+              .min(1, 'A quantidade de perguntas precisa ser pelo menos 1.')
+              .max(
+                LIMITS.maxQuestions,
+                `A quantidade de perguntas pode ser no máximo ${LIMITS.maxQuestions}.`,
+              )
+              .nullable(),
           })
           .strict(),
         questions: z
@@ -170,7 +225,33 @@ export const quizpackSchema = z
             });
           }),
       })
-      .strict(),
+      .strict()
+      .superRefine((room, context) => {
+        // Fora do Personalizado, todas as perguntas têm o tipo do modo.
+        const fixed = MODE_KIND[room.mode];
+        room.questions.forEach((question, index) => {
+          if (fixed && question.kind !== fixed) {
+            context.addIssue({
+              code: 'custom',
+              path: ['questions', index, 'kind'],
+              message: 'O tipo da pergunta não combina com o modo de jogo da sala.',
+            });
+          }
+        });
+        // A mesma pergunta do banco não pode aparecer duas vezes.
+        const seen = new Set<string>();
+        room.questions.forEach((question, index) => {
+          if (question.bankId === undefined) return;
+          if (seen.has(question.bankId)) {
+            context.addIssue({
+              code: 'custom',
+              path: ['questions', index, 'bankId'],
+              message: 'A mesma pergunta do banco aparece duas vezes.',
+            });
+          }
+          seen.add(question.bankId);
+        });
+      }),
   })
   .strict();
 
@@ -184,6 +265,34 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * estiver estranha, a migração não mexe nela e o esquema recusa o arquivo depois.
  */
 const MIGRATIONS: Record<number, (input: Record<string, unknown>) => Record<string, unknown>> = {
+  // Versão 5: tipo e classificação de cada pergunta, origem no banco, modo Personalizado,
+  // regras de voto, embaralhamento e quantidade desejada. Arquivos antigos ficam como eram:
+  // perguntas normais do tipo do modo, sem embaralhar e com as regras de voto de antes
+  // (escolher a si mesmo nas de votação; não votar na própria resposta nas outras).
+  4: (input) => {
+    const room = input.room;
+    if (!isRecord(room) || !isRecord(room.settings) || !Array.isArray(room.questions)) {
+      return { ...input, version: 5 };
+    }
+    const kind = typeof room.mode === 'string' ? MODE_KIND[room.mode] : undefined;
+    return {
+      ...input,
+      version: 5,
+      room: {
+        ...room,
+        settings: {
+          ...room.settings,
+          allowSelfVote: true,
+          allowOwnAnswerVote: false,
+          shuffleOrder: 'off',
+          questionTarget: null,
+        },
+        questions: room.questions.map((question: unknown) =>
+          isRecord(question) && kind ? { ...question, kind, rating: 'normal' } : question,
+        ),
+      },
+    };
+  },
   // Versão 4: respostas anônimas. Arquivos antigos mostram os autores, como era antes.
   3: (input) => {
     const room = input.room;
@@ -246,6 +355,12 @@ const FIELD_NAMES: Record<string, string> = {
   resetHandEachQuestion: 'reiniciar cartas a cada pergunta',
   handResetLimit: 'limite de reinicializações da mão',
   anonymousAnswers: 'respostas anônimas',
+  allowSelfVote: 'votar em si mesmo',
+  allowOwnAnswerVote: 'votar na própria resposta',
+  shuffleOrder: 'embaralhar as perguntas',
+  questionTarget: 'quantidade de perguntas',
+  kind: 'tipo da pergunta',
+  rating: 'classificação da pergunta',
   questions: 'perguntas',
 };
 
@@ -347,7 +462,12 @@ export function parseQuizpack(text: string): QuizpackResult {
       name: room.name,
       hostName: room.hostName,
       settings: { ...room.settings },
-      questions: room.questions.map((question) => question.text),
+      questions: room.questions.map(({ text, kind, rating, bankId }) => ({
+        text,
+        kind,
+        rating,
+        ...(bankId !== undefined ? { bankId } : {}),
+      })),
     },
     info: { exportedAt: metadata.exportedAt, appVersion: metadata.appVersion },
   };
@@ -383,10 +503,20 @@ export function buildQuizpack(
         resetHandEachQuestion: config.settings.resetHandEachQuestion,
         handResetLimit: config.settings.handResetLimit,
         anonymousAnswers: config.settings.anonymousAnswers,
+        allowSelfVote: config.settings.allowSelfVote,
+        allowOwnAnswerVote: config.settings.allowOwnAnswerVote,
+        shuffleOrder: config.settings.shuffleOrder,
+        questionTarget: config.settings.questionTarget,
       },
       questions: config.questions
-        .filter((text) => text.trim().length > 0)
-        .map((text, index) => ({ order: index + 1, text })),
+        .filter((question) => question.text.trim().length > 0)
+        .map((question, index) => ({
+          order: index + 1,
+          text: question.text,
+          kind: question.kind,
+          rating: question.rating,
+          ...(question.bankId !== undefined ? { bankId: question.bankId } : {}),
+        })),
     },
   };
 

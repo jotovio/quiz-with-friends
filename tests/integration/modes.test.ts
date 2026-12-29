@@ -205,4 +205,106 @@ describe('modos de jogo pelo servidor de verdade', () => {
     const authors = display.last!.view.reveal!.answers.map((answer) => answer.authorId);
     expect(authors.sort()).toEqual([ana!.id, bia!.id, caio!.id].sort());
   });
+
+  it('Personalizado: a sala aceita perguntas de tipos diferentes e cada uma usa a sua mecânica', async () => {
+    const { host, players, display } = await room(
+      'custom',
+      { votingTiming: 'each', autoAdvance: true },
+      [
+        { text: 'Escreva algo?', kind: 'write', rating: 'normal' },
+        { text: 'Quem dorme mais?', kind: 'vote', rating: 'adult', bankId: 'vn001' },
+        { text: 'Minha carta é ______.', kind: 'cards', rating: 'normal' },
+      ] as never,
+    );
+    await host.call('host:command', { command: { type: 'start_game' } });
+    await display.until((d) => d.last?.view.currentQuestion?.kind === 'write');
+    for (const { phone } of players) {
+      expect((await phone.call('player:command', { type: 'submit_answer', text: 'oi' })).ok).toBe(
+        true,
+      );
+    }
+    await host.call('host:command', { command: { type: 'open_voting' } });
+    for (const { phone } of players) {
+      await phone.until((d) => (d.last?.view.me?.voteTargets.length ?? 0) > 0);
+      const target = phone.last!.view.me!.voteTargets[0]!;
+      await phone.call('player:command', { type: 'cast_vote', authorId: target });
+    }
+    await host.until((d) => d.last?.view.phase === 'vote_closed');
+    await host.call('host:command', { command: { type: 'next_reveal' } });
+    await display.until((d) => d.last?.view.currentQuestion?.kind === 'vote');
+    // Pergunta de votação: texto não vale; a escolha vale.
+    const [ana, bia] = players;
+    expect((await ana!.phone.call('player:command', { type: 'submit_answer', text: 'x' })).ok).toBe(
+      false,
+    );
+    for (const { phone } of players) {
+      await phone.call('player:command', { type: 'submit_answer', choiceId: bia!.id });
+    }
+    await display.until((d) => d.last?.view.phase === 'vote_closed');
+    expect(display.last?.view.reveal?.result?.winnerIds).toEqual([bia!.id]);
+    await host.call('host:command', { command: { type: 'next_reveal' } });
+    await ana!.phone.until((d) => d.last?.view.currentQuestion?.kind === 'cards');
+    expect(ana!.phone.last?.view.me?.hand).toHaveLength(3);
+  });
+
+  it('tomates: só jogadores lançam, só no pódio, e todos recebem o mesmo lançamento', async () => {
+    const { host, players, display } = await room(
+      'classic',
+      { votingTiming: 'each', autoAdvance: true },
+      ['Única?'],
+    );
+    await host.call('host:command', { command: { type: 'start_game' } });
+    for (const { phone } of players) {
+      await phone.call('player:command', { type: 'submit_answer', text: `de ${phone.socket.id}` });
+    }
+    await host.until((d) => d.last?.view.phase === 'revealing');
+    const [ana, bia, caio] = players;
+    const target = bia!.id;
+    // Antes dos resultados não dá para lançar.
+    expect((await ana!.phone.call('podium:throw', { targetId: target })).ok).toBe(false);
+    await host.call('host:command', { command: { type: 'open_voting' } });
+    for (const [voter, author] of [
+      [ana!, bia!],
+      [bia!, caio!],
+      [caio!, bia!],
+    ] as const) {
+      await voter.phone.call('player:command', { type: 'cast_vote', authorId: author.id });
+    }
+    await host.until((d) => d.last?.view.phase === 'vote_closed');
+    await host.call('host:command', { command: { type: 'next_reveal' } });
+    await host.until((d) => d.last?.view.phase === 'podium');
+    // Durante a apresentação do pódio ainda não vale; na lista completa (ranking), vale.
+    expect((await ana!.phone.call('podium:throw', { targetId: target })).ok).toBe(false);
+    await host.call('host:command', { command: { type: 'show_ranking' } });
+    await host.until((d) => d.last?.view.phase === 'ranking');
+
+    // O administrador e a TV não lançam; alvo fora do pódio é recusado.
+    expect((await host.call('podium:throw', { targetId: target })).ok).toBe(false);
+    expect((await display.call('podium:throw', { targetId: target })).ok).toBe(false);
+    expect((await ana!.phone.call('podium:throw', { targetId: 'ninguem' })).ok).toBe(false);
+
+    // Dois jogadores lançando ao mesmo tempo: os dois lançamentos chegam a todos.
+    const [first, second] = await Promise.all([
+      ana!.phone.call<{ throw: { id: string } }>('podium:throw', { targetId: target }),
+      caio!.phone.call<{ throw: { id: string } }>('podium:throw', { targetId: caio!.id }),
+    ]);
+    expect(first!.ok && second!.ok).toBe(true);
+    for (const watcher of [host, display, ana!.phone, bia!.phone, caio!.phone]) {
+      await watcher.until((d) => d.throws.length === 2);
+      const ids = watcher.throws.map((event) => event.id).sort();
+      expect(new Set(ids).size).toBe(2);
+      expect(ids).toEqual(host.throws.map((event) => event.id).sort());
+    }
+    // Todos veem o mesmo objeto e o mesmo alvo de cada lançamento.
+    const byId = new Map(host.throws.map((event) => [event.id, event]));
+    for (const event of display.throws) expect(event).toEqual(byId.get(event.id));
+    const anaThrow = host.throws.find((event) => event.byId === ana!.id)!;
+    expect(anaThrow.targetId).toBe(target);
+    expect(['tomato', 'egg', 'slipper', 'poop']).toContain(anaThrow.item);
+
+    // Lançar de novo logo em seguida é barrado pelo intervalo mínimo.
+    const again = await ana!.phone.call('podium:throw', { targetId: target });
+    expect(again.ok).toBe(false);
+    if (!again.ok) expect(again.error.code).toBe('rate_limited');
+  });
 });

@@ -22,11 +22,18 @@ export function isLastQuestion(state: GameState): boolean {
   return state.questionIndex >= state.questions.length - 1;
 }
 
-/** Autores em quem este jogador pode votar: respostas enviadas por outros jogadores ativos. */
+/**
+ * Autores em quem este jogador pode votar: respostas enviadas por jogadores ativos (a própria
+ * só se a sala permitir votar na própria resposta).
+ */
 export function voteTargets(state: GameState, questionId: string, voterId: string): string[] {
   const answers = state.answers[questionId] ?? {};
+  const ownAllowed = state.settings.allowOwnAnswerVote;
   return activePlayers(state)
-    .filter((player) => player.id !== voterId && answers[player.id]?.status === 'submitted')
+    .filter(
+      (player) =>
+        (ownAllowed || player.id !== voterId) && answers[player.id]?.status === 'submitted',
+    )
     .map((player) => player.id);
 }
 

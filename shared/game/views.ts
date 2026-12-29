@@ -20,6 +20,7 @@ import type {
   Phase,
   PlayerStatus,
   Question,
+  QuestionKind,
 } from './types';
 
 /*
@@ -76,6 +77,7 @@ export interface QuestionResult {
 export interface ReviewEntry {
   index: number;
   question: string;
+  kind: QuestionKind;
   /** Respostas com autor (vazio no likely, em que as opções são os jogadores). */
   answers: RevealedAnswer[];
   result: QuestionResult;
@@ -91,6 +93,8 @@ export interface HandCard {
 export interface RevealView {
   index: number;
   question: string;
+  /** Tipo da pergunta mostrada (define se há cartões de resposta e votação). */
+  kind: QuestionKind;
   answers: RevealedAnswer[];
   /** Presente quando a votação desta pergunta já terminou. */
   result: QuestionResult | null;
@@ -143,6 +147,8 @@ export interface GameView {
   currentQuestion: {
     index: number;
     text: string;
+    /** Tipo da pergunta: define a mecânica de resposta no celular. */
+    kind: QuestionKind;
     opensAt: number;
     /** Fim do tempo; null quando não há limite. */
     deadline: number | null;
@@ -170,8 +176,9 @@ function publicPlayers(state: GameState): PublicPlayer[] {
 export function questionResult(state: GameState, questionId: string): QuestionResult {
   const received = validVotesByQuestion(state).get(questionId) ?? new Map<string, number>();
   const answers = state.answers[questionId] ?? {};
+  const kind = state.questions.find((item) => item.id === questionId)?.kind;
   const options =
-    state.mode === 'likely'
+    kind === 'vote'
       ? activePlayers(state).map((player) => player.id)
       : activePlayers(state)
           .filter((player) => answers[player.id]?.status === 'submitted')
@@ -188,9 +195,22 @@ export function questionResult(state: GameState, questionId: string): QuestionRe
 const REVEAL_PHASES: ReadonlySet<Phase> = new Set(['revealing', 'voting', 'vote_closed']);
 const RESULT_PHASES: ReadonlySet<Phase> = new Set(['podium', 'ranking', 'finished']);
 
-/** Os autores ficam escondidos até o resultado: sempre no modo cards e, no tradicional, se a sala pedir. */
-export function hidesAuthors(mode: GameMode, settings: Pick<GameSettings, 'anonymousAnswers'>) {
-  return mode === 'cards' || (mode === 'classic' && settings.anonymousAnswers);
+/**
+ * Os autores ficam escondidos até o resultado: sempre nas perguntas de cartas e, nas de
+ * escrita, se a sala pedir respostas anônimas.
+ */
+export function hidesAuthors(kind: QuestionKind, settings: Pick<GameSettings, 'anonymousAnswers'>) {
+  return kind === 'cards' || (kind === 'write' && settings.anonymousAnswers);
+}
+
+/** A sala tem perguntas de escrita (onde a opção de respostas anônimas faz sentido). */
+export function modeHasKind(mode: GameMode, kind: QuestionKind, questions?: Question[] | null) {
+  if (mode === 'custom') return questions ? questions.some((item) => item.kind === kind) : true;
+  return (
+    (mode === 'classic' && kind === 'write') ||
+    (mode === 'cards' && kind === 'cards') ||
+    (mode === 'likely' && kind === 'vote')
+  );
 }
 
 /**
@@ -200,8 +220,9 @@ export function hidesAuthors(mode: GameMode, settings: Pick<GameSettings, 'anony
 function answerKey(state: GameState, questionId: string, authorId: string): string | null {
   const answer = state.answers[questionId]?.[authorId];
   if (!answer || answer.status !== 'submitted') return null;
-  if (state.mode === 'cards') return answer.cardId ?? authorId;
-  if (hidesAuthors(state.mode, state.settings)) return answer.revealId ?? authorId;
+  const kind = state.questions.find((item) => item.id === questionId)?.kind ?? 'write';
+  if (kind === 'cards') return answer.cardId ?? authorId;
+  if (hidesAuthors(kind, state.settings)) return answer.revealId ?? authorId;
   return authorId;
 }
 
@@ -214,7 +235,7 @@ function revealView(state: GameState, index: number): RevealView | null {
   // ou uma anterior que o administrador voltou para ver (ou qualquer uma, na revisão final).
   const concluded =
     index < state.questionIndex || state.phase === 'vote_closed' || RESULT_PHASES.has(state.phase);
-  const anonymous = hidesAuthors(state.mode, state.settings) && !concluded;
+  const anonymous = hidesAuthors(question.kind, state.settings) && !concluded;
 
   const revealed: RevealedAnswer[] = [];
   const missingIds: string[] = [];
@@ -239,13 +260,14 @@ function revealView(state: GameState, index: number): RevealView | null {
   // Com autores escondidos, as respostas seguem a ordem das chaves sorteadas, e não a de
   // entrada dos jogadores, para a posição não entregar quem escreveu o quê. A ordem continua
   // a mesma no resultado, para os cartões não trocarem de lugar quando os autores aparecem.
-  if (hidesAuthors(state.mode, state.settings)) {
+  if (hidesAuthors(question.kind, state.settings)) {
     revealed.sort((a, b) => a.key.localeCompare(b.key));
   }
 
   return {
     index,
     question: question.text,
+    kind: question.kind,
     answers: revealed,
     result: concluded ? questionResult(state, question.id) : null,
     missingIds,
@@ -261,6 +283,7 @@ function reviewOf(state: GameState): ReviewEntry[] {
       {
         index,
         question: question.text,
+        kind: question.kind,
         answers: reveal.answers,
         result: questionResult(state, question.id),
         missingIds: reveal.missingIds,
@@ -340,6 +363,7 @@ export function buildView(state: GameState, role: ViewRole, playerId?: string): 
       ? {
           index: state.questionIndex,
           text: question.text,
+          kind: question.kind,
           opensAt: state.answerWindow?.opensAt ?? state.phaseStartedAt,
           deadline: state.answerWindow?.deadline ?? null,
         }
@@ -352,7 +376,7 @@ export function buildView(state: GameState, role: ViewRole, playerId?: string): 
       : null,
     reveal: inReveal ? revealView(state, state.viewIndex) : null,
     voteProgress:
-      inReveal && question && state.phase !== 'revealing' && state.mode !== 'likely'
+      inReveal && question && state.phase !== 'revealing' && question.kind !== 'vote'
         ? {
             doneIds: playersWhoVoted(state, question.id),
             expectedIds: eligibleVoters(state, question.id),

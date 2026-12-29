@@ -71,7 +71,7 @@ function bestAnswerOf(state: GameState, playerId: string): BestAnswer | null {
   for (const [questionIndex, question] of state.questions.entries()) {
     const votes = received.get(question.id)?.get(playerId) ?? 0;
     if (votes === 0 || (best !== null && votes <= best.votes)) continue;
-    if (state.mode === 'likely') {
+    if (question.kind === 'vote') {
       best = { questionIndex, question: question.text, text: null, votes };
       continue;
     }

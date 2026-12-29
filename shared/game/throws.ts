@@ -1,0 +1,62 @@
+import type { Random } from './cards';
+import { PODIUM_CUES } from './podium';
+import { computeRanking } from './ranking';
+import { findPlayer } from './rules';
+import type { GameError, GameState, Phase, ThrowItem } from './types';
+
+/*
+ * Lançamentos no pódio (tomates e, raramente, outras coisas). Não mudam o estado da partida:
+ * o servidor confere as regras daqui, sorteia o objeto e envia o mesmo evento para todos.
+ */
+
+export const THROW_RULES = {
+  /** Intervalo mínimo entre dois lançamentos do mesmo jogador. */
+  cooldownMs: 700,
+  /** Chance de sair um objeto especial no lugar do tomate (dividida entre eles). */
+  specialChance: 0.04,
+  /** Objetos especiais, todos com a mesma chance entre si. */
+  specials: ['egg', 'slipper', 'poop'] as const satisfies readonly ThrowItem[],
+} as const;
+
+const RESULT_PHASES: ReadonlySet<Phase> = new Set(['podium', 'ranking', 'finished']);
+
+/** Quem está no pódio (1º, 2º e 3º lugares, com os empatados) e pode receber lançamentos. */
+export function podiumTargets(state: GameState): string[] {
+  return computeRanking(state)
+    .filter((entry) => entry.position <= 3)
+    .map((entry) => entry.playerId);
+}
+
+/**
+ * Confere se o jogador pode lançar agora: a partida terminou, a apresentação do pódio já
+ * acabou, ele está na partida e o alvo está no pódio. O intervalo entre lançamentos fica com
+ * o servidor, que sabe quando cada um lançou pela última vez.
+ */
+export function checkThrow(
+  state: GameState,
+  playerId: string,
+  targetId: string,
+  now: number,
+): GameError | null {
+  if (!RESULT_PHASES.has(state.phase)) {
+    return { code: 'wrong_phase', message: 'Só dá para lançar tomates no pódio.' };
+  }
+  if (state.phase === 'podium' && now < state.phaseStartedAt + PODIUM_CUES.end) {
+    return { code: 'wrong_phase', message: 'Espere o pódio terminar de aparecer.' };
+  }
+  const player = findPlayer(state, playerId);
+  if (!player || player.status !== 'active') {
+    return { code: 'forbidden', message: 'Você não está nesta partida.' };
+  }
+  if (!podiumTargets(state).includes(targetId)) {
+    return { code: 'invalid_input', message: 'Escolha alguém que está no pódio.' };
+  }
+  return null;
+}
+
+/** Sorteia o objeto do lançamento: quase sempre um tomate. */
+export function drawThrowItem(random: Random): ThrowItem {
+  if (random() >= THROW_RULES.specialChance) return 'tomato';
+  const { specials } = THROW_RULES;
+  return specials[Math.floor(random() * specials.length)] ?? 'tomato';
+}

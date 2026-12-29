@@ -2,7 +2,13 @@ import { randomBytes, randomInt } from 'node:crypto';
 import { nanoid } from 'nanoid';
 import type { z } from 'zod';
 import { applyCommand, createGame } from '../../shared/game/machine';
-import { definedSettings, type createRoomSchema, type joinSchema } from '../../shared/game/schemas';
+import { checkThrow, drawThrowItem, THROW_RULES } from '../../shared/game/throws';
+import {
+  definedQuestion,
+  definedSettings,
+  type createRoomSchema,
+  type joinSchema,
+} from '../../shared/game/schemas';
 import type {
   Actor,
   Command,
@@ -11,6 +17,7 @@ import type {
   HostCommand,
   PlayerCommand,
   Result,
+  ThrowEvent,
 } from '../../shared/game/types';
 import type { Credentials, PlayerJoined, RoomCreated, RoomSummary } from '../../shared/events';
 import { Board } from './board';
@@ -47,6 +54,8 @@ interface Room {
   finishedAt: number | null;
   /** Quadro de desenho da sala de espera. */
   board: Board;
+  /** Último lançamento de cada jogador no pódio, para o intervalo mínimo. */
+  lastThrowAt: Map<string, number>;
 }
 
 export interface RoomManagerOptions {
@@ -135,7 +144,7 @@ export class RoomManager {
       roomName: input.roomName,
       hostName: input.hostName,
       ...(input.mode ? { mode: input.mode } : {}),
-      questions: input.questions.map((text) => ({ id: this.newId(), text })),
+      questions: input.questions.map((item) => ({ id: this.newId(), ...definedQuestion(item) })),
       ...(input.settings ? { settings: definedSettings(input.settings) } : {}),
       ...(this.questionIntroMs !== undefined ? { questionIntroMs: this.questionIntroMs } : {}),
       now,
@@ -153,6 +162,7 @@ export class RoomManager {
       hostSeenAt: now,
       finishedAt: null,
       board: new Board(),
+      lastThrowAt: new Map(),
     };
 
     return {
@@ -230,6 +240,34 @@ export class RoomManager {
     const room = this.room;
     if (!room) return fail('not_found', ROOM_NOT_FOUND);
     return this.apply(room, { role: 'host' }, command, expectedVersion);
+  }
+
+  /**
+   * Lançamento no pódio: confere as regras e o intervalo mínimo do jogador e sorteia o
+   * objeto. Não muda a partida; quem chama envia o evento para todos os aparelhos.
+   */
+  throwAt(playerId: string, targetId: string): Result<ThrowEvent> {
+    const room = this.room;
+    if (!room) return fail('not_found', ROOM_NOT_FOUND);
+    const now = this.now();
+    const refused = checkThrow(room.state, playerId, targetId, now);
+    if (refused) return { ok: false, error: refused };
+    const last = room.lastThrowAt.get(playerId);
+    if (last !== undefined && now - last < THROW_RULES.cooldownMs) {
+      return fail('rate_limited', 'Calma! Espere um instante para lançar de novo.');
+    }
+    room.lastThrowAt.set(playerId, now);
+    return {
+      ok: true,
+      value: {
+        id: this.newId(),
+        byId: playerId,
+        targetId,
+        item: drawThrowItem(this.random),
+        round: room.state.round,
+        at: now,
+      },
+    };
   }
 
   playerCommand(playerId: string, command: PlayerCommand): Result<GameState> {

@@ -5,7 +5,7 @@
  */
 import type { z } from 'zod';
 import type { Stroke, StrokePoints, StrokeStart } from './board';
-import type { GameError, Phase } from './game/types';
+import type { GameError, Phase, ThrowEvent } from './game/types';
 import type { GameView } from './game/views';
 import type {
   createRoomSchema,
@@ -79,6 +79,8 @@ export interface ServerToClientEvents {
   'board:end': (id: string) => void;
   /** Traços apagados pelo próprio autor. */
   'board:erased': (ids: string[]) => void;
+  /** Alguém lançou um tomate (ou outra coisa) no pódio: todos animam o mesmo lançamento. */
+  'podium:throw': (event: ThrowEvent) => void;
 }
 
 export interface ClientToServerEvents {
@@ -106,6 +108,11 @@ export interface ClientToServerEvents {
   ) => void;
   /** Pede o quadro inteiro de novo. */
   'board:sync': (ack: (strokes: Stroke[]) => void) => void;
+  /** Lança um tomate em alguém do pódio (só jogadores; o objeto é sorteado pelo servidor). */
+  'podium:throw': (
+    input: { targetId: string },
+    ack: (result: Ack<{ throw: ThrowEvent }>) => void,
+  ) => void;
   /** Liga este aparelho a uma sessão existente (depois de conectar ou reconectar). */
   'session:resume': (
     credentials: Credentials,

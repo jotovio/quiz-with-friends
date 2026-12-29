@@ -6,6 +6,7 @@ import {
   discardHand,
   drawCards,
   HAND_RULES,
+  shuffle,
   takeFromHand,
   type Random,
 } from './cards';
@@ -40,6 +41,8 @@ import type {
   MissedReason,
   Phase,
   Question,
+  QuestionInput,
+  QuestionKind,
   Result,
 } from './types';
 
@@ -59,9 +62,58 @@ export const DEFAULT_SETTINGS: GameSettings = {
   resetHandEachQuestion: false,
   handResetLimit: 1,
   anonymousAnswers: false,
+  allowSelfVote: true,
+  allowOwnAnswerVote: false,
+  shuffleOrder: 'off',
+  questionTarget: null,
 };
 
-export const GAME_MODES: readonly GameMode[] = ['classic', 'likely', 'cards'];
+export const GAME_MODES: readonly GameMode[] = ['classic', 'likely', 'cards', 'custom'];
+export const QUESTION_KINDS: readonly QuestionKind[] = ['write', 'cards', 'vote'];
+
+/** Tipo fixo das perguntas de cada modo (o Personalizado não tem: cada pergunta tem o seu). */
+export function kindForMode(mode: GameMode): QuestionKind | null {
+  if (mode === 'classic') return 'write';
+  if (mode === 'cards') return 'cards';
+  if (mode === 'likely') return 'vote';
+  return null;
+}
+
+const BANK_ID = /^[wcv][na]\d{3}$/;
+
+/**
+ * Confere e normaliza uma pergunta: texto, tipo (o do modo, fora do Personalizado),
+ * classificação e, se veio do banco, o identificador dele.
+ */
+function normalizeQuestion(
+  mode: GameMode,
+  id: string,
+  input: QuestionInput,
+): { question: Question } | { error: GameError } {
+  const text = validateText(input.text, LIMITS.questionMaxLength, 'A pergunta', true);
+  if ('error' in text) return text;
+  const fixed = kindForMode(mode);
+  const kind = fixed ?? input.kind;
+  if (!kind || !QUESTION_KINDS.includes(kind)) {
+    return { error: error('invalid_input', 'Escolha o tipo da pergunta.') };
+  }
+  const rating = input.rating ?? 'normal';
+  if (rating !== 'normal' && rating !== 'adult') {
+    return { error: error('invalid_input', 'Classificação da pergunta inválida.') };
+  }
+  if (input.bankId !== undefined && !BANK_ID.test(input.bankId)) {
+    return { error: error('invalid_input', 'Pergunta do banco inválida.') };
+  }
+  return {
+    question: {
+      id,
+      text: text.text,
+      kind,
+      rating,
+      ...(input.bankId !== undefined ? { bankId: input.bankId } : {}),
+    },
+  };
+}
 
 const REVEAL_ID_ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyz';
 
@@ -174,6 +226,25 @@ function validateSettings(settings: GameSettings, currentPlayers = 0): GameError
   if (limit !== null && !(Number.isInteger(limit) && limit >= 0 && limit <= 3)) {
     return error('invalid_input', 'Limite de reinicialização da mão inválido.');
   }
+  if (
+    typeof settings.allowSelfVote !== 'boolean' ||
+    typeof settings.allowOwnAnswerVote !== 'boolean'
+  ) {
+    return error('invalid_input', 'Configuração de votação inválida.');
+  }
+  if (!['off', 'bank', 'all'].includes(settings.shuffleOrder)) {
+    return error('invalid_input', 'Opção de embaralhar inválida.');
+  }
+  const target = settings.questionTarget;
+  if (
+    target !== null &&
+    !(Number.isInteger(target) && target >= 1 && target <= LIMITS.maxQuestions)
+  ) {
+    return error(
+      'invalid_input',
+      `A quantidade de perguntas deve ficar entre 1 e ${LIMITS.maxQuestions}.`,
+    );
+  }
   return null;
 }
 
@@ -181,7 +252,8 @@ export interface CreateGameInput {
   roomCode: string;
   roomName: string;
   hostName: string;
-  questions: Question[];
+  /** Perguntas com identificador; o tipo só é obrigatório no Personalizado. */
+  questions: Array<{ id: string } & QuestionInput>;
   /** Modo de jogo; o padrão é o tradicional. */
   mode?: GameMode;
   settings?: Partial<GameSettings>;
@@ -207,21 +279,21 @@ export function createGame(input: CreateGameInput): Result<GameState> {
     };
   }
 
-  const questions: Question[] = [];
-  const ids = new Set<string>();
-  for (const question of input.questions) {
-    const text = validateText(question.text, LIMITS.questionMaxLength, 'A pergunta', true);
-    if ('error' in text) return { ok: false, error: text.error };
-    if (ids.has(question.id)) {
-      return { ok: false, error: error('invalid_input', 'Perguntas com identificador repetido.') };
-    }
-    ids.add(question.id);
-    questions.push({ id: question.id, text: text.text });
-  }
-
   const mode = input.mode ?? 'classic';
   if (!GAME_MODES.includes(mode))
     return { ok: false, error: error('invalid_input', 'Modo inválido.') };
+
+  const questions: Question[] = [];
+  const ids = new Set<string>();
+  for (const item of input.questions) {
+    const normalized = normalizeQuestion(mode, item.id, item);
+    if ('error' in normalized) return { ok: false, error: normalized.error };
+    if (ids.has(item.id)) {
+      return { ok: false, error: error('invalid_input', 'Perguntas com identificador repetido.') };
+    }
+    ids.add(item.id);
+    questions.push(normalized.question);
+  }
 
   const settings: GameSettings = { ...DEFAULT_SETTINGS, ...input.settings };
   const settingsError = validateSettings(settings);
@@ -249,6 +321,7 @@ export function createGame(input: CreateGameInput): Result<GameState> {
       ),
       answerWindow: null,
       cards: null,
+      round: 0,
       version: 1,
       createdAt: input.now,
       updatedAt: input.now,
@@ -287,7 +360,13 @@ function openQuestion(draft: GameState, now: number, random: Random): void {
   const opensAt = now + draft.questionIntroMs;
   const limit = draft.settings.answerTimeLimitSec;
   draft.answerWindow = { opensAt, deadline: limit === null ? null : opensAt + limit * 1_000 };
-  if (draft.cards && draft.questionIndex > 0) {
+  // A mão recebe cartas novas em cada pergunta de cartas depois da primeira (no Personalizado,
+  // as perguntas de outros tipos não mexem na mão).
+  const question = currentQuestion(draft);
+  const earlierCards = draft.questions
+    .slice(0, draft.questionIndex)
+    .some((item) => item.kind === 'cards');
+  if (draft.cards && question?.kind === 'cards' && earlierCards) {
     dealForNextQuestion(
       draft.cards,
       activePlayers(draft).map((player) => player.id),
@@ -297,9 +376,35 @@ function openQuestion(draft: GameState, now: number, random: Random): void {
   }
 }
 
-/** Fase em que o resultado de uma pergunta aparece: no likely não há votação separada. */
+/** Fase em que o resultado de uma pergunta aparece: nas de votação não há etapa de votos. */
 function resultPhaseFor(draft: GameState): Phase {
-  return draft.mode === 'likely' ? 'vote_closed' : 'revealing';
+  return currentQuestion(draft)?.kind === 'vote' ? 'vote_closed' : 'revealing';
+}
+
+/**
+ * Embaralha a ordem das perguntas conforme a configuração. Com "bank", as perguntas escritas
+ * pelo administrador ficam nas posições delas e só as do banco trocam de lugar entre si.
+ */
+function shuffleQuestions(draft: GameState, random: Random): void {
+  const mode = draft.settings.shuffleOrder;
+  if (mode === 'all') {
+    draft.questions = shuffle(draft.questions, random);
+    return;
+  }
+  if (mode === 'bank') {
+    const slots = draft.questions
+      .map((question, index) => (question.bankId !== undefined ? index : -1))
+      .filter((index) => index >= 0);
+    const mixed = shuffle(
+      slots.map((index) => draft.questions[index]!),
+      random,
+    );
+    const next = [...draft.questions];
+    slots.forEach((slot, position) => {
+      next[slot] = mixed[position]!;
+    });
+    draft.questions = next;
+  }
 }
 
 /**
@@ -409,19 +514,35 @@ function run(
       if (draft.questions.some((question) => question.id === command.questionId)) {
         return error('invalid_input', 'Essa pergunta já existe.');
       }
-      const text = validateText(command.text, LIMITS.questionMaxLength, 'A pergunta', true);
-      if ('error' in text) return text.error;
-      draft.questions.push({ id: command.questionId, text: text.text });
+      if (
+        command.bankId !== undefined &&
+        draft.questions.some((question) => question.bankId === command.bankId)
+      ) {
+        return error('invalid_input', 'Essa pergunta do banco já está na lista.');
+      }
+      const normalized = normalizeQuestion(draft.mode, command.questionId, command);
+      if ('error' in normalized) return normalized.error;
+      draft.questions.push(normalized.question);
       return null;
     }
 
     case 'edit_question': {
       if (draft.phase !== 'lobby') return WRONG_PHASE;
-      const question = draft.questions.find((item) => item.id === command.questionId);
+      const index = draft.questions.findIndex((item) => item.id === command.questionId);
+      const question = draft.questions[index];
       if (!question) return error('not_found', 'Pergunta não encontrada.');
-      const text = validateText(command.text, LIMITS.questionMaxLength, 'A pergunta', true);
-      if ('error' in text) return text.error;
-      question.text = text.text;
+      const normalized = normalizeQuestion(draft.mode, question.id, {
+        text: command.text,
+        kind: command.kind ?? question.kind,
+        rating: command.rating ?? question.rating,
+      });
+      if ('error' in normalized) return normalized.error;
+      // Editar o texto de uma pergunta do banco a transforma numa pergunta própria.
+      const edited = normalized.question;
+      if (question.bankId !== undefined && edited.text === question.text) {
+        edited.bankId = question.bankId;
+      }
+      draft.questions[index] = edited;
       return null;
     }
 
@@ -482,9 +603,11 @@ function run(
         );
       }
       draft.questionIndex = 0;
+      draft.round += 1;
+      shuffleQuestions(draft, random);
       draft.answers = Object.fromEntries(draft.questions.map((question) => [question.id, {}]));
       draft.votes = Object.fromEntries(draft.questions.map((question) => [question.id, {}]));
-      if (draft.mode === 'cards') {
+      if (draft.questions.some((question) => question.kind === 'cards')) {
         draft.cards = createCardState(draft.settings.cardRating, random);
         for (const player of activePlayers(draft)) {
           drawCards(draft.cards, player.id, HAND_RULES.start, random);
@@ -517,9 +640,10 @@ function run(
 
     case 'start_reveal': {
       if (draft.phase !== 'answers_closed') return WRONG_PHASE;
-      draft.phase = resultPhaseFor(draft);
+      // Primeiro volta à primeira pergunta: a fase do resultado depende do tipo dela.
       draft.questionIndex = 0;
       draft.viewIndex = 0;
+      draft.phase = resultPhaseFor(draft);
       return null;
     }
 
@@ -668,12 +792,15 @@ function run(
         return error('already_answered', 'Você já respondeu esta pergunta.');
       }
 
-      if (draft.mode === 'likely') {
-        // A resposta é um jogador da partida, inclusive a própria pessoa.
+      if (question.kind === 'vote') {
+        // A resposta é um jogador da partida; a própria pessoa só se a sala permitir.
         const chosen =
           typeof command.choiceId === 'string' ? findPlayer(draft, command.choiceId) : undefined;
         if (!chosen || chosen.status !== 'active') {
           return error('invalid_input', 'Escolha um dos jogadores da partida.');
+        }
+        if (chosen.id === actorId && !draft.settings.allowSelfVote) {
+          return error('cannot_vote', 'Nesta sala, não dá para escolher você mesmo.');
         }
         answers[actorId] = {
           playerId: actorId,
@@ -682,7 +809,7 @@ function run(
           status: 'submitted',
           at: now,
         };
-      } else if (draft.mode === 'cards') {
+      } else if (question.kind === 'cards') {
         // A resposta é uma carta da própria mão; o servidor confere que ela está lá.
         const cards = draft.cards;
         const cardId = command.cardId;
@@ -703,6 +830,7 @@ function run(
           at: now,
         };
       } else {
+        // Pergunta de escrita.
         const text = validateText(command.text, LIMITS.answerMaxLength, 'A resposta');
         if ('error' in text) return text.error;
         // O identificador sorteado esconde o autor na votação anônima; trocar a resposta
@@ -737,7 +865,7 @@ function run(
       let target: string | undefined;
       if (command.cardId !== undefined) {
         target =
-          draft.mode === 'cards'
+          question.kind === 'cards'
             ? answers.find((answer) => answer.cardId === command.cardId)?.playerId
             : undefined;
       } else if (command.answerId !== undefined) {
@@ -748,8 +876,8 @@ function run(
       if (target === undefined) {
         return error('cannot_vote', 'Essa resposta não pode receber votos.');
       }
-      if (target === actorId) {
-        return error('cannot_vote', 'Não dá para votar na própria resposta.');
+      if (target === actorId && !draft.settings.allowOwnAnswerVote) {
+        return error('cannot_vote', 'Nesta sala, não dá para votar na própria resposta.');
       }
       if (!voteTargets(draft, question.id, actorId).includes(target)) {
         return error('cannot_vote', 'Essa resposta não pode receber votos.');
@@ -762,7 +890,7 @@ function run(
     case 'reset_hand': {
       // Só no modo em que a mão acumula: com reinício automático, ele já acontece sozinho.
       const cards = draft.cards;
-      if (draft.mode !== 'cards' || !cards || !actorId || !PLAYING_PHASES.has(draft.phase)) {
+      if (!cards || !actorId || !PLAYING_PHASES.has(draft.phase)) {
         return WRONG_PHASE;
       }
       if (draft.settings.resetHandEachQuestion) {

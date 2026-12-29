@@ -2,13 +2,33 @@ import type { AvatarChoice } from '../avatars/catalog';
 import type { CardRating } from '../cards/catalog';
 
 /**
- * Modos de jogo. Todos usam as mesmas fases; muda o jeito de responder:
- * classic: resposta escrita, depois votação na mais engraçada;
- * cards: uma carta da própria mão, depois votação na mais engraçada;
- * likely ("Quem é mais provável?"): a resposta é o nome de um jogador, e a própria
- * escolha já é o voto (não há etapa separada de votação).
+ * Modos de jogo. Todos usam as mesmas fases; muda o jeito de responder, que é o tipo
+ * de cada pergunta (QuestionKind):
+ * classic: todas as perguntas são de escrita;
+ * cards: todas são de cartas;
+ * likely ("Quem é mais provável?"): todas são de votação;
+ * custom (Personalizado): cada pergunta tem o seu tipo, e a partida mistura os três.
  */
-export type GameMode = 'classic' | 'likely' | 'cards';
+export type GameMode = 'classic' | 'likely' | 'cards' | 'custom';
+
+/**
+ * Tipo de uma pergunta, que define a mecânica dela:
+ * write: resposta escrita, depois votação na mais engraçada;
+ * cards: uma carta da própria mão, depois votação na mais engraçada;
+ * vote: a resposta é um jogador da sala, e a própria escolha já é o voto (não há etapa
+ * separada de votação).
+ */
+export type QuestionKind = 'write' | 'cards' | 'vote';
+
+/** Classificação de conteúdo de uma pergunta (e das cartas): normal ou +18. */
+export type ContentRating = 'normal' | 'adult';
+
+/**
+ * Embaralhar a ordem das perguntas a cada partida:
+ * off: na ordem da lista; bank: só as do banco trocam de lugar entre si (as escritas pelo
+ * administrador ficam onde estão); all: todas.
+ */
+export type ShuffleOrder = 'off' | 'bank' | 'all';
 
 /**
  * Quando a votação acontece:
@@ -22,7 +42,8 @@ export type VotingTiming = 'end' | 'each';
  * lobby → answering (uma vez por pergunta) → answers_closed →
  * [revealing → voting → vote_closed] (uma vez por pergunta) → podium → ranking → finished
  * Com votação a cada pergunta, o trecho entre colchetes vem logo depois de cada pergunta.
- * No modo likely, revealing e voting não existem: a pergunta vai direto ao resultado.
+ * Nas perguntas de votação (vote), revealing e voting não existem: a pergunta vai direto
+ * ao resultado.
  */
 export type Phase =
   | 'lobby'
@@ -56,11 +77,34 @@ export interface GameSettings {
    * da votação daquela pergunta. (No Cartas Sem Filtro, as cartas são sempre anônimas.)
    */
   anonymousAnswers: boolean;
+  /** Perguntas de votação: o jogador pode escolher a si mesmo. */
+  allowSelfVote: boolean;
+  /** Perguntas de escrita e de cartas: o jogador pode votar na própria resposta. */
+  allowOwnAnswerVote: boolean;
+  /** Embaralhar a ordem das perguntas quando a partida começa. */
+  shuffleOrder: ShuffleOrder;
+  /**
+   * Quantidade de perguntas desejada na montagem (null: sem meta). Serve para completar a
+   * lista com o banco; a partida usa as perguntas que estiverem na lista.
+   */
+  questionTarget: number | null;
 }
 
 export interface Question {
   id: string;
   text: string;
+  kind: QuestionKind;
+  rating: ContentRating;
+  /** Identificador no banco de perguntas; ausente nas perguntas escritas pelo administrador. */
+  bankId?: string;
+}
+
+/** O que chega para criar ou editar uma pergunta (o tipo é obrigatório só no Personalizado). */
+export interface QuestionInput {
+  text: string;
+  kind?: QuestionKind;
+  rating?: ContentRating;
+  bankId?: string;
 }
 
 /** active: jogando; left: saiu por conta própria; kicked: removido pelo administrador. */
@@ -145,8 +189,10 @@ export interface GameState {
   questionIntroMs: number;
   /** Janela de respostas da pergunta atual; null fora da fase de respostas. */
   answerWindow: AnswerWindow | null;
-  /** Baralho e mãos (só no modo cards, depois que a partida começa). */
+  /** Baralho e mãos (quando a partida tem perguntas de cartas, depois que ela começa). */
   cards: CardState | null;
+  /** Cresce a cada partida iniciada (start_game); separa os eventos de uma partida e da outra. */
+  round: number;
   /** Cresce a cada mudança; serve para descartar comandos e eventos antigos. */
   version: number;
   createdAt: number;
@@ -157,8 +203,8 @@ export type Actor =
   { role: 'host' } | { role: 'player'; playerId: string } | { role: 'guest' } | { role: 'system' };
 
 export type HostCommand =
-  | { type: 'add_question'; questionId: string; text: string }
-  | { type: 'edit_question'; questionId: string; text: string }
+  | ({ type: 'add_question'; questionId: string } & QuestionInput)
+  | ({ type: 'edit_question'; questionId: string } & QuestionInput)
   | { type: 'remove_question'; questionId: string }
   | { type: 'move_question'; questionId: string; toIndex: number }
   | { type: 'update_settings'; settings: Partial<GameSettings> }
@@ -188,6 +234,27 @@ export type PlayerCommand =
   /** Cards: descarta a mão e recebe três cartas novas. */
   | { type: 'reset_hand' };
 
+/** Objetos que dá para lançar no pódio. Quase sempre um tomate; os outros são raros. */
+export type ThrowItem = 'tomato' | 'egg' | 'slipper' | 'poop';
+
+/**
+ * Um lançamento no pódio. Não faz parte do estado da partida: o servidor valida, sorteia o
+ * objeto e envia o mesmo evento para todos os aparelhos, que animam cada um no seu layout.
+ */
+export interface ThrowEvent {
+  /** Identificador único (evita animar o mesmo lançamento duas vezes). */
+  id: string;
+  /** Quem lançou. */
+  byId: string;
+  /** Jogador do pódio que recebeu o lançamento. */
+  targetId: string;
+  item: ThrowItem;
+  /** Partida em que aconteceu (GameState.round), para descartar eventos de partidas antigas. */
+  round: number;
+  /** Quando o lançamento começou, pelo relógio do servidor. */
+  at: number;
+}
+
 export type GuestCommand = { type: 'join'; playerId: string; name: string; avatar: AvatarChoice };
 
 export type SystemCommand =
@@ -216,7 +283,8 @@ export type GameErrorCode =
   | 'cannot_vote'
   | 'time_up'
   | 'not_in_hand'
-  | 'no_resets_left';
+  | 'no_resets_left'
+  | 'rate_limited';
 
 export interface GameError {
   code: GameErrorCode;
