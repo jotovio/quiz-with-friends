@@ -78,17 +78,16 @@ describe('entrada de jogadores', () => {
     expect(code).toBe('invalid_input');
   });
 
-  it('recusa entrada depois que a partida começou', () => {
+  it('depois que a partida começou, quem entra fica esperando a próxima pergunta', () => {
     let state = join(join(newGame(), 'a'), 'b');
     state = act(state, host, { type: 'start_game' });
-    expect(
-      reject(state, guest, {
-        type: 'join',
-        playerId: 'c',
-        name: 'Caio',
-        avatar: state.players[0]!.avatar,
-      }),
-    ).toBe('game_started');
+    state = act(state, guest, {
+      type: 'join',
+      playerId: 'c',
+      name: 'Caio',
+      avatar: state.players[0]!.avatar,
+    });
+    expect(state.players.find((p) => p.id === 'c')?.status).toBe('waiting');
   });
 
   it('permite trocar o avatar no lobby e sair da sala', () => {

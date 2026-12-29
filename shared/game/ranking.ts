@@ -95,6 +95,8 @@ export function playerResult(
   const answersSubmitted = state.questions.filter(
     (question) => state.answers[question.id]?.[playerId]?.status === 'submitted',
   ).length;
+  // Quem entrou no meio da partida só conta as perguntas de que participou.
+  const first = state.players.find((player) => player.id === playerId)?.firstQuestion ?? 0;
 
   return {
     position: entry.position,
@@ -103,7 +105,7 @@ export function playerResult(
     votesReceived: entry.votesReceived,
     bonusPoints: entry.bonusPoints,
     answersSubmitted,
-    totalQuestions: state.questions.length,
+    totalQuestions: Math.max(0, state.questions.length - first),
     bestAnswer: bestAnswerOf(state, playerId),
   };
 }

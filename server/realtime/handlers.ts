@@ -85,6 +85,7 @@ export function attachRealtime(io: GameServer, options: RealtimeOptions) {
       displayOnline: manager.displayOnline,
       serverTime: Date.now(),
       displayToken: session.role === 'host' ? manager.displayToken : null,
+      hostJoinKey: session.role === 'host' ? manager.hostJoinKey : null,
     });
   }
 

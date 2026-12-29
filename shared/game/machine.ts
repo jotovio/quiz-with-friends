@@ -14,6 +14,8 @@ import { findBankQuestion } from '../questions/catalog';
 import { planTrim } from '../questions/target';
 import { LIMITS } from './limits';
 import { PODIUM_CUES } from './podium';
+import { computeRanking } from './ranking';
+import { PACK_IDS } from '../questions/packs';
 import {
   activePlayers,
   currentQuestion,
@@ -22,6 +24,7 @@ import {
   isLastQuestion,
   playersWhoAnswered,
   playersWhoVoted,
+  seatedPlayers,
   voteTargets,
 } from './rules';
 import {
@@ -42,11 +45,13 @@ import type {
   GameSettings,
   GameState,
   MissedReason,
+  NightScore,
   Phase,
   Question,
   QuestionInput,
   QuestionKind,
   Result,
+  ThemeId,
 } from './types';
 
 /*
@@ -70,7 +75,17 @@ export const DEFAULT_SETTINGS: GameSettings = {
   allowOwnAnswerVote: false,
   shuffleOrder: 'off',
   questionTarget: null,
+  theme: 'notebook',
+  hostPlays: false,
+  packs: [],
 };
+
+export const THEMES: readonly ThemeId[] = ['notebook', 'chalkboard', 'kraft', 'blueprint'];
+
+/** Placar da noite vazio (sala nova ou noite zerada). */
+export function emptyNight(countedRound = 0): NightScore {
+  return { matches: 0, countedRound, entries: [] };
+}
 
 export const GAME_MODES: readonly GameMode[] = ['classic', 'likely', 'cards', 'custom'];
 export const QUESTION_KINDS: readonly QuestionKind[] = ['write', 'cards', 'vote'];
@@ -160,6 +175,7 @@ const HOST_COMMANDS: ReadonlySet<Command['type']> = new Set([
   'show_podium',
   'finish_game',
   'restart_game',
+  'reset_night',
 ]);
 
 const PLAYER_COMMANDS: ReadonlySet<Command['type']> = new Set([
@@ -250,6 +266,17 @@ function validateSettings(settings: GameSettings, currentPlayers = 0): GameError
   }
   if (!['off', 'bank', 'all'].includes(settings.shuffleOrder)) {
     return error('invalid_input', 'Opção de embaralhar inválida.');
+  }
+  if (!THEMES.includes(settings.theme)) return error('invalid_input', 'Tema inválido.');
+  if (typeof settings.hostPlays !== 'boolean') {
+    return error('invalid_input', 'Configuração inválida.');
+  }
+  if (
+    !Array.isArray(settings.packs) ||
+    settings.packs.some((pack) => !PACK_IDS.includes(pack)) ||
+    new Set(settings.packs).size !== settings.packs.length
+  ) {
+    return error('invalid_input', 'Pacotes de perguntas inválidos.');
   }
   const target = settings.questionTarget;
   if (
@@ -356,6 +383,9 @@ export function createGame(input: CreateGameInput): Result<GameState> {
       answerWindow: null,
       cards: null,
       round: 0,
+      openedAt: {},
+      throwTally: {},
+      night: emptyNight(),
       version: 1,
       createdAt: input.now,
       updatedAt: input.now,
@@ -371,13 +401,16 @@ function checkPermission(state: GameState, actor: Actor, command: Command): Game
   if (
     command.type === 'set_connection' ||
     command.type === 'expire_question' ||
-    command.type === 'advance_after_result'
+    command.type === 'advance_after_result' ||
+    command.type === 'tally_throws'
   ) {
     return actor.role === 'system' ? null : denied;
   }
   if (PLAYER_COMMANDS.has(command.type)) {
     if (actor.role !== 'player') return denied;
     const player = findPlayer(state, actor.playerId);
+    // Quem espera a próxima pergunta só pode sair: ainda não joga nada.
+    if (player?.status === 'waiting') return command.type === 'leave' ? null : denied;
     if (!player || player.status !== 'active') return denied;
     return null;
   }
@@ -394,6 +427,8 @@ function openQuestion(draft: GameState, now: number, random: Random): void {
   const opensAt = now + draft.questionIntroMs;
   const limit = draft.settings.answerTimeLimitSec;
   draft.answerWindow = { opensAt, deadline: limit === null ? null : opensAt + limit * 1_000 };
+  const opening = currentQuestion(draft);
+  if (opening) draft.openedAt[opening.id] = opensAt;
   // A mão recebe cartas novas em cada pergunta de cartas depois da primeira (no Personalizado,
   // as perguntas de outros tipos não mexem na mão).
   const question = currentQuestion(draft);
@@ -408,6 +443,50 @@ function openQuestion(draft: GameState, now: number, random: Random): void {
       random,
     );
   }
+  admitWaiting(draft, random);
+}
+
+/**
+ * Quem chegou com a partida em andamento entra aqui, no começo de uma pergunta: passa a
+ * jogar a partir dela e, se a partida tem cartas, recebe uma mão nova do monte (sem repetir
+ * nenhuma carta que esteja em outra mão).
+ */
+function admitWaiting(draft: GameState, random: Random): void {
+  for (const player of draft.players) {
+    if (player.status !== 'waiting') continue;
+    player.status = 'active';
+    player.firstQuestion = draft.questionIndex;
+    if (draft.cards) drawCards(draft.cards, player.id, HAND_RULES.start, random);
+  }
+}
+
+/** Soma a partida que acabou de chegar ao pódio no placar da noite (uma vez por partida). */
+function addToNight(draft: GameState): void {
+  if (draft.round === 0 || draft.night.countedRound === draft.round) return;
+  const night = draft.night;
+  for (const entry of computeRanking(draft)) {
+    const player = findPlayer(draft, entry.playerId);
+    if (!player) continue;
+    const existing = night.entries.find((item) => item.key === player.nameKey);
+    if (existing) {
+      existing.points += entry.points;
+      existing.matches += 1;
+      existing.playerId = player.id;
+      existing.name = player.name;
+      existing.avatar = { ...player.avatar };
+    } else {
+      night.entries.push({
+        key: player.nameKey,
+        playerId: player.id,
+        name: player.name,
+        avatar: { ...player.avatar },
+        points: entry.points,
+        matches: 1,
+      });
+    }
+  }
+  night.matches += 1;
+  night.countedRound = draft.round;
 }
 
 /**
@@ -620,6 +699,8 @@ function run(
       const next: GameSettings = { ...draft.settings, ...command.settings };
       const settingsError = validateSettings(next, activePlayers(draft).length);
       if (settingsError) return settingsError;
+      // Desligar "Eu também vou jogar" tira o administrador da lista de jogadores.
+      if (!next.hostPlays) draft.players = draft.players.filter((player) => !player.isHost);
       // Diminuir a quantidade desejada ajusta a lista: saem primeiro as perguntas do banco
       // (do fim para o começo) e depois as escritas à mão. O console avisa antes de pedir.
       if (next.questionTarget !== null && draft.questions.length > next.questionTarget) {
@@ -631,7 +712,7 @@ function run(
 
     case 'kick_player': {
       const player = findPlayer(draft, command.playerId);
-      if (!player || player.status !== 'active') {
+      if (!player || (player.status !== 'active' && player.status !== 'waiting')) {
         return error('not_found', 'Jogador não encontrado.');
       }
       if (draft.phase === 'lobby') {
@@ -660,6 +741,8 @@ function run(
       }
       draft.questionIndex = 0;
       draft.round += 1;
+      draft.openedAt = {};
+      draft.throwTally = {};
       shuffleQuestions(draft, random);
       draft.answers = Object.fromEntries(draft.questions.map((question) => [question.id, {}]));
       draft.votes = Object.fromEntries(draft.questions.map((question) => [question.id, {}]));
@@ -778,7 +861,14 @@ function run(
 
     case 'restart_game': {
       if (!RESULT_PHASES.has(draft.phase)) return WRONG_PHASE;
-      draft.players = activePlayers(draft);
+      // Quem esperava a próxima partida entra junto com todo mundo.
+      draft.players = seatedPlayers(draft).map((player) => {
+        const next = { ...player, status: 'active' as const };
+        delete next.firstQuestion;
+        return next;
+      });
+      draft.openedAt = {};
+      draft.throwTally = {};
       draft.phase = 'lobby';
       draft.questionIndex = 0;
       draft.viewIndex = 0;
@@ -790,20 +880,27 @@ function run(
     }
 
     case 'join': {
-      if (draft.phase !== 'lobby') {
-        return error('game_started', 'A partida já começou. Espere a próxima!');
-      }
+      // Com a partida em andamento, quem chega espera: entra na próxima pergunta (ou na
+      // próxima partida), sem respostas, cartas ou votos das perguntas que já passaram.
       if (findPlayer(draft, command.playerId)) {
         return error('invalid_input', 'Este jogador já está na sala.');
       }
       const name = validateText(command.name, LIMITS.playerNameMaxLength, 'O apelido');
       if ('error' in name) return name.error;
       if (!isValidAvatar(command.avatar)) return error('invalid_input', 'Avatar inválido.');
-      if (activePlayers(draft).length >= draft.settings.maxPlayers) {
+      if (command.asHost === true) {
+        if (!draft.settings.hostPlays) {
+          return error('forbidden', 'Nesta sala, o administrador não joga.');
+        }
+        if (seatedPlayers(draft).some((player) => player.isHost)) {
+          return error('invalid_input', 'O administrador já está jogando.');
+        }
+      }
+      if (seatedPlayers(draft).length >= draft.settings.maxPlayers) {
         return error('room_full', 'A sala está cheia.');
       }
       const key = nameKey(name.text);
-      if (activePlayers(draft).some((player) => player.nameKey === key)) {
+      if (seatedPlayers(draft).some((player) => player.nameKey === key)) {
         return error('name_taken', 'Já tem alguém com esse apelido. Escolha outro.');
       }
       draft.players.push({
@@ -811,10 +908,30 @@ function run(
         name: name.text,
         nameKey: key,
         avatar: { ...command.avatar },
-        status: 'active',
+        status: draft.phase === 'lobby' ? 'active' : 'waiting',
         connected: true,
         joinedAt: now,
+        ...(command.asHost === true ? { isHost: true } : {}),
       });
+      return null;
+    }
+
+    case 'tally_throws': {
+      if (!RESULT_PHASES.has(draft.phase)) return WRONG_PHASE;
+      const counts: Record<string, number> = {};
+      for (const [playerId, count] of Object.entries(command.counts)) {
+        if (findPlayer(draft, playerId) && Number.isInteger(count) && count > 0) {
+          counts[playerId] = count;
+        }
+      }
+      draft.throwTally = counts;
+      return null;
+    }
+
+    case 'reset_night': {
+      if (draft.phase !== 'lobby' && !RESULT_PHASES.has(draft.phase)) return WRONG_PHASE;
+      // A partida atual (se já foi somada) não volta para o placar novo.
+      draft.night = emptyNight(draft.night.countedRound);
       return null;
     }
 
@@ -830,7 +947,7 @@ function run(
     case 'leave': {
       const player = actorId ? findPlayer(draft, actorId) : undefined;
       if (!player) return error('not_found', 'Jogador não encontrado.');
-      if (draft.phase === 'lobby') {
+      if (draft.phase === 'lobby' || player.status === 'waiting') {
         removePlayer(draft, player.id);
       } else {
         player.status = 'left';
@@ -1020,6 +1137,8 @@ export function applyCommand(
   if (draft.phase !== state.phase || draft.questionIndex !== state.questionIndex) {
     draft.phaseStartedAt = options.now;
   }
+  // A partida chegou ao pódio: os pontos dela entram no placar da noite.
+  if (draft.phase === 'podium') addToNight(draft);
   // De volta ao pódio pela lista: ele aparece já montado, sem repetir a apresentação.
   if (command.type === 'show_podium') draft.phaseStartedAt = options.now - PODIUM_CUES.end;
   draft.version = state.version + 1;

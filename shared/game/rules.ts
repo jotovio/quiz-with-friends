@@ -6,6 +6,35 @@ export function activePlayers(state: GameState): Player[] {
   return state.players.filter((player) => player.status === 'active');
 }
 
+/** Quem ocupa um lugar na sala: jogando ou esperando para entrar na próxima pergunta. */
+export function seatedPlayers(state: GameState): Player[] {
+  return state.players.filter(
+    (player) => player.status === 'active' || player.status === 'waiting',
+  );
+}
+
+/** O jogador participa da pergunta indicada (quem entrou no meio só conta dali em diante). */
+export function playsQuestion(player: Player, index: number): boolean {
+  return (player.firstQuestion ?? 0) <= index;
+}
+
+/** Jogadores ativos que participam da pergunta indicada. */
+export function playersOfQuestion(state: GameState, index: number): Player[] {
+  return activePlayers(state).filter((player) => playsQuestion(player, index));
+}
+
+/**
+ * Quando quem chega agora começa a jogar: na próxima pergunta (se ainda vai abrir alguma
+ * pergunta nesta partida) ou só na próxima partida.
+ */
+export function nextEntryPoint(state: GameState): 'question' | 'game' {
+  if (isLastQuestion(state)) return 'game';
+  if (state.settings.votingTiming === 'each') {
+    return ['answering', 'voting', 'vote_closed'].includes(state.phase) ? 'question' : 'game';
+  }
+  return state.phase === 'answering' ? 'question' : 'game';
+}
+
 export function findPlayer(state: GameState, playerId: string): Player | undefined {
   return state.players.find((player) => player.id === playerId);
 }

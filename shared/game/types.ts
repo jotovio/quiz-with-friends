@@ -57,6 +57,12 @@ export type Phase =
   | 'ranking'
   | 'finished';
 
+/** Temas visuais da partida: a mesma identidade de papel, com outra superfície. */
+export type ThemeId = 'notebook' | 'chalkboard' | 'kraft' | 'blueprint';
+
+/** Pacotes temáticos do banco de perguntas (veja shared/questions/packs.ts). */
+export type PackId = 'geral' | 'amigos' | 'familia' | 'faculdade' | 'trabalho';
+
 export interface GameSettings {
   maxPlayers: number;
   /** Avança sozinho quando todos responderem a pergunta atual. */
@@ -91,6 +97,12 @@ export interface GameSettings {
    * lista com o banco; a partida usa as perguntas que estiverem na lista.
    */
   questionTarget: number | null;
+  /** Tema visual da partida: TV, celulares e console seguem o mesmo. */
+  theme: ThemeId;
+  /** O administrador também joga, como jogador da sala (pelo celular ou por outra aba). */
+  hostPlays: boolean;
+  /** Pacotes do banco usados para sortear e completar perguntas (vazio: todos). */
+  packs: PackId[];
 }
 
 export interface Question {
@@ -110,8 +122,11 @@ export interface QuestionInput {
   bankId?: string;
 }
 
-/** active: jogando; left: saiu por conta própria; kicked: removido pelo administrador. */
-export type PlayerStatus = 'active' | 'left' | 'kicked';
+/**
+ * active: jogando; waiting: chegou com a partida em andamento e entra na próxima pergunta
+ * (ou na próxima partida); left: saiu por conta própria; kicked: removido pelo administrador.
+ */
+export type PlayerStatus = 'active' | 'waiting' | 'left' | 'kicked';
 
 export interface Player {
   id: string;
@@ -121,6 +136,35 @@ export interface Player {
   status: PlayerStatus;
   connected: boolean;
   joinedAt: number;
+  /** É o administrador, jogando como jogador (só um por sala). */
+  isHost?: boolean;
+  /**
+   * Primeira pergunta em que o jogador participa (quem entrou no meio da partida). As
+   * perguntas anteriores não contam para ele: nem como opção, nem como resposta em falta.
+   */
+  firstQuestion?: number;
+}
+
+/** Uma linha do placar da noite: os pontos de várias partidas somados. */
+export interface NightEntry {
+  /** Identifica a pessoa entre partidas: o apelido normalizado. */
+  key: string;
+  /** Jogador da sala com esse apelido (o mais recente). */
+  playerId: string;
+  name: string;
+  avatar: AvatarChoice;
+  points: number;
+  /** De quantas partidas da noite a pessoa participou. */
+  matches: number;
+}
+
+/** Placar da noite: soma as partidas jogadas em sequência na mesma sala. */
+export interface NightScore {
+  /** Partidas somadas. */
+  matches: number;
+  /** Última partida (GameState.round) já somada, para não somar a mesma duas vezes. */
+  countedRound: number;
+  entries: NightEntry[];
 }
 
 /**
@@ -196,6 +240,12 @@ export interface GameState {
   cards: CardState | null;
   /** Cresce a cada partida iniciada (start_game); separa os eventos de uma partida e da outra. */
   round: number;
+  /** Quando cada pergunta abriu as respostas (relógio do servidor), para os prêmios. */
+  openedAt: Record<string, number>;
+  /** Lançamentos recebidos por jogador na partida atual, contados quando a lista abre. */
+  throwTally: Record<string, number>;
+  /** Placar da noite: continua entre as partidas e só zera quando o administrador pede. */
+  night: NightScore;
   /** Cresce a cada mudança; serve para descartar comandos e eventos antigos. */
   version: number;
   createdAt: number;
@@ -224,7 +274,9 @@ export type HostCommand =
   | { type: 'show_podium' }
   | { type: 'finish_game' }
   /** Volta para o lobby com as mesmas pessoas e perguntas, para jogar de novo. */
-  | { type: 'restart_game' };
+  | { type: 'restart_game' }
+  /** Zera o placar da noite (começa uma noite nova). */
+  | { type: 'reset_night' };
 
 export type PlayerCommand =
   | { type: 'update_avatar'; avatar: AvatarChoice }
@@ -260,14 +312,26 @@ export interface ThrowEvent {
   at: number;
 }
 
-export type GuestCommand = { type: 'join'; playerId: string; name: string; avatar: AvatarChoice };
+export type GuestCommand = {
+  type: 'join';
+  playerId: string;
+  name: string;
+  avatar: AvatarChoice;
+  /**
+   * Entrada do próprio administrador como jogador. Só o servidor marca isto, depois de
+   * conferir o código secreto do link do administrador.
+   */
+  asHost?: boolean;
+};
 
 export type SystemCommand =
   | { type: 'set_connection'; playerId: string; connected: boolean }
   /** O tempo da pergunta indicada acabou. Repetir não tem efeito. */
   | { type: 'expire_question'; questionIndex: number }
   /** Terminou o destaque do resultado da pergunta indicada: segue em frente. */
-  | { type: 'advance_after_result'; questionIndex: number; viewIndex: number };
+  | { type: 'advance_after_result'; questionIndex: number; viewIndex: number }
+  /** Lançamentos recebidos por jogador na partida, contados pelo servidor. */
+  | { type: 'tally_throws'; counts: Record<string, number> };
 
 export type Command = HostCommand | PlayerCommand | GuestCommand | SystemCommand;
 

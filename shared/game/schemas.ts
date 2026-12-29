@@ -39,6 +39,9 @@ const settingsSchema = z
     allowOwnAnswerVote: z.boolean(),
     shuffleOrder: z.enum(['off', 'bank', 'all']),
     questionTarget: z.number().int().nullable(),
+    theme: z.enum(['notebook', 'chalkboard', 'kraft', 'blueprint']),
+    hostPlays: z.boolean(),
+    packs: z.array(z.enum(['geral', 'amigos', 'familia', 'faculdade', 'trabalho'])).max(10),
   })
   .partial();
 
@@ -95,6 +98,8 @@ export const joinSchema = z.object({
   roomCode,
   name: shortText,
   avatar: avatarSchema,
+  /** Código secreto do link "Eu também vou jogar", que só o administrador recebe. */
+  hostKey: token.optional(),
 });
 
 export const hostCommandSchema = z.discriminatedUnion('type', [
@@ -121,6 +126,7 @@ export const hostCommandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('show_podium') }),
   z.object({ type: z.literal('finish_game') }),
   z.object({ type: z.literal('restart_game') }),
+  z.object({ type: z.literal('reset_night') }),
 ]);
 
 /** Comando do administrador com a versão da partida que ele estava vendo. */
@@ -198,6 +204,9 @@ function definedSettings(input: z.infer<typeof settingsSchema>): Partial<GameSet
   }
   if (input.shuffleOrder !== undefined) settings.shuffleOrder = input.shuffleOrder;
   if (input.questionTarget !== undefined) settings.questionTarget = input.questionTarget;
+  if (input.theme !== undefined) settings.theme = input.theme;
+  if (input.hostPlays !== undefined) settings.hostPlays = input.hostPlays;
+  if (input.packs !== undefined) settings.packs = [...input.packs];
   return settings;
 }
 

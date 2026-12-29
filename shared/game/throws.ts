@@ -53,6 +53,10 @@ export function checkThrow(
   if (!player || player.status !== 'active') {
     return { code: 'forbidden', message: 'Você não está nesta partida.' };
   }
+  // O administrador, mesmo jogando, continua sem lançar (a regra de sempre do pódio).
+  if (player.isHost) {
+    return { code: 'forbidden', message: 'O administrador não lança tomates.' };
+  }
   if (!podiumTargets(state).includes(targetId)) {
     return { code: 'invalid_input', message: 'Escolha alguém que está no pódio.' };
   }

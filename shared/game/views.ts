@@ -1,5 +1,6 @@
 import type { AvatarChoice } from '../avatars/catalog';
 import { findCard } from '../cards/catalog';
+import { computeAwards, type Award } from './awards';
 import { computeRanking, playerResult, type PlayerResult, type RankingEntry } from './ranking';
 import { validVotesByQuestion } from './scoring';
 import {
@@ -7,8 +8,11 @@ import {
   currentQuestion,
   eligibleVoters,
   findPlayer,
+  nextEntryPoint,
+  playersOfQuestion,
   playersWhoAnswered,
   playersWhoVoted,
+  playsQuestion,
   questionAt,
   voteTargets,
 } from './rules';
@@ -17,6 +21,7 @@ import type {
   GameSettings,
   GameState,
   MissedReason,
+  NightEntry,
   Phase,
   PlayerStatus,
   Question,
@@ -41,6 +46,18 @@ export interface PublicPlayer {
   avatar: AvatarChoice;
   status: PlayerStatus;
   connected: boolean;
+  /** É o administrador, jogando também. */
+  isHost: boolean;
+}
+
+/** Linha do placar da noite, com a posição (empatados dividem a posição). */
+export interface NightRow extends NightEntry {
+  position: number;
+}
+
+export interface NightView {
+  matches: number;
+  rows: NightRow[];
 }
 
 export interface Progress {
@@ -142,6 +159,11 @@ export interface MyView {
   /** Chave da minha própria resposta na pergunta mostrada na revelação. */
   myRevealKey: string | null;
   result: PlayerResult | null;
+  /**
+   * Cheguei com a partida em andamento: entro na próxima pergunta ('question') ou só na
+   * próxima partida ('game'). null quando já estou jogando.
+   */
+  waiting: 'question' | 'game' | null;
 }
 
 export interface GameView {
@@ -178,27 +200,53 @@ export interface GameView {
   ranking: RankingEntry[] | null;
   /** Revisão de todas as votações: só para o administrador, depois que elas terminam. */
   review: ReviewEntry[] | null;
+  /** Prêmios da partida (com a lista completa aberta). */
+  awards: Award[] | null;
+  /** Placar da noite: no lobby e nas telas de resultado, depois da primeira partida. */
+  night: NightView | null;
   me: MyView | null;
 }
 
 function publicPlayers(state: GameState): PublicPlayer[] {
-  return state.players.map(({ id, name, avatar, status, connected }) => ({
+  return state.players.map(({ id, name, avatar, status, connected, isHost }) => ({
     id,
     name,
     avatar,
     status,
     connected,
+    isHost: isHost === true,
   }));
+}
+
+/** Placar da noite em ordem, com a posição de cada um. */
+export function nightView(state: GameState): NightView | null {
+  const night = state.night;
+  if (night.matches === 0) return null;
+  const sorted = [...night.entries].sort(
+    (a, b) => b.points - a.points || a.name.localeCompare(b.name, 'pt-BR'),
+  );
+  const rows: NightRow[] = [];
+  sorted.forEach((entry, index) => {
+    const previous = rows[index - 1];
+    rows.push({
+      ...entry,
+      avatar: { ...entry.avatar },
+      position: previous && previous.points === entry.points ? previous.position : index + 1,
+    });
+  });
+  return { matches: night.matches, rows };
 }
 
 /** Votos de cada opção numa pergunta, com o vencedor (ou os empatados). */
 export function questionResult(state: GameState, questionId: string): QuestionResult {
   const received = validVotesByQuestion(state).get(questionId) ?? new Map<string, number>();
   const answers = state.answers[questionId] ?? {};
-  const kind = state.questions.find((item) => item.id === questionId)?.kind;
+  const index = state.questions.findIndex((item) => item.id === questionId);
+  const kind = state.questions[index]?.kind;
+  // Nas de votação, as opções são as pessoas que participavam daquela pergunta.
   const options =
     kind === 'vote'
-      ? activePlayers(state).map((player) => player.id)
+      ? playersOfQuestion(state, index).map((player) => player.id)
       : activePlayers(state)
           .filter((player) => answers[player.id]?.status === 'submitted')
           .map((player) => player.id);
@@ -260,6 +308,8 @@ function revealView(state: GameState, index: number): RevealView | null {
   const missingIds: string[] = [];
   const missingReasons: Record<string, MissedReason> = {};
   for (const player of activePlayers(state)) {
+    // Quem entrou depois desta pergunta não aparece como "sem resposta".
+    if (!playsQuestion(player, index)) continue;
     const answer = answers[player.id];
     if (answer?.status === 'submitted') {
       // No likely, a resposta é uma pessoa (sem texto): conta como respondida, mas não é
@@ -361,6 +411,7 @@ export function buildView(state: GameState, role: ViewRole, playerId?: string): 
           })()
         : null,
       result: ranking ? playerResult(state, player.id, ranking) : null,
+      waiting: player.status === 'waiting' ? nextEntryPoint(state) : null,
     };
   }
 
@@ -407,6 +458,8 @@ export function buildView(state: GameState, role: ViewRole, playerId?: string): 
         : null,
     ranking,
     review: role === 'host' && inResults ? reviewOf(state) : null,
+    awards: state.phase === 'ranking' || state.phase === 'finished' ? computeAwards(state) : null,
+    night: state.phase === 'lobby' || inResults ? nightView(state) : null,
     me,
   };
 }
