@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { DEFAULT_AVATAR, AVATAR_COLORS, type AvatarChoice } from '../../../shared/avatars/catalog';
 import type { RoomSummary } from '../../../shared/events';
 import { LIMITS } from '../../../shared/game/limits';
@@ -10,6 +10,7 @@ import { playerStorage } from '../session/storage';
 import { CrayonButton, CrayonLink } from '../ui/CrayonButton';
 import { Logo } from '../ui/Logo';
 import { ErrorText, Notice } from '../ui/Notice';
+import { useTheme } from '../features/themes/theme';
 
 type Lookup =
   { status: 'loading' } | { status: 'missing' } | { status: 'found'; room: RoomSummary };
@@ -21,6 +22,8 @@ function randomAvatar(): AvatarChoice {
 
 export function JoinRoom() {
   const code = normalizeRoomCode(useParams().code ?? '');
+  // Link do administrador que também joga: /entrar/CODIGO?adm=...
+  const hostKey = useSearchParams()[0].get('adm') ?? undefined;
   const [lookup, setLookup] = useState<Lookup>({ status: 'loading' });
 
   useEffect(() => {
@@ -60,28 +63,26 @@ export function JoinRoom() {
       </Notice>
     );
   }
-  if (!lookup.room.acceptingPlayers) {
-    const full = lookup.room.phase === 'lobby';
+  if (!lookup.room.acceptingPlayers && hostKey === undefined) {
     return (
       <Notice
-        title={full ? 'A sala está cheia' : 'A partida já começou'}
+        title="A sala está cheia"
         actions={
           <CrayonLink to="/" variant="white">
             Voltar ao início
           </CrayonLink>
         }
       >
-        {full
-          ? `A sala ${lookup.room.roomName} já tem ${lookup.room.maxPlayers} jogadores.`
-          : 'Espere a próxima partida para entrar.'}
+        {`A sala ${lookup.room.roomName} já tem ${lookup.room.maxPlayers} jogadores.`}
       </Notice>
     );
   }
 
-  return <JoinForm room={lookup.room} />;
+  return <JoinForm room={lookup.room} hostKey={hostKey} />;
 }
 
-function JoinForm({ room }: { room: RoomSummary }) {
+function JoinForm({ room, hostKey }: { room: RoomSummary; hostKey: string | undefined }) {
+  useTheme(room.theme);
   const navigate = useNavigate();
   const nameId = useId();
   const errorId = useId();
@@ -95,7 +96,14 @@ function JoinForm({ room }: { room: RoomSummary }) {
     if (!name.trim()) return setError('Escolha um apelido.');
     setSending(true);
     setError(null);
-    const result = await api.join({ roomCode: room.roomCode, name, avatar });
+    const returnToken = playerStorage.returnToken(room.roomCode);
+    const result = await api.join({
+      roomCode: room.roomCode,
+      name,
+      avatar,
+      ...(hostKey !== undefined ? { hostKey } : {}),
+      ...(returnToken !== null ? { returnToken } : {}),
+    });
     setSending(false);
     if (!result.ok) return setError(result.error.message);
     playerStorage.save({
@@ -109,7 +117,11 @@ function JoinForm({ room }: { room: RoomSummary }) {
   return (
     <main className="paper-margin mx-auto flex min-h-dvh max-w-lg flex-col gap-5 px-[var(--margin-x)] pt-[max(24px,env(safe-area-inset-top))] pb-[max(24px,env(safe-area-inset-bottom))]">
       <div className="flex items-center justify-between gap-3">
-        <Link to="/" aria-label="Voltar ao início" className="min-w-0 no-underline">
+        <Link
+          to="/"
+          aria-label="Voltar ao início"
+          className="inline-flex min-h-11 min-w-0 items-center no-underline"
+        >
           <Logo size="clamp(19px, 5.4vw, 32px)" />
         </Link>
         <span className="shrink-0 rotate-2 rounded-full border-2 border-ink bg-white px-3 py-0.5 text-lg whitespace-nowrap">
@@ -122,6 +134,24 @@ function JoinForm({ room }: { room: RoomSummary }) {
           <h1 className="m-0 text-[clamp(36px,10vw,48px)] leading-tight">Quem é você?</h1>
           <p className="m-0 text-xl text-ink-soft">Entrando em: {room.roomName}</p>
         </div>
+
+        {hostKey !== undefined && (
+          <p
+            data-testid="entrada-administrador"
+            className="m-0 rounded-2xl border-2 border-ink bg-sky px-4 py-3 text-lg leading-snug"
+          >
+            Você vai jogar como administrador: responde e vota pelo celular, e os controles da
+            partida continuam no computador.
+          </p>
+        )}
+        {room.inProgress && (
+          <p
+            data-testid="entrada-no-meio"
+            className="m-0 rounded-2xl border-2 border-dashed border-ink bg-white px-4 py-3 text-lg leading-snug"
+          >
+            A partida já começou: você entra agora e começa a jogar na próxima rodada.
+          </p>
+        )}
 
         <AvatarEditor value={avatar} onChange={setAvatar} disabled={sending} />
 
@@ -143,14 +173,14 @@ function JoinForm({ room }: { room: RoomSummary }) {
             }}
             className="min-h-13 rounded-[12px_16px_10px_14px] border-3 border-ink bg-white px-4 text-2xl"
           />
-          <span className="self-end text-base text-ink-soft">
+          <span className="self-center text-base text-ink-soft">
             {[...name].length}/{LIMITS.playerNameMaxLength}
           </span>
           {error && <ErrorText id={errorId}>{error}</ErrorText>}
         </div>
 
-        <CrayonButton type="submit" variant="red" className="mt-auto w-full" disabled={sending}>
-          {sending ? 'Entrando...' : 'Entrar no lobby'}
+        <CrayonButton type="submit" variant="green" className="mt-auto w-full" disabled={sending}>
+          {sending ? 'Entrando...' : room.inProgress ? 'Entrar na sala' : 'Entrar no lobby'}
         </CrayonButton>
       </form>
     </main>

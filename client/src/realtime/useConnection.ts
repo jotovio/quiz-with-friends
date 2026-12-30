@@ -35,8 +35,8 @@ function reconnectNow(): void {
   socket.connect();
 }
 
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible') return;
+/** A página voltou a aparecer: confere se a conexão ainda responde e, se não, reconecta. */
+function checkConnection(): void {
   if (!socket.connected) {
     socket.connect();
     return;
@@ -44,6 +44,16 @@ document.addEventListener('visibilitychange', () => {
   socket.timeout(PROBE_TIMEOUT_MS).emit('client:ping', (error: Error | null) => {
     if (error) reconnectNow();
   });
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') checkConnection();
+});
+
+// Safari do iPhone: voltar para a aba pode restaurar a página guardada na memória
+// (sem visibilitychange), com a conexão antiga já morta.
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) checkConnection();
 });
 
 // Voltou a internet (por exemplo, o Wi-Fi caiu e voltou): reconecta sem esperar.

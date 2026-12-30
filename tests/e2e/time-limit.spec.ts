@@ -11,17 +11,17 @@ test('tempo para responder: contagem em todas as telas e o servidor fecha a perg
   const context = await browser.newContext({ viewport: { width: 1366, height: 768 } });
   const host = await context.newPage();
   await host.goto('/criar');
-  await host.getByLabel('Nome da sala').fill('Churrasco do sábado');
-  await host.getByLabel('Seu nome').fill('João');
-  await host.getByLabel('Tempo para responder').selectOption('Personalizado');
-  await host.getByLabel('Segundos por pergunta').fill('5');
+  await host.getByLabel('Nome da sala', { exact: true }).fill('Churrasco do sábado');
+  await host.getByLabel('Seu nome', { exact: true }).fill('João');
+  await host.getByLabel('Tempo para responder', { exact: true }).selectOption('Personalizado');
+  await host.getByLabel('Segundos por pergunta', { exact: true }).fill('5');
   await expect(host.getByText('De 10 a 600 segundos.')).toBeVisible();
   await host.getByLabel('Pergunta 1', { exact: true }).fill(Q1);
-  await host.getByRole('button', { name: '+ Adicionar pergunta' }).click();
+  await host.getByRole('button', { name: 'Nova pergunta', exact: true }).click();
   await host.getByLabel('Pergunta 2', { exact: true }).fill(Q2);
   await host.getByRole('button', { name: /Criar sala com/ }).click();
   await expect(host.getByRole('alert')).toHaveText('Confira o tempo para responder.');
-  await host.getByLabel('Segundos por pergunta').fill('10');
+  await host.getByLabel('Segundos por pergunta', { exact: true }).fill('10');
   await host.getByRole('button', { name: /Criar sala com/ }).click();
   const replace = host.getByRole('button', { name: 'Encerrar e criar esta' });
   await expect(
@@ -39,7 +39,9 @@ test('tempo para responder: contagem em todas as telas e o servidor fecha a perg
   await joinAs(ana, roomCode, 'Ana');
   await joinAs(bia, roomCode, 'Bia', 'Verde');
   await joinAs(caio, roomCode, 'Caio', 'Azul');
-  await expect(host.getByText(/tempo para responder: 10 s/)).toBeVisible();
+  await expect(
+    host.getByRole('list', { name: 'Resumo da sala' }).getByText('10 s por pergunta'),
+  ).toBeVisible();
   const tv = await openTv(host);
   await host.getByRole('button', { name: 'Começar partida' }).click();
 
@@ -59,7 +61,7 @@ test('tempo para responder: contagem em todas as telas e o servidor fecha a perg
   const afterReload = Number(await bia.getByTestId('contagem').getAttribute('data-seconds'));
   expect(afterReload).toBeLessThanOrEqual(tvSeconds);
 
-  await ana.getByLabel('Sua resposta').fill('No meio da roda de samba');
+  await ana.getByLabel('Sua resposta', { exact: true }).fill('No meio da roda de samba');
   await ana.getByRole('button', { name: 'Enviar resposta' }).click();
   await expect(ana.getByText('Resposta enviada!')).toBeVisible();
   // O Caio fecha o celular (sem conexão); a Bia não responde.

@@ -36,6 +36,7 @@ describe('sigilo das visões', () => {
     expect(view.currentQuestion).toEqual({
       index: 0,
       text: 'Pergunta 1?',
+      kind: 'write',
       opensAt: NOW,
       deadline: null,
     });
@@ -48,8 +49,8 @@ describe('sigilo das visões', () => {
     const reveal = buildView(state, 'display').reveal;
     expect(reveal?.question).toBe('Pergunta 1?');
     expect(reveal?.answers).toEqual([
-      { authorId: 'ana', text: 'ana na rodada 0' },
-      { authorId: 'bia', text: 'bia na rodada 0' },
+      { key: 'ana', authorId: 'ana', text: 'ana na rodada 0' },
+      { key: 'bia', authorId: 'bia', text: 'bia na rodada 0' },
     ]);
   });
 

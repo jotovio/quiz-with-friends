@@ -32,19 +32,35 @@ export function topBonus(tiedAtTop: number): number {
 }
 
 /**
- * Votos válidos de cada pergunta, por autor: em resposta enviada, de outro
- * jogador, para um autor ainda na partida.
+ * Votos válidos de cada pergunta, por autor: em resposta enviada, para um autor ainda na
+ * partida, e de outro jogador (a não ser que a sala permita votar na própria resposta).
+ *
+ * Nas perguntas de votação, a escolha de cada jogador já é o voto: conta quantas pessoas
+ * escolheram cada jogador ainda na partida (inclusive quem escolheu a si mesmo, quando a
+ * sala permite).
  */
 export function validVotesByQuestion(state: GameState): Map<string, Map<string, number>> {
   const result = new Map<string, Map<string, number>>();
 
   for (const question of state.questions) {
     const answers = state.answers[question.id] ?? {};
-    const votes = state.votes[question.id] ?? {};
     const received = new Map<string, number>();
 
+    if (question.kind === 'vote') {
+      for (const answer of Object.values(answers)) {
+        if (answer.status !== 'submitted' || !answer.choiceId) continue;
+        if (findPlayer(state, answer.playerId)?.status !== 'active') continue;
+        if (findPlayer(state, answer.choiceId)?.status !== 'active') continue;
+        if (answer.choiceId === answer.playerId && !state.settings.allowSelfVote) continue;
+        received.set(answer.choiceId, (received.get(answer.choiceId) ?? 0) + 1);
+      }
+      result.set(question.id, received);
+      continue;
+    }
+
+    const votes = state.votes[question.id] ?? {};
     for (const [voterId, authorId] of Object.entries(votes)) {
-      if (voterId === authorId) continue;
+      if (voterId === authorId && !state.settings.allowOwnAnswerVote) continue;
       if (answers[authorId]?.status !== 'submitted') continue;
       if (findPlayer(state, authorId)?.status !== 'active') continue;
       received.set(authorId, (received.get(authorId) ?? 0) + 1);

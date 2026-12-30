@@ -4,6 +4,7 @@ import type {
   Actor,
   Command,
   GameErrorCode,
+  GameMode,
   GameSettings,
   GameState,
 } from '../../../shared/game/types';
@@ -18,8 +19,10 @@ export function newGame(
   questionCount = 2,
   settings: Partial<GameSettings> = {},
   questionIntroMs = 0,
+  mode: GameMode = 'classic',
 ): GameState {
   const result = createGame({
+    mode,
     roomCode: 'K7RX4P',
     roomName: 'Churrasco do sábado',
     hostName: 'João',
@@ -86,4 +89,29 @@ export function inReveal(playerIds: string[] = ['ana', 'bia', 'caio'], questionC
     }
   }
   return act(state, host, { type: 'start_reveal' });
+}
+
+/** Gerador previsível (para os testes de sorteio de cartas). */
+export function seeded(seed: number): () => number {
+  let value = seed >>> 0;
+  return () => {
+    value = (value + 0x6d2b79f5) >>> 0;
+    let t = value;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
+  };
+}
+
+/** Como `actAt`, com um sorteio previsível. */
+export function actWith(
+  state: GameState,
+  actor: Actor,
+  command: Command,
+  now: number,
+  random: () => number,
+): GameState {
+  const result = applyCommand(state, actor, command, { now, random });
+  if (!result.ok) throw new Error(`${command.type}: ${result.error.message}`);
+  return result.value;
 }

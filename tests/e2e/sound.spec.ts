@@ -18,10 +18,10 @@ test('sons: a TV é o alto-falante da sala, os celulares tocam só os próprios 
   const context = await browser.newContext({ viewport: { width: 1366, height: 768 } });
   const host = await context.newPage();
   await host.goto('/criar');
-  await host.getByLabel('Nome da sala').fill('Churrasco do sábado');
-  await host.getByLabel('Seu nome').fill('João');
-  await host.getByLabel('Tempo para responder').selectOption('Personalizado');
-  await host.getByLabel('Segundos por pergunta').fill('10');
+  await host.getByLabel('Nome da sala', { exact: true }).fill('Churrasco do sábado');
+  await host.getByLabel('Seu nome', { exact: true }).fill('João');
+  await host.getByLabel('Tempo para responder', { exact: true }).selectOption('Personalizado');
+  await host.getByLabel('Segundos por pergunta', { exact: true }).fill('10');
   await host.getByLabel('Pergunta 1', { exact: true }).fill('Qual o pior presente?');
   await host.getByRole('button', { name: /Criar sala com/ }).click();
   const replace = host.getByRole('button', { name: 'Encerrar e criar esta' });
@@ -45,7 +45,7 @@ test('sons: a TV é o alto-falante da sala, os celulares tocam só os próprios 
   await expect(activate).toBeVisible();
   await activate.click();
   await expect(tv.getByRole('button', { name: 'Som ligado' })).toBeVisible();
-  await tv.getByLabel('Volume').fill('60');
+  await tv.getByLabel('Volume', { exact: true }).fill('60');
 
   await host.getByRole('button', { name: 'Começar partida' }).click();
   await expect.poll(async () => count(await soundLog(tv), 'questionStart')).toBe(1);
@@ -59,7 +59,7 @@ test('sons: a TV é o alto-falante da sala, os celulares tocam só os próprios 
   const box = await tv.getByRole('button', { name: 'Ativar som' }).boundingBox();
   await tv.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
   await expect(tv.getByRole('button', { name: 'Som ligado' })).toBeVisible();
-  await ana.getByLabel('Sua resposta').fill('Meia furada');
+  await ana.getByLabel('Sua resposta', { exact: true }).fill('Meia furada');
   await ana.getByRole('button', { name: 'Enviar resposta' }).click();
   await expect.poll(async () => count(await soundLog(ana), 'answerSent')).toBe(1);
 
@@ -82,7 +82,7 @@ test('sons: a TV é o alto-falante da sala, os celulares tocam só os próprios 
 
   // Voto confirmado toca no celular de quem votou.
   await host.getByRole('button', { name: 'Começar a revelação' }).click();
-  await host.getByRole('button', { name: 'Abrir votação' }).click();
+  await expect(host.getByRole('button', { name: 'Encerrar votação' })).toBeVisible();
   await bia.getByRole('button', { name: /Meia furada/ }).click();
   await bia.getByRole('button', { name: 'Confirmar voto' }).click();
   await expect.poll(async () => count(await soundLog(bia), 'voteConfirmed')).toBe(1);

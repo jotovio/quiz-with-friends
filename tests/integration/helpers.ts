@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { io, type Socket } from 'socket.io-client';
 import type { Stroke } from '../../shared/board';
+import type { ThrowEvent } from '../../shared/game/types';
 import type {
   Ack,
   ClientToServerEvents,
@@ -42,6 +43,8 @@ export class Device {
   /** Quadro como este aparelho o vê, montado só com o que o servidor mandou. */
   strokes = new Map<string, Stroke>();
   snapshots = 0;
+  /** Lançamentos no pódio recebidos por este aparelho. */
+  throws: ThrowEvent[] = [];
   private waiters: Array<() => void> = [];
 
   constructor(port: number) {
@@ -73,6 +76,10 @@ export class Device {
     });
     this.socket.on('board:erased', (ids) => {
       for (const id of ids) this.strokes.delete(id);
+      this.flush();
+    });
+    this.socket.on('podium:throw', (event) => {
+      this.throws.push(event);
       this.flush();
     });
     this.socket.on('session:ended', (reason) => {

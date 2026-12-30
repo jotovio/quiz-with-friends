@@ -33,7 +33,7 @@ test('criar sala, entrar pelo celular e ver o lobby ao vivo', async ({ browser }
   // Apelido repetido, mesmo sem acento e em minúsculas, é recusado.
   const intruso = await phone(browser);
   await intruso.goto(`/entrar/${roomCode}`);
-  await intruso.getByLabel('Seu apelido').fill('ana');
+  await intruso.getByLabel('Seu apelido', { exact: true }).fill('ana');
   await intruso.getByRole('button', { name: 'Entrar no lobby' }).click();
   await expect(intruso.getByRole('alert')).toHaveText(/Já tem alguém com esse apelido/);
 
@@ -56,15 +56,15 @@ test('criar sala, entrar pelo celular e ver o lobby ao vivo', async ({ browser }
   }
   await expect(tv.getByText('Qual seria o pior nome para um cachorro?')).toBeVisible();
 
-  // Quem chega atrasado não entra.
+  // Quem chega atrasado entra esperando a próxima rodada.
   await intruso.goto(`/entrar/${roomCode}`);
-  await expect(intruso.getByRole('heading', { name: 'A partida já começou' })).toBeVisible();
+  await expect(intruso.getByTestId('entrada-no-meio')).toBeVisible();
 });
 
 test('código errado mostra aviso claro', async ({ browser }) => {
   const page = await phone(browser);
   await page.goto('/');
-  await page.getByLabel('Digite o código que aparece na TV:').fill('ZZZZZZ');
+  await page.getByLabel('Digite o código que aparece na TV:', { exact: true }).fill('ZZZZZZ');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Sala não encontrada' })).toBeVisible();
 });

@@ -11,6 +11,8 @@
   --font-hand: 'Gochi Hand', 'Comic Sans MS', cursive;
   --font-body: 'Patrick Hand', 'Comic Sans MS', cursive;
 
+  /* Telas bem largas (TV, monitor grande): os quatro modos lado a lado na tela inicial. */
+  --breakpoint-3xl: 106rem;
   --color-paper: #fffdf6;
   --color-paper-line: #cfe0f2;
   --color-paper-margin: #f2a0a0;
@@ -27,7 +29,28 @@
   --color-crayon-yellow: #f7c631;
   --color-crayon-orange: #f59e2b;
   --color-crayon-purple: #8a5cd1;
+  /* Roxo mais escuro para botões com texto branco (contraste acima de 4,5:1). */
+  --color-crayon-purple-deep: #7548c4;
+  /* Verde mais escuro para botões com texto branco (contraste acima de 4,5:1). */
+  --color-crayon-green-deep: #24774a;
   --color-crayon-pink: #ec6fa9;
+  /* Escurecidos dos botões ao passar o mouse. */
+  --color-crayon-red-hover: #c43325;
+  --color-crayon-blue-hover: #295fae;
+  --color-crayon-green-hover: #1d663e;
+  --color-crayon-purple-hover: #6c41b4;
+
+  /* Papéis coloridos (modos, grupos, cartões e pódio). */
+  --color-lilac: #f4e9ff;
+  --color-mint: #e4f6e8;
+  --color-mint-soft: #e3f4e8;
+  --color-rose: #fde2ec;
+  --color-stone: #f1eee6;
+  --color-silver: #dce4ee;
+  --color-bronze: #f3c9a0;
+  /* Avisos (sem conexão, atenção): laranja escuro, legível no papel. */
+  --color-warn: #a35e00;
+  --color-warn-deep: #8a4f00;
 
   --radius-sketch: 18px 24px 16px 22px;
   --shadow-sticker: 4px 4px 0 var(--color-ink);
@@ -48,15 +71,47 @@
     min-height: 100dvh;
   }
 
+  /*
+   * Nenhum texto fica encostado à esquerda ou à direita. Frases curtas, títulos, rótulos e
+   * botões ficam no centro (com as linhas equilibradas); textos corridos mais longos usam a
+   * classe .corrido: justificados, como "Justificar" no Word, com a última linha no centro.
+   */
+  body {
+    text-align: center;
+    text-wrap: pretty;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  legend,
+  label,
+  button,
+  a {
+    text-wrap: balance;
+  }
+
+  input,
+  select,
+  textarea {
+    text-align: center;
+    text-align-last: center;
+  }
+
+  legend {
+    margin-inline: auto;
+  }
+
   body {
     margin: 0;
     font-family: var(--font-body);
     color: var(--color-ink);
-    background-color: var(--color-paper);
-    background-image: repeating-linear-gradient(
-      var(--color-paper) 0 calc(var(--line-gap) - 2px),
-      var(--color-paper-line) calc(var(--line-gap) - 2px) var(--line-gap)
-    );
+    /* A superfície da página vem do tema (veja "Temas visuais" abaixo). */
+    background-color: var(--surface-color);
+    background-image: var(--surface-image);
+    background-size: var(--surface-size, auto);
+    box-shadow: var(--surface-frame, none);
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
   }
@@ -69,12 +124,171 @@
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-crayon-blue);
+    outline: 3px solid var(--focus-color);
     outline-offset: 3px;
+  }
+
+  /*
+   * Temas visuais. O jogo continua feito de papéis (perguntas, cartas, bilhetes, botões); o tema
+   * troca a superfície onde eles ficam: a folha do caderno, a lousa, o papel pardo ou a planta
+   * azul. Cada tema define a superfície e a "tinta" de quem escreve direto nela. Todo papel
+   * (fundo branco, post-it, cartões coloridos, botões, campos e janelas) volta para a tinta do
+   * caderno, para o texto continuar escuro sobre o papel claro em qualquer tema.
+   */
+  :root,
+  [data-theme-preview='notebook'] {
+    --surface-color: var(--color-paper);
+    --surface-image: repeating-linear-gradient(
+      var(--color-paper) 0 calc(var(--line-gap) - 2px),
+      var(--color-paper-line) calc(var(--line-gap) - 2px) var(--line-gap)
+    );
+    --focus-color: var(--color-crayon-blue);
+    --surface-frame: none;
+    --surface-size: auto;
+  }
+
+  /* A prévia do caderno usa a tinta do caderno, mesmo com outro tema na página. */
+  [data-theme-preview='notebook'] {
+    --color-ink: #2b2a33;
+    --color-ink-soft: #5e5a66;
+    --color-paper-margin: #f2a0a0;
+    --color-crayon-red: #d93a2b;
+    --color-crayon-blue: #2f6bc2;
+  }
+
+  /* Prévia de um tema (na escolha do tema): a mesma superfície, num quadradinho. */
+  [data-theme-preview] {
+    color: var(--color-ink);
+    background-color: var(--surface-color);
+    background-image: var(--surface-image);
+    background-size: var(--surface-size, auto);
+    box-shadow: var(--surface-frame, none);
+  }
+
+  /* Quadro-negro: lousa verde com marcas leves de giz e moldura de madeira. */
+  html[data-theme='chalkboard'],
+  [data-theme-preview='chalkboard'] {
+    --surface-color: #2e3d35;
+    --surface-image:
+      radial-gradient(ellipse 60% 40% at 18% 22%, rgb(255 255 255 / 0.06), transparent 70%),
+      radial-gradient(ellipse 50% 35% at 82% 68%, rgb(255 255 255 / 0.05), transparent 70%),
+      radial-gradient(ellipse 40% 25% at 55% 95%, rgb(255 255 255 / 0.04), transparent 70%);
+    --surface-frame:
+      inset 0 0 0 clamp(6px, 0.8vw, 14px) #7a5534, inset 0 0 0 clamp(8px, 1vw, 17px) #5c3f26;
+    --surface-size: auto;
+    --color-ink: #f4f1e6;
+    --color-ink-soft: #c5cfc8;
+    --color-ink-green: #9be2b4;
+    --color-paper-margin: rgb(244 241 230 / 0.25);
+    --color-crayon-red: #ff9a8b;
+    --color-crayon-blue: #9cc3ff;
+    --color-crayon-green: #8fe0ad;
+    --color-crayon-purple: #d3b8ff;
+    --color-warn: #ffc56b;
+    --color-warn-deep: #ffc56b;
+    --focus-color: #f7c631;
+  }
+
+  /* Papel kraft: papel pardo com fibras discretas e tinta escura. */
+  html[data-theme='kraft'],
+  [data-theme-preview='kraft'] {
+    --surface-color: #d6b68b;
+    --surface-image:
+      repeating-linear-gradient(0deg, rgb(255 255 255 / 0.05) 0 2px, transparent 2px 7px),
+      repeating-linear-gradient(90deg, rgb(90 60 30 / 0.04) 0 1px, transparent 1px 9px),
+      repeating-linear-gradient(
+        transparent 0 calc(var(--line-gap) - 2px),
+        rgb(90 60 30 / 0.12) calc(var(--line-gap) - 2px) var(--line-gap)
+      );
+    --surface-frame: none;
+    --surface-size: auto;
+    --color-ink: #2a1f17;
+    --color-ink-soft: #4a3727;
+    --color-ink-green: #16502e;
+    --color-paper-margin: rgb(125 26 16 / 0.35);
+    --color-crayon-red: #7d1a10;
+    --color-crayon-blue: #173f7d;
+    --color-crayon-green: #16502e;
+    --color-crayon-purple: #4f2889;
+    --color-warn: #6b3f00;
+    --color-warn-deep: #6b3f00;
+  }
+
+  /* Planta azul: azul de projeto, com a grade fina e a grade maior em branco. */
+  html[data-theme='blueprint'],
+  [data-theme-preview='blueprint'] {
+    --surface-color: #1d4b86;
+    --surface-image:
+      linear-gradient(rgb(255 255 255 / 0.2) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.2) 1px, transparent 1px),
+      linear-gradient(rgb(255 255 255 / 0.08) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.08) 1px, transparent 1px);
+    --surface-size:
+      calc(var(--line-gap) * 4) calc(var(--line-gap) * 4),
+      calc(var(--line-gap) * 4) calc(var(--line-gap) * 4), var(--line-gap) var(--line-gap),
+      var(--line-gap) var(--line-gap);
+    --surface-frame: none;
+    --color-ink: #ffffff;
+    --color-ink-soft: #d4e2f5;
+    --color-ink-green: #b7f5cc;
+    --color-paper-margin: rgb(255 255 255 / 0.35);
+    --color-crayon-red: #ffb3a8;
+    --color-crayon-blue: #bfe0ff;
+    --color-crayon-green: #a8f0c1;
+    --color-crayon-purple: #e2ccff;
+    --color-warn: #ffd28a;
+    --color-warn-deep: #ffd28a;
+    --focus-color: #f7c631;
+  }
+
+  /*
+   * Papéis voltam para a tinta do caderno em qualquer tema. Vale para o próprio papel e tudo
+   * que está escrito nele (as variáveis passam para os filhos).
+   */
+  html[data-theme]
+    :is(
+      [class*='bg-white'],
+      [class*='bg-paper'],
+      [class*='bg-postit'],
+      [class*='bg-sky'],
+      [class*='bg-lilac'],
+      [class*='bg-mint'],
+      [class*='bg-rose'],
+      [class*='bg-stone'],
+      [class*='bg-silver'],
+      [class*='bg-bronze'],
+      [class*='bg-crayon'],
+      [class*='bg-ink'],
+      [data-paper],
+      dialog,
+      input,
+      textarea,
+      select
+    ) {
+    --color-ink: #2b2a33;
+    --color-ink-soft: #5e5a66;
+    --color-ink-green: #1f6a3f;
+    --color-crayon-red: #d93a2b;
+    --color-crayon-blue: #2f6bc2;
+    --color-crayon-green: #2e8c55;
+    --color-crayon-purple: #8a5cd1;
+    --color-warn: #a35e00;
+    --color-warn-deep: #8a4f00;
+    --focus-color: #2f6bc2;
+    color: var(--color-ink);
   }
 }
 
 @layer components {
+  /* Texto corrido: justificado, com hifenização em português e a última linha no centro. */
+  .corrido,
+  .corrido p {
+    text-align: justify;
+    text-align-last: center;
+    hyphens: auto;
+    -webkit-hyphens: auto;
+  }
+
   /* Linha vermelha da margem do caderno. */
   .paper-margin::before {
     content: '';
@@ -149,6 +363,18 @@
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+/* Entrada das explicações do "i": sem crescer além do tamanho final, para nunca passar da borda. */
+.tip-in {
+  animation: tip-in 160ms ease-out both;
+}
+
+@keyframes tip-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
   }
 }
 
@@ -244,7 +470,15 @@
  *   50% a 88%: Transformar (número e barra vão para o cabeçalho);
  *   62% a 100%: o resto da tela aparece.
  */
+/* Uma "folha nova" da superfície do tema (no caderno, a folha pautada; na lousa, a lousa). */
 .paper-sheet {
+  background-color: var(--surface-color);
+  background-image: var(--surface-image);
+  background-size: var(--surface-size, auto);
+}
+
+/* Folha de caderno de verdade em qualquer tema (o quadro de desenho). */
+.notebook-sheet {
   background-color: var(--color-paper);
   background-image: repeating-linear-gradient(
     var(--color-paper) 0 calc(var(--line-gap) - 2px),
@@ -457,5 +691,137 @@
   .truncate {
     padding-block: 0.16em;
     margin-block: -0.16em;
+  }
+}
+
+/*
+ * Destaque do vencedor de cada pergunta: a resposta cresce um pouco e brilha por alguns
+ * segundos (o tempo do destaque no servidor); as outras continuam visíveis, mais apagadas.
+ * Com movimento reduzido, fica só o brilho parado.
+ */
+.result-winner {
+  position: relative;
+  z-index: 1;
+  scale: 1.05;
+  box-shadow:
+    4px 4px 0 var(--color-ink),
+    0 0 0 4px var(--color-crayon-yellow),
+    0 0 36px 10px rgb(247 198 49 / 0.75);
+  transition: scale 400ms cubic-bezier(0.2, 0.9, 0.3, 1.3);
+  animation: result-glow 1.5s ease-in-out 3;
+}
+
+.result-dim {
+  opacity: 0.55;
+  scale: 0.97;
+  filter: saturate(0.6);
+  transition:
+    opacity 400ms ease,
+    scale 400ms ease;
+}
+
+@keyframes result-glow {
+  0%,
+  100% {
+    box-shadow:
+      4px 4px 0 var(--color-ink),
+      0 0 0 4px var(--color-crayon-yellow),
+      0 0 24px 6px rgb(247 198 49 / 0.55);
+  }
+  50% {
+    box-shadow:
+      4px 4px 0 var(--color-ink),
+      0 0 0 6px var(--color-crayon-yellow),
+      0 0 56px 18px rgb(247 198 49 / 0.95);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .result-winner {
+    animation: none;
+    transition: none;
+  }
+  .result-dim {
+    transition: none;
+  }
+}
+
+/* No celular, o destaque cresce menos, para não encostar nas bordas da tela. */
+.result-winner.result-soft {
+  scale: 1.02;
+}
+
+/*
+ * Tomates no pódio. A mancha aparece de uma vez (como um "splash"), os pingos escorrem para
+ * baixo e tudo some sozinho depois de alguns segundos. A mancha fica presa à área do alvo.
+ */
+.throw-impact {
+  animation-name: throw-fade;
+  animation-fill-mode: forwards;
+  animation-timing-function: ease-in;
+}
+
+.throw-splat {
+  transform-origin: 50% 50%;
+  animation: throw-splash 160ms ease-out both;
+}
+
+.throw-drip {
+  opacity: 0.9;
+  transform-origin: top;
+  animation: throw-drip 1600ms cubic-bezier(0.4, 0, 0.7, 1) both;
+}
+
+@keyframes throw-splash {
+  from {
+    transform: scale(0.2);
+    opacity: 0.4;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes throw-drip {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes throw-fade {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Alvos do pódio quando o jogador está com o tomate na mão. */
+.throw-target {
+  border-radius: 9999px;
+  outline: 3px dashed var(--color-crayon-red);
+  outline-offset: 4px;
+  animation: throw-target 1100ms ease-in-out infinite;
+}
+
+.throw-target:hover,
+.throw-target:focus-visible {
+  outline-style: solid;
+  scale: 1.06;
+}
+
+@keyframes throw-target {
+  50% {
+    outline-offset: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .throw-splat,
+  .throw-drip,
+  .throw-target {
+    animation: none;
   }
 }

@@ -29,15 +29,15 @@ export function PhoneShell({ roomCode, children, footer, hostOnline, hostName }:
       {!hostOnline && (
         <p
           role="status"
-          className="m-0 rounded-2xl border-2 border-dashed border-[#A35E00] bg-white px-4 py-2 text-lg text-[#8A4F00]"
+          className="m-0 rounded-2xl border-2 border-dashed border-warn bg-white px-4 py-2 text-lg text-warn-deep"
         >
-          {hostName} saiu por um instante. A partida continua quando ele voltar.
+          {hostName} saiu por um instante. A partida continua assim que voltar.
         </p>
       )}
 
       {children}
 
-      <footer className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-2">
+      <footer className="mt-auto flex flex-wrap items-center justify-center gap-3 pt-2">
         <ConnectionSticker status={connection} />
         <SoundControl compact />
         {footer}

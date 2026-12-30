@@ -31,7 +31,7 @@ test('as telas principais passam na verificação de acessibilidade', async ({ b
 
   const editor = await phone(browser);
   await editor.goto('/criar');
-  await editor.getByLabel('Tempo para responder').selectOption('Personalizado');
+  await editor.getByLabel('Tempo para responder', { exact: true }).selectOption('Personalizado');
   await expectAccessible(editor, 'editor com tempo personalizado no celular');
   await editor.getByRole('button', { name: 'Importar sala' }).click();
   await expectAccessible(editor, 'janela de importar no celular');
@@ -59,19 +59,19 @@ test('as telas principais passam na verificação de acessibilidade', async ({ b
   await host.getByRole('button', { name: 'Começar partida' }).click();
   await expect(ana.getByRole('heading', { name: Q1 })).toBeVisible();
   // Medido depois da abertura da pergunta, com a tela já completa.
-  await expect(ana.getByLabel('Sua resposta')).toBeEnabled();
+  await expect(ana.getByLabel('Sua resposta', { exact: true })).toBeEnabled();
   await expectAccessible(ana, 'resposta no celular');
   await expectAccessible(tv, 'pergunta na TV');
-  await ana.getByLabel('Sua resposta').fill('Imposto de Renda');
+  await ana.getByLabel('Sua resposta', { exact: true }).fill('Imposto de Renda');
   await ana.getByRole('button', { name: 'Enviar resposta' }).click();
   await expectAccessible(tv, 'pergunta na TV');
   await expectAccessible(host, 'pergunta no console');
 
-  await bia.getByLabel('Sua resposta').fill('Wi-Fi da vizinha');
+  await bia.getByLabel('Sua resposta', { exact: true }).fill('Wi-Fi da vizinha');
   await bia.getByRole('button', { name: 'Enviar resposta' }).click();
   await host.getByRole('button', { name: 'Começar a revelação' }).click();
-  await host.getByRole('button', { name: 'Abrir votação' }).click();
-  await expect(ana.getByRole('heading', { name: 'Qual é a mais engraçada?' })).toBeVisible();
+  await expect(host.getByRole('button', { name: 'Encerrar votação' })).toBeVisible();
+  await expect(ana.getByRole('heading', { name: 'Qual foi a melhor resposta?' })).toBeVisible();
   await expectAccessible(ana, 'votação no celular');
   await expectAccessible(tv, 'revelação na TV');
 
@@ -83,7 +83,7 @@ test('as telas principais passam na verificação de acessibilidade', async ({ b
   await expect(tv.getByText(/Campeões?!/)).toBeVisible({ timeout: 20_000 });
   await expectAccessible(tv, 'pódio na TV');
 
-  await host.getByRole('button', { name: 'Ver ranking completo' }).click();
+  await host.getByRole('button', { name: 'Ver lista completa' }).click();
   await expect(ana.getByRole('heading', { name: /lugar/ })).toBeVisible();
   await expectAccessible(ana, 'resultado no celular');
   await expectAccessible(tv, 'ranking na TV');

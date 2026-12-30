@@ -39,7 +39,7 @@ test('abertura das perguntas: Cobrir e Transformar em sincronia, sem recomeçar 
   await tv.screenshot({ path: `${SCREENS}/50-tv-abertura-numero.png` });
 
   // Enquanto a pergunta não abre, o celular não deixa responder.
-  await expect(ana.getByLabel('Sua resposta')).toBeDisabled();
+  await expect(ana.getByLabel('Sua resposta', { exact: true })).toBeDisabled();
 
   // A TV recarrega no meio da abertura e continua do ponto certo, sem recomeçar.
   await tv.reload();
@@ -51,8 +51,8 @@ test('abertura das perguntas: Cobrir e Transformar em sincronia, sem recomeçar 
   // Depois da abertura, o número está no cabeçalho, e o celular libera a resposta.
   const settled = await numberCenter(tv);
   expect(settled.y).toBeLessThan(0.2);
-  await expect(ana.getByLabel('Sua resposta')).toBeEnabled();
-  await expect(ana.getByLabel('Sua resposta')).toBeFocused();
+  await expect(ana.getByLabel('Sua resposta', { exact: true })).toBeEnabled();
+  await expect(ana.getByLabel('Sua resposta', { exact: true })).toBeFocused();
   await tv.screenshot({ path: `${SCREENS}/51-tv-abertura-final.png` });
 
   // Próxima pergunta: a folha nova cobre a anterior, que fica embaixo por um instante.
@@ -60,14 +60,14 @@ test('abertura das perguntas: Cobrir e Transformar em sincronia, sem recomeçar 
     [ana, 'Trânsito de foguetes'],
     [bia, 'O gato sentou no teclado'],
   ] as const) {
-    await page.getByLabel('Sua resposta').fill(text);
+    await page.getByLabel('Sua resposta', { exact: true }).fill(text);
     await page.getByRole('button', { name: 'Enviar resposta' }).click();
   }
   await expect(tv.locator('[inert]')).toBeAttached();
   await tv.screenshot({ path: `${SCREENS}/52-tv-cobrir.png` });
   await expect(tv.getByRole('heading', { name: Q2 })).toBeAttached();
   await expect(tv.locator('[inert]')).toHaveCount(0, { timeout: 3_000 });
-  await expect(ana.getByLabel('Sua resposta')).toBeEnabled({ timeout: 5_000 });
+  await expect(ana.getByLabel('Sua resposta', { exact: true })).toBeEnabled({ timeout: 5_000 });
 });
 
 test('com movimento reduzido, a pergunta aparece direto, sem animação', async ({ browser }) => {
@@ -91,5 +91,5 @@ test('com movimento reduzido, a pergunta aparece direto, sem animação', async 
   );
   expect(animations).toBe(0);
   // O tempo para abrir é o mesmo para todos: só a animação some.
-  await expect(ana.getByLabel('Sua resposta')).toBeEnabled({ timeout: 5_000 });
+  await expect(ana.getByLabel('Sua resposta', { exact: true })).toBeEnabled({ timeout: 5_000 });
 });

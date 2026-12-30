@@ -5,7 +5,7 @@
  */
 import type { z } from 'zod';
 import type { Stroke, StrokePoints, StrokeStart } from './board';
-import type { GameError, Phase } from './game/types';
+import type { GameError, Phase, ThemeId, ThrowEvent } from './game/types';
 import type { GameView } from './game/views';
 import type {
   createRoomSchema,
@@ -55,6 +55,11 @@ export interface RoomUpdate {
   serverTime: number;
   /** Só para o administrador e a tela: token da tela separada da TV. */
   displayToken: string | null;
+  /**
+   * Só para o administrador, quando ele também joga: código do link para entrar como jogador
+   * (no celular ou em outra aba).
+   */
+  hostJoinKey: string | null;
 }
 
 export type SessionEndReason = 'kicked' | 'left' | 'room_closed' | 'invalid';
@@ -79,6 +84,8 @@ export interface ServerToClientEvents {
   'board:end': (id: string) => void;
   /** Traços apagados pelo próprio autor. */
   'board:erased': (ids: string[]) => void;
+  /** Alguém lançou um tomate (ou outra coisa) no pódio: todos animam o mesmo lançamento. */
+  'podium:throw': (event: ThrowEvent) => void;
 }
 
 export interface ClientToServerEvents {
@@ -106,6 +113,11 @@ export interface ClientToServerEvents {
   ) => void;
   /** Pede o quadro inteiro de novo. */
   'board:sync': (ack: (strokes: Stroke[]) => void) => void;
+  /** Lança um tomate em alguém do pódio (só jogadores; o objeto é sorteado pelo servidor). */
+  'podium:throw': (
+    input: { targetId: string },
+    ack: (result: Ack<{ throw: ThrowEvent }>) => void,
+  ) => void;
   /** Liga este aparelho a uma sessão existente (depois de conectar ou reconectar). */
   'session:resume': (
     credentials: Credentials,
@@ -131,5 +143,10 @@ export interface RoomSummary {
   phase: Phase;
   playerCount: number;
   maxPlayers: number;
+  /** Ainda cabe gente (com a partida em andamento, quem entra espera a próxima pergunta). */
   acceptingPlayers: boolean;
+  /** A partida já começou: quem entrar agora espera. */
+  inProgress: boolean;
+  /** Tema da sala, para a tela de entrada já aparecer com ele. */
+  theme: ThemeId;
 }

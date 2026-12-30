@@ -96,7 +96,7 @@ describe('sala cheia', () => {
     // Votação: cada um vota numa resposta diferente da própria, todos ao mesmo tempo.
     for (let round = 0; round < QUESTIONS.length; round += 1) {
       await host.until(
-        (d) => d.last?.view.phase === 'revealing' && d.last.view.questionIndex === round,
+        (d) => d.last?.view.phase === 'voting' && d.last.view.questionIndex === round,
       );
       expect(host.last?.view.reveal?.answers).toHaveLength(PLAYERS);
       await hostStep(host, 'open_voting');

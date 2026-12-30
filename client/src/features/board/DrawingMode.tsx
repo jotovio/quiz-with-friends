@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { lockScroll } from '../../ui/scrollLock';
 import {
   BOARD_COLORS,
   BOARD_LIMITS,
@@ -54,6 +55,9 @@ export function DrawingMode({ playerId, onClose }: DrawingModeProps) {
   const [width, setWidth] = useState<BoardWidthId>('medio');
   const [message, setMessage] = useState<string | null>(null);
   const mine = boardStore.ownIds(playerId);
+
+  // O quadro cobre a tela inteira: a página de trás não rola enquanto ele está aberto.
+  useEffect(() => lockScroll(), []);
 
   // Redesenha quando o quadro muda (traços de qualquer pessoa).
   useEffect(() => {
@@ -240,7 +244,8 @@ export function DrawingMode({ playerId, onClose }: DrawingModeProps) {
       role="dialog"
       aria-modal="true"
       aria-label="Quadro de desenho da sala"
-      className="paper-sheet fixed inset-0 z-[60] flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+      data-paper
+      className="notebook-sheet fixed inset-0 z-[60] flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
     >
       <div className="flex items-center justify-between gap-3 px-4 pt-3">
         <p className="m-0 text-lg leading-snug text-ink-soft">
@@ -249,7 +254,7 @@ export function DrawingMode({ playerId, onClose }: DrawingModeProps) {
         <button
           type="button"
           onClick={onClose}
-          className={`${tool} shrink-0 bg-crayon-red text-white`}
+          className={`${tool} shrink-0 bg-crayon-blue text-white`}
         >
           Voltar à sala
         </button>

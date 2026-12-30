@@ -47,8 +47,8 @@ errado (modelo do celular, navegador e o que aconteceu).
 
 ## Resultado
 
-- [ ] O pódio escurece a TV, os holofotes revelam o 3º, o 2º e, depois do rufar, o campeão com
-      papel picado.
+- [ ] O pódio mostra o 3º e o 2º; na vez do campeão, a TV escurece, dois círculos de luz passeiam
+      durante o rufar e ele aparece com papel picado.
 - [ ] Recarregar a TV no meio do pódio continua do ponto certo.
 - [ ] Cada celular mostra a colocação certa, os pontos e a resposta mais votada.
 - [ ] "Jogar de novo" leva todos de volta ao lobby sem precisar escanear de novo.

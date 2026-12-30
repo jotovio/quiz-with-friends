@@ -3,6 +3,15 @@ import { APP_NAME } from '../config';
 import { LIMITS } from '../game/limits';
 import { textLength } from '../game/text';
 import { ANSWER_TIME_MAX_SEC, ANSWER_TIME_MIN_SEC } from '../game/timing';
+import type {
+  ContentRating,
+  GameMode,
+  PackId,
+  QuestionKind,
+  ShuffleOrder,
+  ThemeId,
+} from '../game/types';
+import { findBankQuestion } from '../questions/catalog';
 
 /*
  * Formato .quizpack: a configuração de uma sala (perguntas e opções) salva num
@@ -20,12 +29,23 @@ import { ANSWER_TIME_MAX_SEC, ANSWER_TIME_MIN_SEC } from '../game/timing';
  */
 
 export const QUIZPACK_FORMAT = 'quizpack';
-export const QUIZPACK_VERSION = 2;
+export const QUIZPACK_VERSION = 7;
 export const QUIZPACK_MAX_BYTES = 256 * 1024;
 export const QUIZPACK_EXTENSION = '.quizpack';
 
+/** Uma pergunta da configuração: texto, tipo, classificação e, se veio do banco, a origem. */
+export interface ConfigQuestion {
+  text: string;
+  kind: QuestionKind;
+  rating: ContentRating;
+  /** Identificador no banco de perguntas; ausente nas escritas pelo administrador. */
+  bankId?: string;
+}
+
 /** Configuração da sala como fica no editor. */
 export interface RoomConfig {
+  /** Modo de jogo da sala. */
+  mode: GameMode;
   name: string;
   hostName: string;
   settings: {
@@ -34,10 +54,39 @@ export interface RoomConfig {
     allowEditAnswer: boolean;
     /** Segundos para responder cada pergunta; null é sem limite. */
     answerTimeLimitSec: number | null;
+    votingTiming: 'end' | 'each';
+    cardRating: 'normal' | 'adult';
+    resetHandEachQuestion: boolean;
+    handResetLimit: number | null;
+    /** Perguntas de escrita: autores escondidos até o resultado de cada pergunta. */
+    anonymousAnswers: boolean;
+    /** Votação anônima: só a contagem de quem já votou sai do servidor. */
+    anonymousVotes: boolean;
+    /** Perguntas de votação: escolher a si mesmo. */
+    allowSelfVote: boolean;
+    /** Perguntas de escrita e de cartas: votar na própria resposta. */
+    allowOwnAnswerVote: boolean;
+    /** Embaralhar a ordem das perguntas a cada partida. */
+    shuffleOrder: ShuffleOrder;
+    /** Quantidade de perguntas desejada na montagem (null: sem meta). */
+    questionTarget: number | null;
+    /** Tema visual da partida. */
+    theme: ThemeId;
+    /** O administrador também joga. */
+    hostPlays: boolean;
+    /** Pacotes do banco escolhidos (vazio: todos). */
+    packs: PackId[];
   };
-  /** Textos das perguntas, na ordem, exatamente como foram digitados. */
-  questions: string[];
+  /** Perguntas, na ordem, com os textos exatamente como foram digitados. */
+  questions: ConfigQuestion[];
 }
+
+/** Tipo das perguntas de cada modo (o Personalizado mistura os três). */
+const MODE_KIND: Partial<Record<string, QuestionKind>> = {
+  classic: 'write',
+  likely: 'vote',
+  cards: 'cards',
+};
 
 export interface QuizpackInfo {
   exportedAt: string;
@@ -75,6 +124,16 @@ const questionSchema = z
       required: true,
       multiline: true,
     }),
+    kind: z.enum(['write', 'cards', 'vote'], {
+      error: 'O tipo da pergunta precisa ser escrita, cartas ou votação.',
+    }),
+    rating: z.enum(['normal', 'adult'], {
+      error: 'A classificação da pergunta precisa ser normal ou +18.',
+    }),
+    bankId: z
+      .string({ error: 'A origem da pergunta no banco é inválida.' })
+      .regex(/^[wcv][na]\d{3}$/, 'A origem da pergunta no banco é inválida.')
+      .optional(),
   })
   .strict();
 
@@ -93,6 +152,9 @@ export const quizpackSchema = z
       .strict(),
     room: z
       .object({
+        mode: z.enum(['classic', 'likely', 'cards', 'custom'], {
+          error: 'Modo de jogo desconhecido.',
+        }),
         name: boundedText(LIMITS.roomNameMaxLength, 'O nome da sala', {
           required: false,
           multiline: false,
@@ -130,6 +192,58 @@ export const quizpackSchema = z
                 `O tempo para responder pode ser de no máximo ${ANSWER_TIME_MAX_SEC} segundos.`,
               )
               .nullable(),
+            votingTiming: z.enum(['end', 'each'], { error: 'Momento da votação inválido.' }),
+            cardRating: z.enum(['normal', 'adult'], { error: 'Modalidade das cartas inválida.' }),
+            resetHandEachQuestion: z.boolean({
+              error: 'A opção de reiniciar as cartas precisa ser sim ou não.',
+            }),
+            handResetLimit: z
+              .number({ error: 'O limite de reinicializações precisa ser um número.' })
+              .int()
+              .min(0)
+              .max(3, 'O limite de reinicializações pode ser no máximo 3.')
+              .nullable(),
+            anonymousAnswers: z.boolean({
+              error: 'A opção de respostas anônimas precisa ser sim ou não.',
+            }),
+            anonymousVotes: z.boolean({
+              error: 'A opção de votação anônima precisa ser sim ou não.',
+            }),
+            allowSelfVote: z.boolean({
+              error: 'A opção de votar em si mesmo precisa ser sim ou não.',
+            }),
+            allowOwnAnswerVote: z.boolean({
+              error: 'A opção de votar na própria resposta precisa ser sim ou não.',
+            }),
+            shuffleOrder: z.enum(['off', 'bank', 'all'], {
+              error: 'A opção de embaralhar as perguntas é inválida.',
+            }),
+            questionTarget: z
+              .number({ error: 'A quantidade de perguntas precisa ser um número.' })
+              .int('A quantidade de perguntas precisa ser um número inteiro.')
+              .min(1, 'A quantidade de perguntas precisa ser pelo menos 1.')
+              .max(
+                LIMITS.maxQuestions,
+                `A quantidade de perguntas pode ser no máximo ${LIMITS.maxQuestions}.`,
+              )
+              .nullable(),
+            theme: z.enum(['notebook', 'chalkboard', 'kraft', 'blueprint'], {
+              error: 'O tema visual da sala é inválido.',
+            }),
+            hostPlays: z.boolean({
+              error: 'A opção "Eu também vou jogar" precisa ser sim ou não.',
+            }),
+            packs: z
+              .array(
+                z.enum(['geral', 'amigos', 'familia', 'faculdade', 'trabalho'], {
+                  error: 'Um dos pacotes de perguntas é inválido.',
+                }),
+              )
+              .max(10)
+              .refine(
+                (packs) => new Set(packs).size === packs.length,
+                'Os pacotes de perguntas estão repetidos.',
+              ),
           })
           .strict(),
         questions: z
@@ -147,9 +261,64 @@ export const quizpackSchema = z
             });
           }),
       })
-      .strict(),
+      .strict()
+      .superRefine((room, context) => {
+        // Fora do Personalizado, todas as perguntas têm o tipo do modo.
+        const fixed = MODE_KIND[room.mode];
+        room.questions.forEach((question, index) => {
+          if (fixed && question.kind !== fixed) {
+            context.addIssue({
+              code: 'custom',
+              path: ['questions', index, 'kind'],
+              message: 'O tipo da pergunta não combina com o modo de jogo da sala.',
+            });
+          }
+        });
+        // A mesma pergunta do banco não pode aparecer duas vezes, e o texto, o tipo e a
+        // classificação de uma pergunta do banco têm de ser os originais.
+        const seen = new Set<string>();
+        room.questions.forEach((question, index) => {
+          if (question.bankId === undefined) return;
+          if (seen.has(question.bankId)) {
+            context.addIssue({
+              code: 'custom',
+              path: ['questions', index, 'bankId'],
+              message: 'A mesma pergunta do banco aparece duas vezes.',
+            });
+          }
+          seen.add(question.bankId);
+          if (!matchesBank(question)) {
+            context.addIssue({
+              code: 'custom',
+              path: ['questions', index, 'text'],
+              message: 'A pergunta diz ser do banco, mas não é igual à original.',
+            });
+          }
+        });
+        // A lista não passa da quantidade desejada.
+        const target = room.settings.questionTarget;
+        if (target !== null && room.questions.length > target) {
+          context.addIssue({
+            code: 'custom',
+            path: ['settings', 'questionTarget'],
+            message: `O arquivo tem ${room.questions.length} perguntas, mais do que a quantidade desejada (${target}).`,
+          });
+        }
+      }),
   })
   .strict();
+
+/** A pergunta é igual à do banco que ela diz ser (texto, tipo e classificação). */
+function matchesBank(question: Record<string, unknown> | ConfigQuestion): boolean {
+  const original =
+    typeof question.bankId === 'string' ? findBankQuestion(question.bankId) : undefined;
+  return (
+    original !== undefined &&
+    original.text === question.text &&
+    original.kind === question.kind &&
+    original.rating === question.rating
+  );
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -161,6 +330,114 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * estiver estranha, a migração não mexe nela e o esquema recusa o arquivo depois.
  */
 const MIGRATIONS: Record<number, (input: Record<string, unknown>) => Record<string, unknown>> = {
+  // Versão 7: tema visual (o caderno de sempre), administrador que também joga (desligado,
+  // como antes) e pacotes do banco (todos).
+  6: (input) => {
+    const room = input.room;
+    if (!isRecord(room) || !isRecord(room.settings)) return { ...input, version: 7 };
+    return {
+      ...input,
+      version: 7,
+      room: {
+        ...room,
+        settings: { ...room.settings, theme: 'notebook', hostPlays: false, packs: [] },
+      },
+    };
+  },
+  // Versão 6: votação anônima (desligada, como antes). Na 1.5.0 dava para mudar a
+  // classificação de uma pergunta do banco ou ficar com mais perguntas do que a quantidade
+  // desejada; essas perguntas viram perguntas próprias e a quantidade acompanha a lista,
+  // para nada se perder na importação.
+  5: (input) => {
+    const room = input.room;
+    if (!isRecord(room) || !isRecord(room.settings) || !Array.isArray(room.questions)) {
+      return { ...input, version: 6 };
+    }
+    const questions = room.questions.map((question: unknown) => {
+      if (!isRecord(question) || typeof question.bankId !== 'string') return question;
+      if (matchesBank(question)) return question;
+      const own = { ...question };
+      delete own.bankId;
+      return own;
+    });
+    const target = room.settings.questionTarget;
+    return {
+      ...input,
+      version: 6,
+      room: {
+        ...room,
+        settings: {
+          ...room.settings,
+          anonymousVotes: false,
+          ...(typeof target === 'number' && questions.length > target
+            ? { questionTarget: questions.length }
+            : {}),
+        },
+        questions,
+      },
+    };
+  },
+  // Versão 5: tipo e classificação de cada pergunta, origem no banco, modo Personalizado,
+  // regras de voto, embaralhamento e quantidade desejada. Arquivos antigos ficam como eram:
+  // perguntas normais do tipo do modo, sem embaralhar e com as regras de voto de antes
+  // (escolher a si mesmo nas de votação; não votar na própria resposta nas outras).
+  4: (input) => {
+    const room = input.room;
+    if (!isRecord(room) || !isRecord(room.settings) || !Array.isArray(room.questions)) {
+      return { ...input, version: 5 };
+    }
+    const kind = typeof room.mode === 'string' ? MODE_KIND[room.mode] : undefined;
+    return {
+      ...input,
+      version: 5,
+      room: {
+        ...room,
+        settings: {
+          ...room.settings,
+          allowSelfVote: true,
+          allowOwnAnswerVote: false,
+          shuffleOrder: 'off',
+          questionTarget: null,
+        },
+        questions: room.questions.map((question: unknown) =>
+          isRecord(question) && kind ? { ...question, kind, rating: 'normal' } : question,
+        ),
+      },
+    };
+  },
+  // Versão 4: respostas anônimas. Arquivos antigos mostram os autores, como era antes.
+  3: (input) => {
+    const room = input.room;
+    if (!isRecord(room) || !isRecord(room.settings)) return { ...input, version: 4 };
+    return {
+      ...input,
+      version: 4,
+      room: { ...room, settings: { ...room.settings, anonymousAnswers: false } },
+    };
+  },
+  // Versão 3: modos de jogo e opções de votação e de cartas. Arquivos antigos são do
+  // modo tradicional, com votação no final, como era antes.
+  2: (input) => {
+    const room = input.room;
+    if (!isRecord(room) || !isRecord(room.settings)) return { ...input, version: 3 };
+    return {
+      ...input,
+      version: 3,
+      room: {
+        ...room,
+        // Um arquivo antigo não tinha modo; se tiver, é campo inesperado e será recusado.
+        ...(Object.hasOwn(room, 'mode') ? { modoNaoEsperado: room.mode } : {}),
+        mode: 'classic',
+        settings: {
+          ...room.settings,
+          votingTiming: 'end',
+          cardRating: 'normal',
+          resetHandEachQuestion: false,
+          handResetLimit: 1,
+        },
+      },
+    };
+  },
   // Versão 2: entrou o tempo para responder. Arquivos antigos ficam sem limite.
   1: (input) => {
     const room = input.room;
@@ -184,6 +461,22 @@ const FIELD_NAMES: Record<string, string> = {
   room: 'sala',
   settings: 'configurações',
   answerTimeLimitSec: 'tempo para responder',
+  mode: 'modo de jogo',
+  votingTiming: 'momento da votação',
+  cardRating: 'modalidade das cartas',
+  resetHandEachQuestion: 'reiniciar cartas a cada pergunta',
+  handResetLimit: 'limite de reinicializações da mão',
+  anonymousAnswers: 'respostas anônimas',
+  anonymousVotes: 'votação anônima',
+  allowSelfVote: 'votar em si mesmo',
+  allowOwnAnswerVote: 'votar na própria resposta',
+  shuffleOrder: 'embaralhar as perguntas',
+  questionTarget: 'quantidade de perguntas',
+  theme: 'tema visual',
+  hostPlays: 'eu também vou jogar',
+  packs: 'pacotes de perguntas',
+  kind: 'tipo da pergunta',
+  rating: 'classificação da pergunta',
   questions: 'perguntas',
 };
 
@@ -281,10 +574,16 @@ export function parseQuizpack(text: string): QuizpackResult {
   return {
     ok: true,
     config: {
+      mode: room.mode,
       name: room.name,
       hostName: room.hostName,
       settings: { ...room.settings },
-      questions: room.questions.map((question) => question.text),
+      questions: room.questions.map(({ text, kind, rating, bankId }) => ({
+        text,
+        kind,
+        rating,
+        ...(bankId !== undefined ? { bankId } : {}),
+      })),
     },
     info: { exportedAt: metadata.exportedAt, appVersion: metadata.appVersion },
   };
@@ -307,6 +606,7 @@ export function buildQuizpack(
       exportedAt: options.now.toISOString(),
     },
     room: {
+      mode: config.mode,
       name: config.name,
       hostName: config.hostName,
       settings: {
@@ -314,10 +614,29 @@ export function buildQuizpack(
         autoAdvance: config.settings.autoAdvance,
         allowEditAnswer: config.settings.allowEditAnswer,
         answerTimeLimitSec: config.settings.answerTimeLimitSec,
+        votingTiming: config.settings.votingTiming,
+        cardRating: config.settings.cardRating,
+        resetHandEachQuestion: config.settings.resetHandEachQuestion,
+        handResetLimit: config.settings.handResetLimit,
+        anonymousAnswers: config.settings.anonymousAnswers,
+        anonymousVotes: config.settings.anonymousVotes,
+        allowSelfVote: config.settings.allowSelfVote,
+        allowOwnAnswerVote: config.settings.allowOwnAnswerVote,
+        shuffleOrder: config.settings.shuffleOrder,
+        questionTarget: config.settings.questionTarget,
+        theme: config.settings.theme,
+        hostPlays: config.settings.hostPlays,
+        packs: [...config.settings.packs],
       },
       questions: config.questions
-        .filter((text) => text.trim().length > 0)
-        .map((text, index) => ({ order: index + 1, text })),
+        .filter((question) => question.text.trim().length > 0)
+        .map((question, index) => ({
+          order: index + 1,
+          text: question.text,
+          kind: question.kind,
+          rating: question.rating,
+          ...(question.bankId !== undefined ? { bankId: question.bankId } : {}),
+        })),
     },
   };
 

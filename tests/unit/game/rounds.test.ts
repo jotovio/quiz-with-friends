@@ -81,10 +81,19 @@ describe('fase de respostas', () => {
 });
 
 describe('revelação e votação', () => {
-  it('não deixa votar antes de abrir a votação', () => {
-    const state = inReveal(['a', 'b', 'c']);
-    expect(state.phase).toBe('revealing');
-    expect(reject(state, player('a'), { type: 'cast_vote', authorId: 'b' })).toBe('wrong_phase');
+  it('a votação abre junto com as respostas, sem etapa de só ler, e não antes delas', () => {
+    const answering = startedGame(['a', 'b', 'c'], 1);
+    expect(reject(answering, player('a'), { type: 'cast_vote', authorId: 'b' })).toBe(
+      'wrong_phase',
+    );
+    let state = inReveal(['a', 'b', 'c']);
+    expect(state.phase).toBe('voting');
+    state = act(state, player('a'), { type: 'cast_vote', authorId: 'b' });
+    expect(state.votes.q1?.a).toBe('b');
+    // Um console antigo que ainda peça para abrir a votação não muda nada.
+    const again = act(state, host, { type: 'open_voting' });
+    expect(again.phase).toBe('voting');
+    expect(again.votes).toEqual(state.votes);
   });
 
   it('impede voto na própria resposta, voto duplo e voto em resposta inexistente', () => {
@@ -122,7 +131,6 @@ describe('revelação e votação', () => {
     let state = startedGame(['a', 'b'], 1);
     state = act(state, host, { type: 'close_question' });
     state = act(state, host, { type: 'start_reveal' });
-    state = act(state, host, { type: 'open_voting' });
     expect(state.phase).toBe('vote_closed');
   });
 
@@ -131,7 +139,7 @@ describe('revelação e votação', () => {
     state = act(state, host, { type: 'open_voting' });
     state = act(state, host, { type: 'close_voting' });
     state = act(state, host, { type: 'next_reveal' });
-    expect(state).toMatchObject({ phase: 'revealing', questionIndex: 1, viewIndex: 1 });
+    expect(state).toMatchObject({ phase: 'voting', questionIndex: 1, viewIndex: 1 });
 
     state = act(state, host, { type: 'open_voting' });
     state = act(state, host, { type: 'close_voting' });
@@ -147,12 +155,15 @@ describe('revelação e votação', () => {
     state = act(state, host, { type: 'open_voting' });
     state = act(state, host, { type: 'close_voting' });
     state = act(state, host, { type: 'next_reveal' });
+    // Com a votação da pergunta 2 aberta, todos ficam nela.
+    expect(reject(state, host, { type: 'view_question', index: 0 })).toBe('wrong_phase');
+    state = act(state, host, { type: 'close_voting' });
 
     state = act(state, host, { type: 'view_question', index: 0 });
     expect(state).toMatchObject({ viewIndex: 0, questionIndex: 1 });
     expect(reject(state, host, { type: 'view_question', index: 2 })).toBe('invalid_input');
 
-    state = act(state, host, { type: 'open_voting' });
+    state = act(state, host, { type: 'view_question', index: 1 });
     expect(state.viewIndex).toBe(1);
   });
 });

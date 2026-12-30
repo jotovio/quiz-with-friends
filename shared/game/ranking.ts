@@ -1,6 +1,6 @@
 import type { AvatarChoice } from '../avatars/catalog';
 import { activePlayers } from './rules';
-import { votesWithTopBonus, type ScoringRule } from './scoring';
+import { validVotesByQuestion, votesWithTopBonus, type ScoringRule } from './scoring';
 import type { GameState } from './types';
 
 export interface RankingEntry {
@@ -18,7 +18,8 @@ export interface RankingEntry {
 export interface BestAnswer {
   questionIndex: number;
   question: string;
-  text: string;
+  /** Texto da resposta (ou da carta); null no modo likely, em que a resposta é a própria pessoa. */
+  text: string | null;
   votes: number;
 }
 
@@ -65,16 +66,18 @@ export function computeRanking(
 
 function bestAnswerOf(state: GameState, playerId: string): BestAnswer | null {
   let best: BestAnswer | null = null;
+  const received = validVotesByQuestion(state);
 
   for (const [questionIndex, question] of state.questions.entries()) {
+    const votes = received.get(question.id)?.get(playerId) ?? 0;
+    if (votes === 0 || (best !== null && votes <= best.votes)) continue;
+    if (question.kind === 'vote') {
+      best = { questionIndex, question: question.text, text: null, votes };
+      continue;
+    }
     const answer = state.answers[question.id]?.[playerId];
     if (answer?.status !== 'submitted' || answer.text === null) continue;
-    const votes = Object.entries(state.votes[question.id] ?? {}).filter(
-      ([voterId, authorId]) => authorId === playerId && voterId !== playerId,
-    ).length;
-    if (votes > 0 && (best === null || votes > best.votes)) {
-      best = { questionIndex, question: question.text, text: answer.text, votes };
-    }
+    best = { questionIndex, question: question.text, text: answer.text, votes };
   }
 
   return best;
@@ -92,6 +95,8 @@ export function playerResult(
   const answersSubmitted = state.questions.filter(
     (question) => state.answers[question.id]?.[playerId]?.status === 'submitted',
   ).length;
+  // Quem entrou no meio da partida só conta as perguntas de que participou.
+  const first = state.players.find((player) => player.id === playerId)?.firstQuestion ?? 0;
 
   return {
     position: entry.position,
@@ -100,7 +105,7 @@ export function playerResult(
     votesReceived: entry.votesReceived,
     bonusPoints: entry.bonusPoints,
     answersSubmitted,
-    totalQuestions: state.questions.length,
+    totalQuestions: Math.max(0, state.questions.length - first),
     bestAnswer: bestAnswerOf(state, playerId),
   };
 }

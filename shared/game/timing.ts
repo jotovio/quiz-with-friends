@@ -43,3 +43,9 @@ export function formatTimeLimit(seconds: number | null): string {
   const rest = seconds % 60;
   return rest === 0 ? `${minutes} min` : `${minutes} min ${rest} s`;
 }
+
+/**
+ * Quanto tempo o vencedor de cada pergunta fica em destaque antes de o jogo seguir
+ * sozinho para a próxima pergunta ou o próximo resultado.
+ */
+export const RESULT_HIGHLIGHT_MS = 4_500;

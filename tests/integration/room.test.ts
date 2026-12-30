@@ -159,7 +159,7 @@ describe('sala e lobby em tempo real', () => {
     expect(reuse.ok).toBe(false);
   });
 
-  it('o início da partida chega a todos e a sala para de aceitar entradas', async () => {
+  it('o início da partida chega a todos e quem chega depois espera a próxima pergunta', async () => {
     const host = device();
     const room = await createRoom(host);
     const ana = device();
@@ -184,12 +184,20 @@ describe('sala e lobby em tempo real', () => {
     await ana.until((d) => d.last?.view.phase === 'answering');
     await bia.until((d) => d.last?.view.currentQuestion?.text === 'Pior nome para um cachorro?');
 
-    const late = await device().call('player:join', {
+    const lateDevice = device();
+    const late = await lateDevice.call('player:join', {
       roomCode: room.roomCode,
       name: 'Atrasado',
       avatar: AVATAR,
     });
-    expect(late.ok || late.error.code).toBe('game_started');
+    expect(late.ok).toBe(true);
+    // Entra esperando: não responde a pergunta em andamento nem conta como jogador dela.
+    await lateDevice.until((d) => d.last?.view.me?.waiting === 'question');
+    expect(lateDevice.last?.view.players.find((p) => p.name === 'Atrasado')?.status).toBe(
+      'waiting',
+    );
+    const early = await lateDevice.call('player:command', { type: 'submit_answer', text: 'Oi' });
+    expect(early.ok || early.error.code).toBe('forbidden');
   });
 
   it('criar uma sala nova encerra a anterior para todos', async () => {

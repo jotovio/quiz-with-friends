@@ -4,8 +4,8 @@ import { points, votes } from './format';
 
 const BADGES: Record<number, string> = {
   1: 'bg-crayon-yellow',
-  2: 'bg-[#DCE4EE]',
-  3: 'bg-[#F3C9A0]',
+  2: 'bg-silver',
+  3: 'bg-bronze',
 };
 
 interface RankingListProps {
@@ -45,9 +45,11 @@ export function RankingList({
             {entry.name}
             {entry.playerId === highlightId && <span className="text-ink-soft"> (você)</span>}
           </span>
-          <span className="flex shrink-0 flex-col items-end leading-tight">
+          <span className="flex shrink-0 flex-col items-center leading-tight">
             <span>{points(entry.points)}</span>
-            <span className="text-[0.65em] text-ink-soft">{votes(entry.votesReceived)}</span>
+            <span className="text-[max(14px,0.65em)] text-ink-soft">
+              {votes(entry.votesReceived)}
+            </span>
           </span>
         </li>
       ))}

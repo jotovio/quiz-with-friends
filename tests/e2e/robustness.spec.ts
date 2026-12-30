@@ -4,7 +4,7 @@ import { createRoom, joinAs, openTv, phone } from './helpers';
 const Q1 = 'Qual seria o pior nome possível para um cachorro?';
 
 async function answer(page: Page, text: string): Promise<void> {
-  await page.getByLabel('Sua resposta').fill(text);
+  await page.getByLabel('Sua resposta', { exact: true }).fill(text);
   await page.getByRole('button', { name: 'Enviar resposta' }).click();
 }
 
@@ -35,11 +35,11 @@ test('recarregar a página em cada fase não perde nada', async ({ browser }) =>
   await host.reload();
   await expect(host.getByRole('button', { name: 'Começar a revelação' })).toBeVisible();
   await host.getByRole('button', { name: 'Começar a revelação' }).click();
-  await host.getByRole('button', { name: 'Abrir votação' }).click();
+  await expect(host.getByRole('button', { name: 'Encerrar votação' })).toBeVisible();
 
   // Votação: a Ana recarrega antes de votar e ainda consegue votar.
   await ana.reload();
-  await expect(ana.getByRole('heading', { name: 'Qual é a mais engraçada?' })).toBeVisible();
+  await expect(ana.getByRole('heading', { name: 'Qual foi a melhor resposta?' })).toBeVisible();
   await ana.getByRole('button', { name: /Wi-Fi da vizinha/ }).click();
   await ana.getByRole('button', { name: 'Confirmar voto' }).click();
   await expect(ana.getByRole('heading', { name: 'Voto registrado!' })).toBeVisible();
@@ -50,7 +50,7 @@ test('recarregar a página em cada fase não perde nada', async ({ browser }) =>
   const hostContext = host.context();
   await host.close();
   await expect(ana.getByText(/João saiu por um instante/)).toBeVisible();
-  await expect(tv.getByText(/João está desconectado/)).toBeVisible();
+  await expect(tv.getByText(/João está sem conexão/)).toBeVisible();
 
   // A votação continua sem ele e fecha sozinha quando todos votam.
   await bia.getByRole('button', { name: /Imposto de Renda/ }).click();
@@ -63,7 +63,7 @@ test('recarregar a página em cada fase não perde nada', async ({ browser }) =>
   await expect(hostAgain.getByRole('button', { name: 'Ver o pódio' })).toBeVisible();
   await expect(ana.getByText(/João saiu por um instante/)).toHaveCount(0);
   await hostAgain.getByRole('button', { name: 'Ver o pódio' }).click();
-  await hostAgain.getByRole('button', { name: 'Ver ranking completo' }).click();
+  await hostAgain.getByRole('button', { name: 'Ver lista completa' }).click();
 
   // Resultado: recarregar o celular mostra o mesmo resultado.
   await expect(ana.getByRole('heading', { name: '1º lugar' })).toBeVisible();

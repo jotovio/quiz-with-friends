@@ -10,7 +10,11 @@ import { PaperCard } from '../../ui/PaperCard';
 import { Countdown } from '../timer/Countdown';
 import { morphClass, QuestionIntro } from '../transitions/QuestionIntro';
 import { AnsweredRow } from './AnsweredRow';
+import { CardHand } from './CardHand';
+import { ChoicePicker } from './ChoicePicker';
 import { QuestionCard } from './QuestionCard';
+import { KindTag } from '../modes/modes';
+import { TimeUpCard } from './TimeUpCard';
 
 /*
  * O rascunho fica no sessionStorage: se o celular bloquear a tela ou a página
@@ -55,7 +59,10 @@ function AnswerField({ opened, ...props }: AnswerFieldProps) {
 export function PlayerAnswer({ view }: { view: GameView }) {
   const question = view.currentQuestion;
   const index = question?.index ?? 0;
-  const sent = view.me?.myAnswer ?? null;
+  // O tipo de cada pergunta define a mecânica (no Personalizado, ele muda de uma para outra).
+  const kind = question?.kind ?? 'write';
+  // Só as perguntas de escrita têm texto livre; a escolha e a carta têm telas próprias.
+  const sent = kind === 'write' ? (view.me?.myAnswer ?? null) : null;
 
   const fieldId = useId();
   const counterId = useId();
@@ -128,10 +135,13 @@ export function PlayerAnswer({ view }: { view: GameView }) {
           <div className="flex flex-col gap-2">
             <span
               ref={intro.numberRef}
-              className={`self-start font-hand text-[28px] leading-none ${morphClass(intro.playing)}`}
+              className={`self-center font-hand text-[28px] leading-none ${morphClass(intro.playing)}`}
             >
               Pergunta {index + 1} de {view.totalQuestions}
             </span>
+            {view.mode === 'custom' && (
+              <KindTag kind={kind} className={`self-center text-lg ${intro.fadeClass}`} />
+            )}
           </div>
           <div className={`flex flex-col gap-5 ${intro.fadeClass}`}>
             {deadline !== null && (
@@ -151,19 +161,12 @@ export function PlayerAnswer({ view }: { view: GameView }) {
               <QuestionCard text={question.text} animationKey={index} />
             </div>
 
-            {showForm && timeUp ? (
-              <PaperCard color="white" tilt={-1} tape="rgb(217 58 43 / 0.6)">
-                <div className="flex flex-col gap-2" role="status">
-                  <p className="anim-pop m-0 font-hand text-[34px] leading-tight text-crayon-red">
-                    Tempo esgotado!
-                  </p>
-                  <p className="m-0 text-xl text-ink-soft">
-                    {sent !== null
-                      ? 'Valeu a resposta que você já tinha enviado.'
-                      : 'Esta pergunta ficou sem a sua resposta. Fique pronto para a próxima!'}
-                  </p>
-                </div>
-              </PaperCard>
+            {kind === 'vote' ? (
+              <ChoicePicker view={view} opened={intro.opened} timeUp={timeUp} />
+            ) : kind === 'cards' ? (
+              <CardHand view={view} opened={intro.opened} timeUp={timeUp} />
+            ) : showForm && timeUp ? (
+              <TimeUpCard sent={sent !== null} />
             ) : showForm ? (
               <form onSubmit={handleSubmit} className="flex flex-col gap-3" noValidate>
                 <label htmlFor={fieldId} className="text-xl">
@@ -185,7 +188,7 @@ export function PlayerAnswer({ view }: { view: GameView }) {
                 />
                 <span
                   id={counterId}
-                  className={`self-end text-base ${tooLong ? 'text-crayon-red' : 'text-ink-soft'}`}
+                  className={`self-center text-base ${tooLong ? 'text-crayon-red' : 'text-ink-soft'}`}
                 >
                   {charCount(text)}/{LIMITS.answerMaxLength}
                 </span>
@@ -210,7 +213,7 @@ export function PlayerAnswer({ view }: { view: GameView }) {
               </form>
             ) : (
               <PaperCard color="white" tilt={1} tape="rgb(61 174 107 / 0.7)">
-                <div className="flex flex-col gap-3">
+                <div className="flex flex-col items-center gap-3">
                   <p className="anim-pop m-0 font-hand text-[34px] leading-tight text-ink-green">
                     Resposta enviada!
                   </p>
@@ -223,7 +226,7 @@ export function PlayerAnswer({ view }: { view: GameView }) {
                         setText(sent ?? '');
                         setEditing(true);
                       }}
-                      className="min-h-11 self-start text-xl underline decoration-dashed underline-offset-4"
+                      className="min-h-11 self-center text-xl underline decoration-dashed underline-offset-4"
                     >
                       Trocar minha resposta
                     </button>
@@ -234,7 +237,12 @@ export function PlayerAnswer({ view }: { view: GameView }) {
 
             <div className="rounded-2xl border-2 border-dashed border-ink-soft/60 bg-white/70 px-4 py-3">
               <p className="m-0 mb-2 text-xl">
-                {progress.doneIds.length} de {progress.expectedIds.length} já responderam
+                {progress.doneCount} de {progress.expectedIds.length}{' '}
+                {kind === 'vote'
+                  ? 'já escolheram'
+                  : kind === 'cards'
+                    ? 'já jogaram'
+                    : 'já responderam'}
               </p>
               <AnsweredRow players={view.players} progress={progress} size="40px" />
             </div>
