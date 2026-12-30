@@ -132,8 +132,10 @@ mapa** (perguntas sem resposta). Empate entre duas pessoas: as duas levam; entre
 sem dados suficientes, o prêmio não aparece.
 
 O **placar da noite** soma as partidas seguidas da sala (**Jogar de novo**). Quem faltou a uma
-partida mantém os pontos; quem chegou começa do zero; quem sai e volta com o mesmo apelido
-continua com os mesmos pontos. Ele aparece no lobby entre as partidas, na lista completa a partir
+partida mantém os pontos; quem chegou começa do zero. Quem sai da sala e volta pelo mesmo celular
+(no mesmo navegador) continua com os pontos, mesmo com outro apelido; outra pessoa que use o apelido
+dela começa do zero. Trocar de celular ou limpar os dados do navegador também recomeça do zero, a
+não ser para o administrador, que volta pelo link dele em qualquer aparelho. Ele aparece no lobby entre as partidas, na lista completa a partir
 da segunda partida e em **Placar da noite**, no menu do console, onde também dá para zerar (com
 confirmação). Ele vive no computador do jogo enquanto a sala estiver aberta e não vai para o
 `.quizpack`.

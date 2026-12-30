@@ -7,6 +7,8 @@ import type { Credentials } from '../../../shared/events';
  */
 
 const HOST_KEY = 'qwf:host';
+/** Credencial da última sala de que este aparelho saiu (só para ser reconhecido se voltar). */
+const RETURN_KEY = 'qwf:volta';
 const playerKey = (roomCode: string) => `qwf:player:${roomCode.toUpperCase()}`;
 
 function read<T>(key: string): T | null {
@@ -59,7 +61,16 @@ export interface PlayerSession {
 export const playerStorage = {
   get: (roomCode: string) => read<PlayerSession>(playerKey(roomCode)),
   save: (session: PlayerSession) => write(playerKey(session.roomCode), session),
-  clear: (roomCode: string) => remove(playerKey(roomCode)),
+  /** Esquece a sessão, mas guarda a credencial para o placar da noite, se a pessoa voltar. */
+  clear(roomCode: string): void {
+    const session = read<PlayerSession>(playerKey(roomCode));
+    if (session) write(RETURN_KEY, { roomCode: session.roomCode, token: session.token });
+    remove(playerKey(roomCode));
+  },
+  returnToken(roomCode: string): string | null {
+    const last = read<{ roomCode: string; token: string }>(RETURN_KEY);
+    return last && last.roomCode.toUpperCase() === roomCode.toUpperCase() ? last.token : null;
+  },
   credentials(roomCode: string): Credentials | null {
     const session = read<PlayerSession>(playerKey(roomCode));
     return session ? { role: 'player', roomCode: session.roomCode, token: session.token } : null;

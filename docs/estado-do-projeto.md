@@ -37,14 +37,11 @@ administrador jogador, entrada no meio, prêmios e placar da noite.
 
 Comportamentos do código que contrariam o que foi pedido ou documentado. Nenhum destes foi corrigido.
 
-1. **O placar da noite identifica pelo apelido.** Se a Ana sai entre partidas e outra pessoa entra como
-   "Ana", ela herda os pontos.
-2. **Quem sai antes do pódio não leva os pontos daquela partida** para o placar da noite.
-3. **A sala não fecha 15 minutos depois do fim.** A limpeza depende da fase `finished`, e nenhum botão envia
+1. **A sala não fecha 15 minutos depois do fim.** A limpeza depende da fase `finished`, e nenhum botão envia
    `finish_game`. Vale só o fechamento 30 minutos depois de o administrador sumir.
-4. **Tema e "Eu também vou jogar" só se escolhem na criação.** O servidor aceita mudar no lobby, mas não há
+2. **Tema e "Eu também vou jogar" só se escolhem na criação.** O servidor aceita mudar no lobby, mas não há
    controle na tela.
-5. **Foco do teclado**: na tela inicial, usar Tab no primeiro meio segundo pode perder o foco quando a
+3. **Foco do teclado**: na tela inicial, usar Tab no primeiro meio segundo pode perder o foco quando a
    conexão chega (registrado na auditoria da 1.7.0, não verificado de novo).
 
 ## Decisões antigas que mudaram

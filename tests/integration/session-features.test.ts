@@ -39,12 +39,14 @@ async function join(
   roomCode: string,
   name: string,
   hostKey?: string,
+  returnToken?: string,
 ): Promise<PlayerJoined> {
   const result = await phone.call<PlayerJoined>('player:join', {
     roomCode,
     name,
     avatar: AVATAR,
     ...(hostKey ? { hostKey } : {}),
+    ...(returnToken ? { returnToken } : {}),
   });
   if (!result.ok) throw new Error(result.error.message);
   return result;
@@ -115,6 +117,58 @@ describe('administrador que também joga', () => {
 });
 
 describe('partida em andamento, placar da noite e tomates', () => {
+  it('quem sai recupera os pontos com a credencial do aparelho, e não com o apelido', async () => {
+    const host = device();
+    const room = await createRoom(host, true);
+    const hostKey = host.last!.hostJoinKey!;
+    const ana = device();
+    const bia = device();
+    const admin = device();
+    const anaJoin = await join(ana, room.roomCode, 'Ana');
+    await join(bia, room.roomCode, 'Bia');
+    await join(admin, room.roomCode, 'João', hostKey);
+    await host.call('host:command', { command: { type: 'start_game' } });
+    await ana.call('player:command', { type: 'submit_answer', text: 'Totó' });
+    await bia.call('player:command', { type: 'submit_answer', text: 'Rex' });
+    await admin.call('player:command', { type: 'submit_answer', text: 'Bob' });
+    await host.until((d) => d.last?.view.phase === 'answers_closed');
+    await host.call('host:command', { command: { type: 'start_reveal' } });
+    await bia.call('player:command', { type: 'cast_vote', authorId: anaJoin.playerId });
+    await host.call('host:command', { command: { type: 'close_voting' } });
+    await host.call('host:command', { command: { type: 'next_reveal' } });
+    await host.call('host:command', { command: { type: 'restart_game' } });
+    await host.until((d) => d.last?.view.phase === 'lobby' && d.last.view.night !== null);
+
+    await ana.call('player:command', { type: 'leave' });
+    await admin.call('player:command', { type: 'leave' });
+    // A credencial de quem saiu não abre mais a sessão antiga: só serve para voltar.
+    const resumed = await device().call('session:resume', {
+      role: 'player',
+      roomCode: room.roomCode,
+      token: anaJoin.playerToken,
+    });
+    expect(resumed.ok).toBe(false);
+
+    const rowOf = (playerId: string) =>
+      host.last?.view.night?.rows.find((row) => row.playerId === playerId);
+    const other = await join(device(), room.roomCode, 'Ana');
+    const forged = await join(device(), room.roomCode, 'Eva', undefined, 'credencial-inventada');
+    const back = await join(device(), room.roomCode, 'Aninha', undefined, anaJoin.playerToken);
+    await host.until(() => rowOf(back.playerId) !== undefined);
+    expect(rowOf(back.playerId)).toMatchObject({ name: 'Aninha', points: 13 });
+    expect(rowOf(other.playerId)).toBeUndefined();
+    expect(rowOf(forged.playerId)).toBeUndefined();
+
+    // A mesma credencial não serve duas vezes.
+    const again = await join(device(), room.roomCode, 'Copia', undefined, anaJoin.playerToken);
+    expect(rowOf(again.playerId)).toBeUndefined();
+
+    // O link do administrador é só dele: vale em qualquer aparelho.
+    const adminBack = await join(device(), room.roomCode, 'João', hostKey);
+    await host.until(() => rowOf(adminBack.playerId) !== undefined);
+    expect(host.last?.view.night?.rows).toHaveLength(3);
+  }, 30_000);
+
   it('quem chega espera; o placar e os prêmios sobrevivem a recarregar a página', async () => {
     const host = device();
     const room = await createRoom(host, false);

@@ -132,6 +132,11 @@ export interface Player {
   id: string;
   name: string;
   nameKey: string;
+  /**
+   * A pessoa por trás do jogador, para o placar da noite: o id do primeiro jogador dela na
+   * sala. Quem sai e volta pelo mesmo aparelho ganha outro id, mas continua a mesma pessoa.
+   */
+  personId: string;
   avatar: AvatarChoice;
   status: PlayerStatus;
   connected: boolean;
@@ -147,9 +152,9 @@ export interface Player {
 
 /** Uma linha do placar da noite: os pontos de várias partidas somados. */
 export interface NightEntry {
-  /** Identifica a pessoa entre partidas: o apelido normalizado. */
+  /** Identifica a pessoa entre partidas (Player.personId); o apelido pode mudar ou repetir. */
   key: string;
-  /** Jogador da sala com esse apelido (o mais recente). */
+  /** Jogador atual (ou o mais recente) dessa pessoa. */
   playerId: string;
   name: string;
   avatar: AvatarChoice;
@@ -323,6 +328,8 @@ export type GuestCommand = {
    * conferir o código secreto do link do administrador.
    */
   asHost?: boolean;
+  /** Pessoa que está voltando à sala (só o servidor informa, pela credencial do aparelho). */
+  personId?: string;
 };
 
 export type SystemCommand =

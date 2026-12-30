@@ -167,6 +167,40 @@ test('administrador que também joga: link só no console, um jogador só, pontu
   await expect(ana.getByRole('button', { name: /Lançar tomate em João/ })).toBeVisible();
 });
 
+test('placar da noite: quem sai e volta no mesmo celular mantém os pontos, e o apelido não basta', async ({
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  const { host, roomCode } = await createRoom(browser, ['Pior presente de amigo secreto?']);
+  const ana = await phone(browser);
+  await joinAs(ana, roomCode, 'Ana', 'Roxo', 'Coroa');
+  const bia = await phone(browser);
+  await joinAs(bia, roomCode, 'Bia', 'Verde', 'Óculos');
+  await host.getByRole('button', { name: 'Começar partida' }).click();
+  await answer(ana, 'Meia');
+  await answer(bia, 'Pedra');
+  await host.getByRole('button', { name: 'Começar a revelação' }).click();
+  await vote(bia, 'Meia');
+  await host.getByRole('button', { name: 'Encerrar votação' }).click();
+  await host.getByRole('button', { name: 'Ver o pódio' }).click();
+  await host.getByRole('button', { name: 'Ver lista completa' }).click();
+  await host.getByRole('button', { name: 'Jogar de novo' }).click();
+  await expect(host.getByTestId('placar-da-noite-resumo')).toBeVisible();
+
+  await ana.getByRole('button', { name: 'Sair da sala' }).click();
+  await ana.getByRole('button', { name: 'Sair mesmo' }).click();
+  await expect(host.getByText('1 de 12')).toBeVisible();
+  // Outro celular usa o apelido dela; ela volta pelo mesmo celular, com outro apelido.
+  const other = await phone(browser);
+  await joinAs(other, roomCode, 'Ana', 'Laranja');
+  await joinAs(ana, roomCode, 'Aninha', 'Roxo', 'Coroa');
+  await host.getByRole('button', { name: 'Placar da noite' }).click();
+  const rows = host.getByTestId('placar-da-noite').getByRole('listitem');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText('Aninha');
+  await expect(rows.first()).toContainText('13 pontos');
+});
+
 test('placar da noite: duas partidas somadas, visível no lobby e zerado com confirmação', async ({
   browser,
 }) => {

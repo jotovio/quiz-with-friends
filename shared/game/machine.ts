@@ -15,6 +15,7 @@ import { planTrim } from '../questions/target';
 import { LIMITS } from './limits';
 import { PODIUM_CUES } from './podium';
 import { computeRanking } from './ranking';
+import { votesWithTopBonus } from './scoring';
 import { PACK_IDS } from '../questions/packs';
 import {
   activePlayers,
@@ -46,7 +47,9 @@ import type {
   GameSettings,
   GameState,
   MissedReason,
+  NightEntry,
   NightScore,
+  Player,
   Phase,
   Question,
   QuestionInput,
@@ -461,33 +464,65 @@ function admitWaiting(draft: GameState, random: Random): void {
   }
 }
 
+/**
+ * Pontos de quem saiu por conta própria antes do pódio: os votos que já tinha recebido, pela
+ * mesma regra da partida. O ranking da partida não muda; isto só vale para o placar da noite.
+ */
+function pointsOfLeavers(draft: GameState): Array<{ player: Player; points: number }> {
+  const leavers = draft.players.filter((player) => player.status === 'left');
+  if (leavers.length === 0) return [];
+  const scores = votesWithTopBonus({
+    ...draft,
+    players: draft.players.map((player) =>
+      player.status === 'left' ? { ...player, status: 'active' as const } : player,
+    ),
+  });
+  return leavers.map((player) => ({ player, points: scores.get(player.id)?.points ?? 0 }));
+}
+
 /** Soma a partida que acabou de chegar ao pódio no placar da noite (uma vez por partida). */
 function addToNight(draft: GameState): void {
   if (draft.round === 0 || draft.night.countedRound === draft.round) return;
   const night = draft.night;
+  // Uma linha por pessoa: quem saiu e voltou na mesma partida tem dois jogadores nela.
+  const people = new Map<string, { player: Player; points: number }>();
+  const add = (player: Player, points: number) => {
+    const known = people.get(player.personId);
+    people.set(player.personId, { player, points: points + (known?.points ?? 0) });
+  };
+  for (const { player, points } of pointsOfLeavers(draft)) add(player, points);
   for (const entry of computeRanking(draft)) {
     const player = findPlayer(draft, entry.playerId);
-    if (!player) continue;
-    const existing = night.entries.find((item) => item.key === player.nameKey);
+    if (player) add(player, entry.points);
+  }
+  for (const [personId, { player, points }] of people) {
+    // Quem voltou e ainda espera a próxima partida já é o dono da linha.
+    const current = seatedPlayers(draft).find((item) => item.personId === personId) ?? player;
+    const existing = night.entries.find((item) => item.key === personId);
     if (existing) {
-      existing.points += entry.points;
+      existing.points += points;
       existing.matches += 1;
-      existing.playerId = player.id;
-      existing.name = player.name;
-      existing.avatar = { ...player.avatar };
+      claimNightEntry(existing, current);
     } else {
       night.entries.push({
-        key: player.nameKey,
-        playerId: player.id,
-        name: player.name,
-        avatar: { ...player.avatar },
-        points: entry.points,
+        key: personId,
+        playerId: current.id,
+        name: current.name,
+        avatar: { ...current.avatar },
+        points,
         matches: 1,
       });
     }
   }
   night.matches += 1;
   night.countedRound = draft.round;
+}
+
+/** A linha do placar passa a mostrar o jogador atual da pessoa (id, apelido e personagem). */
+function claimNightEntry(entry: NightEntry, player: Player): void {
+  entry.playerId = player.id;
+  entry.name = player.name;
+  entry.avatar = { ...player.avatar };
 }
 
 /**
@@ -914,16 +949,25 @@ function run(
       if (seatedPlayers(draft).some((player) => player.nameKey === key)) {
         return error('name_taken', 'Já tem alguém com esse apelido. Escolha outro.');
       }
-      draft.players.push({
+      // De volta à sala: continua a mesma pessoa, a não ser que ela já esteja jogando.
+      const { personId } = command;
+      const returning =
+        personId !== undefined &&
+        !seatedPlayers(draft).some((player) => player.personId === personId);
+      const player: Player = {
         id: command.playerId,
         name: name.text,
         nameKey: key,
+        personId: returning ? personId : command.playerId,
         avatar: { ...command.avatar },
         status: draft.phase === 'lobby' ? 'active' : 'waiting',
         connected: true,
         joinedAt: now,
         ...(command.asHost === true ? { isHost: true } : {}),
-      });
+      };
+      draft.players.push(player);
+      const entry = draft.night.entries.find((item) => item.key === player.personId);
+      if (entry) claimNightEntry(entry, player);
       return null;
     }
 

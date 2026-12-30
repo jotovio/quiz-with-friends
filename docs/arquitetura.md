@@ -79,6 +79,7 @@ Estados do jogador: `active`, `waiting` (chegou no meio), `left` e `kicked`.
 | ----------------------------------------- | ------------------------------------------- | ----------------------- |
 | Sala, partida, placar da noite, quadro    | memória do servidor                         | a sala fechar           |
 | Tokens, rascunho, som, tema, nome do host | `localStorage` (`qwf:*`) de cada aparelho   | o navegador limpar      |
+| Credencial da última sala, para voltar    | `localStorage` (`qwf:volta`) do celular     | sair de outra sala      |
 | Configuração exportada                    | arquivo `.quizpack` (versão 7, migra 1 a 6) | o administrador guardar |
 
 ## Conteúdo

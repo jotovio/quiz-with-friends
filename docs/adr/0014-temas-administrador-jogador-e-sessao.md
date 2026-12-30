@@ -42,10 +42,16 @@ já encerradas, ele entra na próxima partida (`restart_game`).
 consoles antigos.
 
 **Placar da noite no estado da partida.** `GameState.night` soma o ranking de cada partida uma vez
-(`countedRound`), quando ela chega ao pódio, e identifica a pessoa pelo apelido normalizado, o que
-cobre quem sai e volta. Ele fica na memória do servidor junto com a sala: sobrevive a recarregar a
-página, reconectar e jogar de novo, e some com a sala. Não vai para o `.quizpack`, que guarda só
-a configuração.
+(`countedRound`), quando ela chega ao pódio, e identifica a pessoa por `Player.personId`, o id do
+primeiro jogador dela na sala. Ao sair, o aparelho guarda a última credencial (`qwf:volta`) e a
+manda como `returnToken` ao entrar de novo; o servidor a troca pela pessoa (`tokenPeople`). A
+credencial antiga não reabre a sessão, e não vale se a pessoa ainda estiver na sala. O administrador
+jogador é reconhecido pelo link secreto. Até esta mudança, a chave era o apelido, e quem o
+reutilizasse herdava os pontos. Quem sai antes do pódio (`left`) soma à noite os votos que já tinha
+recebido, sem mudar o ranking da partida; quem é removido pelo administrador não soma aquela
+partida. Ele fica na memória do servidor junto com a sala: sobrevive a recarregar a página,
+reconectar e jogar de novo, e some com a sala. Não vai para o `.quizpack`, que guarda só a
+configuração.
 
 **Prêmios calculados, nunca sorteados.** `shared/game/awards.ts` gera candidatos a partir de votos,
 tempos (`openedAt` por pergunta), respostas e tomates (contados pelo servidor e gravados com o

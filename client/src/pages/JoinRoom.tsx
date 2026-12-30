@@ -96,11 +96,13 @@ function JoinForm({ room, hostKey }: { room: RoomSummary; hostKey: string | unde
     if (!name.trim()) return setError('Escolha um apelido.');
     setSending(true);
     setError(null);
+    const returnToken = playerStorage.returnToken(room.roomCode);
     const result = await api.join({
       roomCode: room.roomCode,
       name,
       avatar,
       ...(hostKey !== undefined ? { hostKey } : {}),
+      ...(returnToken !== null ? { returnToken } : {}),
     });
     setSending(false);
     if (!result.ok) return setError(result.error.message);

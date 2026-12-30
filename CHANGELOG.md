@@ -25,7 +25,8 @@
   prêmio não aparece.
 - **Placar da noite**: soma as partidas seguidas da sala, mantém quem faltou a uma partida e
   começa do zero quem chegou. Aparece no lobby, na lista completa e no console, e só zera com
-  confirmação.
+  confirmação. Quem sai e volta pelo mesmo celular mantém os pontos, mesmo com outro apelido; usar o
+  apelido de outra pessoa não dá os pontos dela. Quem sai antes do pódio leva os pontos que já tinha.
 - **Votação direta**: terminadas as respostas, a votação já abre junto com elas, sem a etapa de só
   ler. Textos novos: "Qual foi a melhor resposta?" e "Quem você escolhe?".
 - **Regras que seguem a sala**: votar na própria resposta e escolher a si mesmo aparecem conforme

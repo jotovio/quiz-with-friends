@@ -100,6 +100,8 @@ export const joinSchema = z.object({
   avatar: avatarSchema,
   /** Código secreto do link "Eu também vou jogar", que só o administrador recebe. */
   hostKey: token.optional(),
+  /** Última credencial deste aparelho na sala: quem saiu e volta mantém o placar da noite. */
+  returnToken: token.optional(),
 });
 
 export const hostCommandSchema = z.discriminatedUnion('type', [

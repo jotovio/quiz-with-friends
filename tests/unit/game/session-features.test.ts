@@ -281,16 +281,104 @@ describe('placar da noite', () => {
     expect(night.rows.slice(0, 2).map((row) => row.position)).toEqual([1, 1]);
   });
 
-  it('quem sai e volta com o mesmo apelido continua com os mesmos pontos', () => {
+  it('quem volta é reconhecido pela pessoa, não pelo apelido', () => {
     let state = join(join(newGame(1), 'ana', 'Ana'), 'bia', 'Bia');
     state = playMatch(state, ['ana', 'bia'], 'ana');
     state = act(state, host, { type: 'restart_game' });
     state = act(state, player('ana'), { type: 'leave' });
-    state = join(state, 'ana2', 'ana');
-    state = playMatch(state, ['ana2', 'bia'], 'ana2');
+    // Outra pessoa pega o apelido; a Ana volta (mesmo celular) com outro.
+    state = join(state, 'intrusa', 'Ana');
+    state = act(state, guest, {
+      type: 'join',
+      playerId: 'ana2',
+      personId: 'ana',
+      name: 'Aninha',
+      avatar: DEFAULT_AVATAR,
+    });
+    // Já no lobby, a linha antiga passa a ser da jogadora que voltou.
+    expect(buildView(state, 'display').night!.rows[0]).toMatchObject({
+      playerId: 'ana2',
+      name: 'Aninha',
+      points: 13,
+    });
+    state = playMatch(state, ['ana2', 'bia', 'intrusa'], 'ana2');
     const rows = buildView(state, 'display').night!.rows;
-    expect(rows).toHaveLength(2);
-    expect(rows[0]).toMatchObject({ playerId: 'ana2', points: 26, matches: 2 });
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toMatchObject({ playerId: 'ana2', name: 'Aninha', points: 36, matches: 2 });
+    expect(rows.find((row) => row.playerId === 'intrusa')).toMatchObject({ points: 0, matches: 1 });
+  });
+
+  it('uma pessoa que ainda está na sala não pode ser assumida por outro jogador', () => {
+    let state = join(join(newGame(1), 'ana', 'Ana'), 'bia', 'Bia');
+    state = act(state, guest, {
+      type: 'join',
+      playerId: 'falsa',
+      personId: 'ana',
+      name: 'Falsa',
+      avatar: DEFAULT_AVATAR,
+    });
+    expect(state.players.map((item) => item.personId)).toEqual(['ana', 'bia', 'falsa']);
+  });
+
+  /** Duas perguntas, três jogadores: a Ana ganha a primeira (2 votos) e sai antes da segunda. */
+  function anaLeavesAfterFirst(): GameState {
+    let state = join(join(join(newGame(2), 'ana', 'Ana'), 'bia', 'Bia'), 'caio', 'Caio');
+    state = act(state, host, { type: 'start_game' });
+    for (let question = 0; question < 2; question += 1) {
+      for (const id of ['ana', 'bia', 'caio']) {
+        state = act(state, player(id), { type: 'submit_answer', text: `resposta de ${id}` });
+      }
+    }
+    state = act(state, host, { type: 'start_reveal' });
+    state = act(state, player('bia'), { type: 'cast_vote', authorId: 'ana' });
+    state = act(state, player('caio'), { type: 'cast_vote', authorId: 'ana' });
+    state = act(state, player('ana'), { type: 'cast_vote', authorId: 'bia' });
+    state = act(state, host, { type: 'next_reveal' });
+    return act(state, player('ana'), { type: 'leave' });
+  }
+
+  it('quem sai antes do pódio leva para a noite os pontos que já tinha', () => {
+    let state = anaLeavesAfterFirst();
+    state = act(state, host, { type: 'close_voting' });
+    state = act(state, host, { type: 'next_reveal' });
+    // Na partida, ela continua fora do ranking; os outros pontos não mudam.
+    const view = buildView(state, 'display');
+    expect(view.ranking?.map((entry) => entry.playerId)).toEqual(['bia', 'caio']);
+    const rows = view.night!.rows;
+    expect(rows.find((row) => row.name === 'Ana')).toMatchObject({ points: 23, matches: 1 });
+    for (const entry of view.ranking!) {
+      expect(rows.find((row) => row.playerId === entry.playerId)?.points).toBe(entry.points);
+    }
+  });
+
+  it('quem sai e volta na mesma partida conta uma partida só, com os pontos somados', () => {
+    let state = anaLeavesAfterFirst();
+    state = act(state, guest, {
+      type: 'join',
+      playerId: 'ana2',
+      personId: 'ana',
+      name: 'Ana',
+      avatar: DEFAULT_AVATAR,
+    });
+    state = act(state, host, { type: 'close_voting' });
+    state = act(state, host, { type: 'next_reveal' });
+    const rows = buildView(state, 'display').night!.rows.filter((row) => row.name === 'Ana');
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ playerId: 'ana2', points: 23, matches: 1 });
+  });
+
+  it('quem foi removido pelo administrador não leva os pontos daquela partida', () => {
+    let state = join(join(join(newGame(1), 'ana', 'Ana'), 'bia', 'Bia'), 'caio', 'Caio');
+    state = act(state, host, { type: 'start_game' });
+    for (const id of ['ana', 'bia', 'caio']) {
+      state = act(state, player(id), { type: 'submit_answer', text: id });
+    }
+    state = act(state, host, { type: 'start_reveal' });
+    state = act(state, player('bia'), { type: 'cast_vote', authorId: 'ana' });
+    state = act(state, host, { type: 'kick_player', playerId: 'ana' });
+    if (state.phase === 'voting') state = act(state, host, { type: 'close_voting' });
+    state = act(state, host, { type: 'next_reveal' });
+    expect(buildView(state, 'display').night!.rows.map((row) => row.name)).not.toContain('Ana');
   });
 
   it('o administrador zera o placar, sem somar de novo a partida atual', () => {

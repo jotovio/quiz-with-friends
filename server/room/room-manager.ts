@@ -43,6 +43,13 @@ interface Room {
   displayToken: string;
   /** token do jogador → id do jogador */
   playerTokens: Map<string, string>;
+  /**
+   * token do jogador → pessoa. Continua valendo depois que ela sai, só para reconhecê-la se
+   * voltar pelo mesmo aparelho; não abre a sessão antiga.
+   */
+  tokenPeople: Map<string, string>;
+  /** A pessoa que joga como administrador, reconhecida pelo link secreto. */
+  hostPersonId: string | null;
   /** Conexões abertas do administrador (pode haver mais de uma aba). */
   hostSockets: Set<string>;
   /** Conexões abertas da tela separada da TV. */
@@ -172,6 +179,8 @@ export class RoomManager {
       hostToken: this.newToken(),
       displayToken: this.newToken(),
       playerTokens: new Map(),
+      tokenPeople: new Map(),
+      hostPersonId: null,
       hostSockets: new Set(),
       displaySockets: new Set(),
       playerSockets: new Map(),
@@ -257,6 +266,7 @@ export class RoomManager {
       if (existing) {
         const playerToken = this.newToken();
         room.playerTokens.set(playerToken, existing.id);
+        room.tokenPeople.set(playerToken, existing.personId);
         return {
           ok: true,
           value: { roomCode: room.state.roomCode, playerId: existing.id, playerToken },
@@ -265,6 +275,8 @@ export class RoomManager {
     }
 
     const playerId = this.newId();
+    const known = input.returnToken && room.tokenPeople.get(input.returnToken);
+    const personId = (asHost && room.hostPersonId) || known;
     const result = this.apply(
       room,
       { role: 'guest' },
@@ -273,6 +285,7 @@ export class RoomManager {
         playerId,
         name: input.name,
         avatar: input.avatar,
+        ...(personId ? { personId } : {}),
         ...(asHost ? { asHost: true } : {}),
       },
     );
@@ -280,6 +293,13 @@ export class RoomManager {
 
     const playerToken = this.newToken();
     room.playerTokens.set(playerToken, playerId);
+    const person = result.value.players.find((p) => p.id === playerId)?.personId ?? playerId;
+    // A credencial antiga já cumpriu o papel: daqui em diante vale a nova.
+    if (input.returnToken && known === person && !room.playerTokens.has(input.returnToken)) {
+      room.tokenPeople.delete(input.returnToken);
+    }
+    room.tokenPeople.set(playerToken, person);
+    if (asHost) room.hostPersonId = person;
     return { ok: true, value: { roomCode: room.state.roomCode, playerId, playerToken } };
   }
 
