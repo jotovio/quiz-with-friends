@@ -88,6 +88,14 @@ test('Entenda as regras: guia organizado, botão Entendi verde e o fundo não ro
   ]) {
     const page = await browser.newPage({ viewport });
     await page.goto('/');
+    // Quando as fontes chegam, os textos mudam de altura e o navegador reajusta a rolagem. A
+    // referência só vale depois disso.
+    await expect(page.getByRole('button', { name: 'Jogar agora' })).toBeVisible();
+    await page.evaluate(() =>
+      Promise.all(
+        ['Gochi Hand', 'Patrick Hand'].map((font) => document.fonts.load(`20px "${font}"`)),
+      ),
+    );
     await page.evaluate(() => window.scrollTo(0, 400));
     // O clique do teste rola o botão para dentro da tela, se preciso: a posição de referência
     // é a de depois disso, a mesma em que a janela abre.
