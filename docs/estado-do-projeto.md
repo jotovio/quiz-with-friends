@@ -35,21 +35,18 @@ administrador jogador, entrada no meio, prêmios e placar da noite.
 
 ## Divergências conhecidas
 
-Comportamentos do código que contrariam o que foi pedido ou documentado. Nenhum foi corrigido.
+Comportamentos do código que contrariam o que foi pedido ou documentado. Nenhum destes foi corrigido.
 
-1. **Quem entra no meio vota em perguntas anteriores à entrada.** Com a votação no final, quem chega na
-   pergunta 2 aparece entre os votantes da pergunta 1, o voto é aceito e a votação espera por ele.
-   `eligibleVoters` (`shared/game/rules.ts`) não olha `firstQuestion`. O `themes.spec.ts` até usa esse voto.
-2. **O placar da noite identifica pelo apelido.** Se a Ana sai entre partidas e outra pessoa entra como
+1. **O placar da noite identifica pelo apelido.** Se a Ana sai entre partidas e outra pessoa entra como
    "Ana", ela herda os pontos.
-3. **Quem sai antes do pódio não leva os pontos daquela partida** para o placar da noite.
-4. **A sala não fecha 15 minutos depois do fim.** A limpeza depende da fase `finished`, e nenhum botão envia
+2. **Quem sai antes do pódio não leva os pontos daquela partida** para o placar da noite.
+3. **A sala não fecha 15 minutos depois do fim.** A limpeza depende da fase `finished`, e nenhum botão envia
    `finish_game`. Vale só o fechamento 30 minutos depois de o administrador sumir.
-5. **"Eu também vou jogar" não é conferido no início.** A partida começa mesmo que o administrador não tenha
+4. **"Eu também vou jogar" não é conferido no início.** A partida começa mesmo que o administrador não tenha
    entrado pelo link.
-6. **Tema e "Eu também vou jogar" só se escolhem na criação.** O servidor aceita mudar no lobby, mas não há
+5. **Tema e "Eu também vou jogar" só se escolhem na criação.** O servidor aceita mudar no lobby, mas não há
    controle na tela.
-7. **Foco do teclado**: na tela inicial, usar Tab no primeiro meio segundo pode perder o foco quando a
+6. **Foco do teclado**: na tela inicial, usar Tab no primeiro meio segundo pode perder o foco quando a
    conexão chega (registrado na auditoria da 1.7.0, não verificado de novo).
 
 ## Decisões antigas que mudaram

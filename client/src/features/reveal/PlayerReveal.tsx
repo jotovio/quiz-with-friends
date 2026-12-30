@@ -61,6 +61,9 @@ export function PlayerReveal({ view }: { view: GameView }) {
   } else if (voting && me.myVote !== null) {
     heading = 'Voto registrado!';
     note = 'Aguardando os outros votarem...';
+  } else if (voting && reveal.index < me.firstQuestion) {
+    heading = 'Aguarde os outros votarem';
+    note = `Você entrou depois desta pergunta. Seu voto vale a partir da pergunta ${me.firstQuestion + 1}.`;
   } else if (voting) {
     heading = 'Aguarde os outros votarem';
     note = 'Nesta pergunta não há outra resposta em que você possa votar.';

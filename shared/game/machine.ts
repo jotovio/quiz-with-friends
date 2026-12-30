@@ -25,6 +25,7 @@ import {
   playersWhoAnswered,
   playersWhoVoted,
   seatedPlayers,
+  playsQuestion,
   voteTargets,
 } from './rules';
 import {
@@ -1036,6 +1037,10 @@ function run(
       if (draft.phase !== 'voting') return WRONG_PHASE;
       const question = currentQuestion(draft);
       if (!question || !actorId) return WRONG_PHASE;
+      const voter = findPlayer(draft, actorId);
+      if (voter && !playsQuestion(voter, draft.questionIndex)) {
+        return error('cannot_vote', 'Você entrou depois desta pergunta e não vota nela.');
+      }
       const votes = (draft.votes[question.id] ??= {});
       if (votes[actorId] !== undefined) {
         return error('already_voted', 'Você já votou nesta pergunta.');

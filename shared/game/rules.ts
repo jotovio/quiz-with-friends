@@ -53,9 +53,13 @@ export function isLastQuestion(state: GameState): boolean {
 
 /**
  * Autores em quem este jogador pode votar: respostas enviadas por jogadores ativos (a própria
- * só se a sala permitir votar na própria resposta).
+ * só se a sala permitir votar na própria resposta). Quem entrou no meio da partida não vota nas
+ * perguntas anteriores à entrada.
  */
 export function voteTargets(state: GameState, questionId: string, voterId: string): string[] {
+  const voter = findPlayer(state, voterId);
+  const index = state.questions.findIndex((question) => question.id === questionId);
+  if (!voter || !playsQuestion(voter, index)) return [];
   const answers = state.answers[questionId] ?? {};
   const ownAllowed = state.settings.allowOwnAnswerVote;
   return activePlayers(state)
@@ -67,8 +71,8 @@ export function voteTargets(state: GameState, questionId: string, voterId: strin
 }
 
 /**
- * Quem pode votar nesta pergunta: jogadores ativos com pelo menos uma resposta
- * de outra pessoa para escolher. Quem não respondeu também vota.
+ * Quem pode votar nesta pergunta: jogadores ativos que participaram dela e têm pelo menos uma
+ * resposta para escolher. Quem participou e não respondeu também vota.
  */
 export function eligibleVoters(state: GameState, questionId: string): string[] {
   return activePlayers(state)

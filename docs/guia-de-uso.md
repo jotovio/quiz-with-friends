@@ -113,7 +113,9 @@ na TV nem para os outros jogadores.
 Com a partida em andamento, quem entra pelo código ou pelo QR Code vê "Você chegou no meio da
 partida!", com quem está jogando e em que pé está a partida. A pessoa começa na próxima pergunta
 (ou, quando não há mais perguntas para abrir, na próxima partida), sem respostas nem cartas das
-perguntas anteriores. Com a votação no final, ela também vota nas perguntas que não respondeu. No Cartas Sem Filtro, ela recebe uma mão nova, sem cartas repetidas.
+perguntas anteriores. Com a votação no final, ela só vota a partir da pergunta em que entrou; nas
+anteriores, o celular avisa e a votação não espera por ela. No Cartas Sem Filtro, ela recebe uma mão
+nova, sem cartas repetidas.
 
 ## Prêmios e placar da noite
 

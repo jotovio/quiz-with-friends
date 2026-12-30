@@ -34,7 +34,7 @@ depende do jogador.
 (limite de jogadores e apelido único contam com ele), mas não é ativo. Ele vira ativo só em
 `openQuestion` (a fronteira de rodada, decidida pelo servidor), com `firstQuestion` marcando a
 primeira pergunta que vale para ele, e recebe uma mão do monte no modo de cartas. As perguntas
-anteriores não o mostram como opção nem como "sem resposta". Com votação no final e as perguntas
+anteriores não o mostram como opção nem como "sem resposta", e ele não vota nelas. Com votação no final e as perguntas
 já encerradas, ele entra na próxima partida (`restart_game`).
 
 **Votação direta.** `revealing` saiu do caminho: depois das respostas, a pergunta vai para

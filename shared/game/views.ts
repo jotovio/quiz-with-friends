@@ -164,6 +164,8 @@ export interface MyView {
    * próxima partida ('game'). null quando já estou jogando.
    */
   waiting: 'question' | 'game' | null;
+  /** Primeira pergunta de que participo (0, a não ser que eu tenha entrado no meio). */
+  firstQuestion: number;
 }
 
 export interface GameView {
@@ -412,6 +414,7 @@ export function buildView(state: GameState, role: ViewRole, playerId?: string): 
         : null,
       result: ranking ? playerResult(state, player.id, ranking) : null,
       waiting: player.status === 'waiting' ? nextEntryPoint(state) : null,
+      firstQuestion: player.firstQuestion ?? 0,
     };
   }
 

@@ -98,6 +98,46 @@ describe('entrada com a partida em andamento', () => {
     expect(all.some((card) => state.cards!.deck.includes(card))).toBe(false);
   });
 
+  it('com votação no final, não vota nas perguntas anteriores à entrada, só dali em diante', () => {
+    let state = join(join(newGame(2), 'ana'), 'bia');
+    state = act(state, host, { type: 'start_game' });
+    state = lateJoin(state, 'caio');
+    state = act(state, player('ana'), { type: 'submit_answer', text: 'um' });
+    state = act(state, player('bia'), { type: 'submit_answer', text: 'dois' });
+    for (const id of ['ana', 'bia', 'caio']) {
+      state = act(state, player(id), { type: 'submit_answer', text: `${id} na segunda` });
+    }
+    state = act(state, host, { type: 'start_reveal' });
+
+    // Pergunta 1: o Caio não tem em quem votar, e a votação não espera por ele.
+    expect(state.phase).toBe('voting');
+    expect(buildView(state, 'display').voteProgress?.expectedIds).toEqual(['ana', 'bia']);
+    expect(buildView(state, 'player', 'caio').me).toMatchObject({
+      voteTargets: [],
+      firstQuestion: 1,
+    });
+    expect(reject(state, player('caio'), { type: 'cast_vote', authorId: 'ana' })).toBe(
+      'cannot_vote',
+    );
+    state = act(state, player('ana'), { type: 'cast_vote', authorId: 'bia' });
+    state = act(state, player('bia'), { type: 'cast_vote', authorId: 'ana' });
+    expect(state.phase).toBe('vote_closed');
+
+    // Pergunta 2: ele participou, então vota, e a votação espera por ele.
+    state = act(state, host, { type: 'next_reveal' });
+    expect(buildView(state, 'display').voteProgress?.expectedIds).toEqual(['ana', 'bia', 'caio']);
+    state = act(state, player('ana'), { type: 'cast_vote', authorId: 'bia' });
+    state = act(state, player('bia'), { type: 'cast_vote', authorId: 'ana' });
+    expect(state.phase).toBe('voting');
+    state = act(state, player('caio'), { type: 'cast_vote', authorId: 'ana' });
+    expect(state.phase).toBe('vote_closed');
+
+    // Na partida seguinte, ele joga desde a primeira pergunta.
+    state = act(state, host, { type: 'next_reveal' });
+    state = act(state, host, { type: 'restart_game' });
+    expect(buildView(state, 'player', 'caio').me?.firstQuestion).toBe(0);
+  });
+
   it('com votação no final, quem chega na revelação entra só na próxima partida', () => {
     let state = join(join(newGame(1), 'ana'), 'bia');
     state = act(state, host, { type: 'start_game' });

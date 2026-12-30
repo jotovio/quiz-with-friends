@@ -11,7 +11,8 @@
   continuam no computador. Abrir o link em outro aparelho assume o mesmo jogador, sem duplicar.
 - **Entrada com a partida em andamento**: quem chega espera numa tela própria e entra na próxima
   pergunta (ou na próxima partida, quando não há mais perguntas para abrir), sem respostas, cartas
-  ou votos das perguntas anteriores. No modo de cartas, recebe uma mão nova sem cartas repetidas.
+  ou votos das perguntas anteriores. Com a votação no final, ela não vota nessas perguntas, e a
+  votação delas não espera por ela. No modo de cartas, recebe uma mão nova sem cartas repetidas.
 - **Partida rápida** na tela inicial: modo e quantidade (e, se quiser, +18 e pacotes); as perguntas
   saem do banco sem repetir. Só perguntas normais, a não ser que o +18 seja marcado.
 - **Pacotes temáticos** no banco: Amigos, Família, Faculdade e Trabalho, com 192 perguntas novas

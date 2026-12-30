@@ -132,12 +132,19 @@ for (const [theme, label] of THEMES) {
     await tv.screenshot({ path: `${shots}/07-tv-votacao.png` });
     await ana.screenshot({ path: `${shots}/08-celular-votacao.png`, fullPage: true });
 
-    // A Ana leva os votos da pergunta 1; com todos votando, a votação fecha sozinha.
+    // O Caio entrou depois da pergunta 1: não vota nela, e a votação fecha sem esperar por ele.
+    await expect(caio.getByTestId('nota-da-revelacao')).toHaveText(
+      'Você entrou depois desta pergunta. Seu voto vale a partir da pergunta 2.',
+    );
+    await expect(caio.getByRole('button', { name: 'Confirmar voto' })).toHaveCount(0);
+    await expectAccessible(caio, `votação sem voto no celular (${label})`);
+    await caio.screenshot({ path: `${shots}/08-celular-sem-voto.png`, fullPage: true });
     await vote(bia, 'Totó');
-    await vote(caio, 'Totó');
     await vote(ana, 'Rex');
     await expect(tv.getByTestId('resultado-da-pergunta')).toBeVisible();
     await host.getByRole('button', { name: 'Próxima pergunta' }).click();
+    // Na pergunta 2 ele já vota, e o voto dele desempata a favor da Ana.
+    await vote(caio, 'Meia');
     await host.getByRole('button', { name: 'Encerrar votação' }).click();
     await host.getByRole('button', { name: 'Ver o pódio' }).click();
     await expect(tv.getByText('Campeão!')).toBeVisible({ timeout: 25_000 });
