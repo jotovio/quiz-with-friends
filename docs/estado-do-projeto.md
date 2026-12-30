@@ -8,15 +8,15 @@ o README, o guia de uso, o changelog, os ADRs e as páginas de teste.
 
 ## Git
 
-Situação em 2026-12-30, ao preparar o pull request da 1.8.0 para a `main`.
+Situação em 2026-12-30, com o [pull request nº 20](https://github.com/jotovio/quiz-with-friends/pull/20) aberto e ainda não mesclado.
 
 | Item                                 | Situação                                                             |
 | ------------------------------------ | -------------------------------------------------------------------- |
-| `main`                               | `18f5ac2`, versão 1.2.0, tag `v1.2.0`                                |
-| `test/novos-modos-e-refinamentos`    | 38 commits à frente da `main` e nenhum atrás                         |
-| Versões que só existem na de testes  | 1.3.0 a 1.8.0                                                        |
+| `main`                               | `18f5ac2`, versão 1.2.0; o repositório não tem tags nem lançamentos  |
+| `test/novos-modos-e-refinamentos`    | origem do pull request nº 20; nenhum commit atrás da `main`          |
+| Versões no pull request nº 20        | 1.3.0 a 1.8.0, ainda sem lançamento                                  |
 | 19 branches antigas (etapas e afins) | todas já contidas na `main`                                          |
-| Pull requests                        | 19 anteriores, todos mesclados na `main`                             |
+| Pull requests                        | 19 mesclados na `main` e o nº 20 aberto                              |
 | CI de `0fc5b6a`                      | passou nos três jobs: `verificar`, `ponta-a-ponta` e `safari-webkit` |
 | Proteção da `main` no GitHub         | desligada: só a regra de trabalho impede um push direto              |
 | Licença                              | nenhuma, com o repositório público                                   |
@@ -86,7 +86,7 @@ Nada aqui está aprovado para desenvolvimento.
 - Música de fundo só na TV: avaliada como viável; faltam escolher as faixas e as licenças.
 - Prêmios subjetivos por votação dos jogadores.
 - Hospedagem na internet com várias salas: discutida como o maior passo para uso público, sem decisão.
-- Quando e como levar a versão de testes para a `main`.
+- Revisar e mesclar o pull request nº 20 e, depois, decidir se a versão ganha a tag `v1.8.0`.
 
 ## O que não se sabe
 

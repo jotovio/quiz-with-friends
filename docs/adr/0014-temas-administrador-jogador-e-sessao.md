@@ -1,6 +1,6 @@
 # ADR 0014 — Temas, administrador jogador, entrada tardia, prêmios e placar da noite
 
-- **Status:** aceita (versão 1.8.0, em avaliação na branch `test/novos-modos-e-refinamentos`)
+- **Status:** aceita (versão 1.8.0)
 - **Data:** 2026-12-29
 
 ## Contexto

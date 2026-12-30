@@ -1,6 +1,6 @@
 # ADR 0012 — Tipos de pergunta, bancos, modo Personalizado e lançamentos no pódio
 
-- **Status:** aceita (versão 1.5.0, em avaliação na branch `test/novos-modos-e-refinamentos`)
+- **Status:** aceita (versão 1.5.0)
 - **Data:** 2026-12-28
 
 ## Contexto

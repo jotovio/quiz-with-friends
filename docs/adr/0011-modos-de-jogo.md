@@ -1,6 +1,6 @@
 # ADR 0011 — Modos de jogo, mãos de cartas e votação a cada pergunta
 
-- **Status:** aceita (versão 1.3.0, em avaliação na branch `test/novos-modos-e-refinamentos`)
+- **Status:** aceita (versão 1.3.0)
 - **Data:** 2026-12-22
 
 ## Contexto

@@ -6,9 +6,9 @@ ao mesmo Wi-Fi, respondem ao mesmo tempo e votam na melhor resposta.
 
 Nada fica salvo: quando o servidor é fechado, a partida inteira é apagada.
 
-> Versão **1.8.0** (em avaliação na branch `test/novos-modos-e-refinamentos`; a `main` continua
-> na 1.2.0). A partida funciona do começo ao fim nos quatro modos e foi testada com a sala cheia
-> (20 jogadores simulados), quedas de conexão, páginas recarregadas em todas as fases e verificação de
+> Esta página descreve a versão **1.8.0**; o histórico está no [`CHANGELOG.md`](CHANGELOG.md).
+> A partida funciona do começo ao fim nos quatro modos e foi testada com a sala cheia (20 jogadores
+> simulados), quedas de conexão, páginas recarregadas em todas as fases e verificação de
 > acessibilidade. Guia completo em [`docs/guia-de-uso.md`](docs/guia-de-uso.md).
 
 ### Novidades da 1.8.0
@@ -140,19 +140,6 @@ Opções úteis:
 
 Os passos acima são os do modo Tradicional com votação no final. Os outros modos e a votação a
 cada pergunta estão no [guia de uso](docs/guia-de-uso.md#modos-de-jogo).
-
-## Rodar a versão de testes (1.8.0)
-
-A versão nova fica na branch `test/novos-modos-e-refinamentos`, separada da `main`:
-
-```bash
-git fetch origin
-git switch test/novos-modos-e-refinamentos
-npm install
-npm run jogar
-```
-
-Para voltar à versão principal, use `git switch main` e rode `npm run jogar` de novo.
 
 ## Se os celulares não conseguirem entrar
 

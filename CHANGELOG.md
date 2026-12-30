@@ -1,6 +1,9 @@
 # Histórico de versões
 
-## 1.8.0 — 2026-12-29 (branch de testes `test/novos-modos-e-refinamentos`, ainda não publicada)
+As datas são as de conclusão de cada versão, não as de lançamento. As versões 1.3.0 a 1.8.0 chegam à `main`
+juntas, pelo [pull request nº 20](https://github.com/jotovio/quiz-with-friends/pull/20), e só contam como lançadas depois do merge dele.
+
+## 1.8.0 — 2026-12-29
 
 - **Temas visuais**: Caderno (o de sempre), Quadro-negro, Papel Kraft e Planta Azul. O
   administrador escolhe na criação da sala, por prévias, e o console, a TV e os celulares (inclusive
@@ -39,7 +42,7 @@
 - **`.quizpack` versão 7**: tema, administrador jogador e pacotes, com migração dos arquivos
   anteriores. O placar da noite não vai para o arquivo da sala.
 
-## 1.7.0 — 2026-12-29 (branch de testes `test/novos-modos-e-refinamentos`, ainda não publicada)
+## 1.7.0 — 2026-12-29
 
 - **Cartões dos modos em quadrados iguais**: mesma largura, mesma altura e mesmas posições
   internas, sem inclinação, numa linha só em telas largas, 2 × 2 a partir de 1024 px e uma
@@ -61,7 +64,7 @@
   segurança com pedidos forjados, seis tamanhos de tela, acessibilidade e estabilidade. Veja
   `docs/auditoria-1.7.md`.
 
-## 1.6.0 — 2026-12-29 (branch de testes `test/novos-modos-e-refinamentos`, ainda não publicada)
+## 1.6.0 — 2026-12-29
 
 - **Cartões dos modos quase quadrados** na tela inicial: duas colunas na maioria das telas, uma
   no celular e as quatro lado a lado só em telas bem largas, sem palavras uma embaixo da outra.
@@ -95,7 +98,7 @@
   importados: perguntas do banco que tinham sido alteradas viram perguntas próprias, e a
   quantidade desejada acompanha a lista, para nada se perder.
 
-## 1.5.0 — 2026-12-28 (branch de testes `test/novos-modos-e-refinamentos`, ainda não publicada)
+## 1.5.0 — 2026-12-28
 
 - **Bancos de perguntas** dos três tipos (Escrita, Cartas e Votação), separados do baralho de
   cartas de resposta: 72 perguntas normais e 72 +18 em cada um (432 no total), originais, com ids
@@ -124,7 +127,7 @@
 - Arquivo `.quizpack` versão 5: modo, tipo e classificação de cada pergunta, ordem, embaralhamento,
   quantidade desejada e as regras de voto. Arquivos das versões 1 a 4 continuam sendo importados.
 
-## 1.4.0 — 2026-12-22 (branch de testes `test/novos-modos-e-refinamentos`, ainda não publicada)
+## 1.4.0 — 2026-12-22
 
 - **Respostas anônimas** no modo Tradicional: nova opção da sala. Durante a revelação e a
   votação, ninguém vê quem escreveu cada resposta (nem o administrador); os autores aparecem no
@@ -148,7 +151,7 @@
 - Arquivo `.quizpack` versão 4 (com a opção de respostas anônimas); arquivos das versões 1 a 3
   continuam sendo importados, com os autores visíveis, como antes.
 
-## 1.3.0 — 2026-12-22 (branch de testes `test/novos-modos-e-refinamentos`, ainda não publicada)
+## 1.3.0 — 2026-12-22
 
 - Escolha do modo de jogo na tela inicial: **Tradicional**, **Quem é Mais Provável?** e
   **Cartas Sem Filtro**, cada um com descrição, desenho e botão para configurar.

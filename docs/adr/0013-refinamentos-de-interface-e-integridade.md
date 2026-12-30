@@ -1,6 +1,6 @@
 # ADR 0013 — Votação anônima, integridade do banco, quantidade desejada e lançamentos imediatos
 
-- **Status:** aceita (versão 1.6.0, em avaliação na branch `test/novos-modos-e-refinamentos`)
+- **Status:** aceita (versão 1.6.0)
 - **Data:** 2026-12-29
 
 ## Contexto
