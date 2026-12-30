@@ -38,6 +38,8 @@ As capturas dos temas ficam em `test-results/telas/temas/<tema>/`.
   seguras reais nem o Wi-Fi da casa. Falta testar num iPhone: entrada, personagem, respostas,
   votação, janelas, configurações, sala de espera, pódio, tomates, animações e reconexão.
 - **Firefox, Edge e Android de verdade**: não testados.
+- **Depois desta página**, em 2026-12-30, houve uma partida com dois celulares reais, sem problemas
+  relatados. Os modelos não foram anotados; veja o [estado do projeto](estado-do-projeto.md).
 - **Prêmios com votação dos jogadores** (categorias subjetivas): não implementados; todos os
   prêmios são calculados.
 - **Placar da noite depois de reiniciar o servidor**: ele vive na memória, junto com a sala, e some

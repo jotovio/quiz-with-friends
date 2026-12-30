@@ -61,9 +61,13 @@ Os ADRs guardam o que valia na data deles. Hoje:
 
 ## Limites dos testes
 
-- Nenhum teste com pessoas ou celulares reais. Na tentativa feita, os celulares não alcançaram o notebook;
-  a causa provável, não confirmada, é isolamento de aparelhos no roteador.
-- iPhone só emulado (WebKit no CI). Firefox, Edge e Android real não testados.
+- Uma partida com celulares reais, em 2026-12-30, no commit `0fc5b6a`: dois aparelhos no mesmo Wi-Fi do
+  computador, sem problemas segundo o relato do dono do projeto. Não foram anotados os modelos, os
+  navegadores, o número de pessoas nem os itens do [roteiro](teste-em-celulares.md) conferidos. Por isso, não
+  dá para afirmar que um iPhone ou um Android específico foi testado.
+- Numa tentativa anterior, os celulares não alcançaram o notebook. A causa não foi descoberta, e em
+  2026-12-30 a conexão funcionou sem mudar o firewall.
+- iPhone emulado (WebKit) só no CI. Firefox e Edge não testados.
 - O contraste dos temas foi medido em 14 telas por tema. Ficaram fora: tela inicial, partida rápida, banco
   de perguntas, console durante a partida, pódio no celular e janelas do console.
 - Entrada no meio: pelo navegador, só no Tradicional; votação e cartas têm teste unitário.
@@ -75,7 +79,8 @@ Os ADRs guardam o que valia na data deles. Hoje:
 Nada aqui está aprovado para desenvolvimento.
 
 - Decidir o que fazer com as divergências acima.
-- Partida de verdade com iPhone e Android ([roteiro](teste-em-celulares.md)).
+- Repetir o [roteiro](teste-em-celulares.md) num iPhone e num Android, anotando modelos e resultados, e jogar
+  uma noite com mais gente.
 - Música de fundo só na TV: avaliada como viável; faltam escolher as faixas e as licenças.
 - Prêmios subjetivos por votação dos jogadores.
 - Hospedagem na internet com várias salas: discutida como o maior passo para uso público, sem decisão.
@@ -84,7 +89,7 @@ Nada aqui está aprovado para desenvolvimento.
 ## O que não se sabe
 
 - O conteúdo dos documentos de transferência.
-- O resultado de uma partida real: diversão, ritmo, clareza das regras, qualidade das perguntas.
-- O que impediu os celulares de entrar e se a rede tem solução.
+- Como o jogo se sai com um grupo: diversão, ritmo, clareza das regras, qualidade das perguntas.
+- O que impediu os celulares de entrar na primeira tentativa.
 - Consumo de memória numa noite longa.
 - Se o repositório deve ter licença e continuar público.
