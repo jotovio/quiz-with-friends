@@ -8,16 +8,18 @@ o README, o guia de uso, o changelog, os ADRs e as páginas de teste.
 
 ## Git
 
-| Item                                 | Situação                                                              |
-| ------------------------------------ | --------------------------------------------------------------------- |
-| `main`                               | `18f5ac2`, versão 1.2.0, tag `v1.2.0`                                 |
-| `test/novos-modos-e-refinamentos`    | 30 commits à frente da `main` e nenhum atrás; sem pull request aberto |
-| Versões que só existem na de testes  | 1.3.0 a 1.8.0                                                         |
-| 19 branches antigas (etapas e afins) | todas já contidas na `main`                                           |
-| Pull requests                        | 19, todos mesclados na `main`                                         |
-| CI de `4f1c749`                      | passou nos três jobs: `verificar`, `ponta-a-ponta` e `safari-webkit`  |
-| Proteção da `main` no GitHub         | desligada: só a regra de trabalho impede um push direto               |
-| Licença                              | nenhuma, com o repositório público                                    |
+Situação em 2026-12-30, ao preparar o pull request da 1.8.0 para a `main`.
+
+| Item                                 | Situação                                                             |
+| ------------------------------------ | -------------------------------------------------------------------- |
+| `main`                               | `18f5ac2`, versão 1.2.0, tag `v1.2.0`                                |
+| `test/novos-modos-e-refinamentos`    | 38 commits à frente da `main` e nenhum atrás                         |
+| Versões que só existem na de testes  | 1.3.0 a 1.8.0                                                        |
+| 19 branches antigas (etapas e afins) | todas já contidas na `main`                                          |
+| Pull requests                        | 19 anteriores, todos mesclados na `main`                             |
+| CI de `0fc5b6a`                      | passou nos três jobs: `verificar`, `ponta-a-ponta` e `safari-webkit` |
+| Proteção da `main` no GitHub         | desligada: só a regra de trabalho impede um push direto              |
+| Licença                              | nenhuma, com o repositório público                                   |
 
 Na cópia de trabalho da nuvem há arquivos que nunca foram versionados (estão em `.git/info/exclude`):
 `tests/tour/tour.spec.ts`, `playwright.tour.config.ts` e `tour-shots/`. É um roteiro que fotografa as telas em
