@@ -22,6 +22,7 @@ import { JoinInfo } from '../ui/JoinInfo';
 import { Logo } from '../ui/Logo';
 import { ErrorText, Notice } from '../ui/Notice';
 import { PaperCard } from '../ui/PaperCard';
+import { PaperDialog } from '../ui/PaperDialog';
 import { PlayerSticker } from '../ui/PlayerSticker';
 
 const TILTS = [-2, 1.5, -1, 2, -1.5, 1];
@@ -85,6 +86,14 @@ function HostScreen({
   useTheme(view.settings.theme);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // "Eu também vou jogar" ligado, mas o administrador ainda não entrou pelo link dele.
+  const hostMissing =
+    view.phase === 'lobby' &&
+    view.settings.hostPlays &&
+    !view.players.some((player) => player.isHost && player.status === 'active');
+  const [confirmStart, setConfirmStart] = useState(false);
+  // Entrou com o aviso aberto (ou a partida começou): o aviso não vale mais.
+  if (confirmStart && !hostMissing) setConfirmStart(false);
 
   async function command(request: Parameters<typeof api.hostCommand>[0]) {
     setBusy(true);
@@ -125,7 +134,7 @@ function HostScreen({
             <CrayonButton
               variant="green"
               disabled={busy || active < LIMITS.minPlayers}
-              onClick={() => step('start_game')}
+              onClick={() => (hostMissing ? setConfirmStart(true) : step('start_game'))}
             >
               Começar partida
             </CrayonButton>
@@ -136,6 +145,37 @@ function HostScreen({
             hostJoinKey={hostJoinKey}
             onCommand={(request) => void command(request)}
           />
+          <PaperDialog
+            open={confirmStart && hostMissing}
+            title="Começar sem você?"
+            onClose={() => setConfirmStart(false)}
+            actions={
+              <>
+                <CrayonButton
+                  variant="white"
+                  disabled={busy || active < LIMITS.minPlayers}
+                  onClick={() => {
+                    setConfirmStart(false);
+                    step('start_game');
+                  }}
+                >
+                  Começar sem mim
+                </CrayonButton>
+                <CrayonButton variant="green" onClick={() => setConfirmStart(false)}>
+                  Voltar e entrar
+                </CrayonButton>
+              </>
+            }
+          >
+            <p className="corrido m-0">
+              Você marcou “Eu também vou jogar”, mas ainda não entrou na sala como jogador. Volte e
+              use o QR Code do cartão “Você também joga”.
+            </p>
+            <p className="corrido m-0">
+              Se começar agora, dá para entrar depois por “Meu link de jogador”, no menu: você joga
+              a partir da próxima pergunta, se ainda houver alguma.
+            </p>
+          </PaperDialog>
         </HostFrame>
       );
     }

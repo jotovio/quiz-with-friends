@@ -1,5 +1,6 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { createRoom, joinAs, phone } from './helpers';
+import { createRoom, joinAs, phone, SCREENS } from './helpers';
 
 /*
  * Funcionalidades da 1.8.0 pelo navegador: partida rápida, administrador que também joga,
@@ -50,6 +51,60 @@ test('partida rápida: modo e quantidade, perguntas do banco, e aviso quando fal
   const editor = page.getByRole('dialog', { name: 'Editar perguntas' });
   await expect(editor.getByText('Do banco · texto fixo')).toHaveCount(5);
   await expect(editor.getByText('+18', { exact: true })).toHaveCount(0);
+});
+
+test('começar sem o administrador jogador: avisa antes, e dá para voltar ou começar assim mesmo', async ({
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  const { host, roomCode } = await createRoom(browser, ['Pergunta um?', 'Pergunta dois?'], {
+    configure: (page) => page.getByLabel('Eu também vou jogar', { exact: true }).check(),
+  });
+  const link = new URL(
+    (await host
+      .getByTestId('cartao-administrador-jogador')
+      .getByRole('link', { name: /Jogar neste computador/ })
+      .getAttribute('href'))!,
+  );
+  const ana = await phone(browser);
+  await joinAs(ana, roomCode, 'Ana', 'Roxo');
+  const bia = await phone(browser);
+  await joinAs(bia, roomCode, 'Bia', 'Verde');
+  const start = host.getByRole('button', { name: 'Começar partida' });
+  const warning = host.getByRole('dialog', { name: 'Começar sem você?' });
+
+  // Voltar não começa nada.
+  await start.click();
+  await expect(warning).toBeVisible();
+  await host.waitForTimeout(400);
+  await host.screenshot({ path: `${SCREENS}/130-comecar-sem-administrador.png` });
+  const audit = await new AxeBuilder({ page: host }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(audit.violations.map((item) => item.id)).toEqual([]);
+  await warning.getByRole('button', { name: 'Voltar e entrar' }).click();
+  await expect(warning).toBeHidden();
+  await expect(start).toBeVisible();
+
+  // Entrar pelo celular com o aviso aberto fecha o aviso; sair traz o aviso de volta.
+  await start.click();
+  await expect(warning).toBeVisible();
+  const me = await phone(browser);
+  await me.goto(link.pathname + link.search);
+  await me.getByLabel('Seu apelido').fill('João');
+  await me.getByRole('button', { name: 'Entrar no lobby' }).click();
+  await expect(warning).toBeHidden();
+  await me.getByRole('button', { name: /Sair da sala/ }).click();
+  await me.getByRole('button', { name: 'Sair mesmo' }).click();
+  await expect(host.getByText('2 de 12')).toBeVisible();
+
+  // Começar sem ele: a partida abre, e ainda dá para entrar no meio pelo mesmo link.
+  await start.click();
+  await warning.getByRole('button', { name: 'Começar sem mim' }).click();
+  await expect(ana.getByRole('heading', { name: 'Pergunta um?' })).toBeVisible();
+  await expect(warning).toBeHidden();
+  await me.goto(link.pathname + link.search);
+  await me.getByLabel('Seu apelido').fill('João');
+  await me.getByRole('button', { name: 'Entrar na sala' }).click();
+  await expect(me.getByTestId('espera-proxima-rodada')).toBeVisible();
 });
 
 test('administrador que também joga: link só no console, um jogador só, pontua e não lança tomates', async ({

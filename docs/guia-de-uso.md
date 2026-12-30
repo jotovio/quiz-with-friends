@@ -108,6 +108,10 @@ no console. Se o celular perder a sessão, abra o link de novo: ele volta para o
 criar outro. Durante a partida, o link fica em **Meu link de jogador** no menu. O link nunca aparece
 na TV nem para os outros jogadores.
 
+Se você clicar em **Começar partida** sem ter entrado, o console pergunta antes: **Voltar e entrar**
+ou **Começar sem mim**. Começando sem você, ainda dá para entrar pelo link e jogar a partir da
+próxima pergunta, se houver.
+
 ## Quem chega no meio da partida
 
 Com a partida em andamento, quem entra pelo código ou pelo QR Code vê "Você chegou no meio da

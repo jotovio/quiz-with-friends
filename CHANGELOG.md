@@ -8,7 +8,8 @@
   janelas continuam em papel claro, com a tinta escura. Cores fixas viraram tokens.
 - **Eu também vou jogar**: o administrador entra como jogador por um link secreto (QR Code no
   console), responde, vota e pontua pelas mesmas regras, sem lançar tomates. Os controles
-  continuam no computador. Abrir o link em outro aparelho assume o mesmo jogador, sem duplicar.
+  continuam no computador. Abrir o link em outro aparelho assume o mesmo jogador, sem duplicar. Se
+  ele ainda não entrou, **Começar partida** avisa antes e deixa voltar ou começar assim mesmo.
 - **Entrada com a partida em andamento**: quem chega espera numa tela própria e entra na próxima
   pergunta (ou na próxima partida, quando não há mais perguntas para abrir), sem respostas, cartas
   ou votos das perguntas anteriores. Com a votação no final, ela não vota nessas perguntas, e a

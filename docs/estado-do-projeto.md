@@ -42,11 +42,9 @@ Comportamentos do código que contrariam o que foi pedido ou documentado. Nenhum
 2. **Quem sai antes do pódio não leva os pontos daquela partida** para o placar da noite.
 3. **A sala não fecha 15 minutos depois do fim.** A limpeza depende da fase `finished`, e nenhum botão envia
    `finish_game`. Vale só o fechamento 30 minutos depois de o administrador sumir.
-4. **"Eu também vou jogar" não é conferido no início.** A partida começa mesmo que o administrador não tenha
-   entrado pelo link.
-5. **Tema e "Eu também vou jogar" só se escolhem na criação.** O servidor aceita mudar no lobby, mas não há
+4. **Tema e "Eu também vou jogar" só se escolhem na criação.** O servidor aceita mudar no lobby, mas não há
    controle na tela.
-6. **Foco do teclado**: na tela inicial, usar Tab no primeiro meio segundo pode perder o foco quando a
+5. **Foco do teclado**: na tela inicial, usar Tab no primeiro meio segundo pode perder o foco quando a
    conexão chega (registrado na auditoria da 1.7.0, não verificado de novo).
 
 ## Decisões antigas que mudaram
