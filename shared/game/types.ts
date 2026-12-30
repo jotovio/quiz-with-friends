@@ -228,6 +228,7 @@ export interface GameState {
   votes: Record<string, Record<string, string>>;
   /**
    * Quando a etapa atual começou (mudança de fase ou de pergunta), pelo relógio do servidor.
+   * Voltar da revisão de uma pergunta anterior para o resultado atual também conta como começo.
    * Animações, contagens e o pódio partem deste horário, para que todos os aparelhos fiquem
    * no mesmo ponto, inclusive quem recarrega a página no meio.
    */

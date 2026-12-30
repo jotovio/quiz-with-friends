@@ -214,7 +214,8 @@ Quando a votação de uma pergunta termina, a resposta mais votada cresce e bril
 segundos, com os votos de cada resposta; as outras continuam visíveis, mais apagadas. Num empate,
 todas as empatadas ficam em destaque e a tela diz que foi empate. Depois do destaque, a partida
 segue sozinha para a próxima pergunta (na última, o administrador abre o pódio). O administrador
-também pode avançar antes, pelo botão da fase.
+também pode avançar antes, pelo botão da fase. Enquanto ele revê uma pergunta com **← Anterior**, a
+partida espera; quando volta ao resultado atual com **Seguinte →**, o tempo do destaque recomeça.
 
 ## Rever votação
 

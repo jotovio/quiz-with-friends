@@ -17,6 +17,43 @@ async function vote(page: Page, answerText: string, last = false): Promise<void>
   await expect(page.getByRole('heading', { name: heading })).toBeVisible();
 }
 
+test('rever a pergunta anterior segura a partida, que segue sozinha depois da volta', async ({
+  browser,
+}) => {
+  const Q3 = 'O que não pode faltar numa festa?';
+  const { host, roomCode } = await createRoom(browser, [Q1, Q2, Q3]);
+  const ana = await phone(browser);
+  const bia = await phone(browser);
+  await joinAs(ana, roomCode, 'Ana', 'Roxo');
+  await joinAs(bia, roomCode, 'Bia', 'Verde');
+  const tv = await openTv(host);
+  await host.getByRole('button', { name: 'Começar partida' }).click();
+  for (const question of [Q1, Q2, Q3]) {
+    for (const page of [ana, bia]) {
+      await expect(page.getByRole('heading', { name: question })).toBeVisible();
+      await answer(page, 'Qualquer coisa');
+    }
+  }
+  await host.getByRole('button', { name: 'Começar a revelação' }).click();
+  await host.getByRole('button', { name: 'Encerrar votação' }).click();
+  await host.getByRole('button', { name: 'Próxima pergunta' }).click();
+  await host.getByRole('button', { name: 'Encerrar votação' }).click();
+
+  // Na revisão, passa mais que o tempo do destaque e a TV continua na pergunta 1.
+  await host.getByRole('button', { name: '← Anterior' }).click();
+  await expect(tv.getByText('Revendo uma pergunta anterior')).toBeVisible();
+  await tv.waitForTimeout(6_000);
+  await expect(tv.getByText('Revendo uma pergunta anterior')).toBeVisible();
+  await expect(tv.getByRole('heading', { name: Q1 })).toBeVisible();
+
+  // De volta à pergunta 2, o resultado ainda aparece; depois a partida segue sozinha.
+  await host.getByRole('button', { name: 'Seguinte →' }).click();
+  await expect(tv.getByRole('heading', { name: Q2 })).toBeVisible();
+  await tv.waitForTimeout(2_000);
+  await expect(tv.getByRole('heading', { name: Q2 })).toBeVisible();
+  await expect(tv.getByRole('heading', { name: Q3 })).toBeVisible({ timeout: 8_000 });
+});
+
 test('partida completa: respostas, revelação, votação, pódio, ranking e jogar de novo', async ({
   browser,
 }) => {

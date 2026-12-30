@@ -119,4 +119,49 @@ describe('alarme do destaque do vencedor', () => {
     vi.advanceTimersByTime(60_000);
     expect(manager.state?.phase).toBe('vote_closed');
   });
+
+  it('espera enquanto o administrador revê uma pergunta anterior e recomeça quando ele volta', () => {
+    const manager = new RoomManager({ questionIntroMs: 0 });
+    const created = manager.createRoom({
+      mode: 'likely',
+      roomName: 'Sala',
+      hostName: 'João',
+      questions: ['Q1?', 'Q2?', 'Q3?'],
+      settings: { votingTiming: 'end', autoAdvance: true },
+    });
+    if (!created.ok) throw new Error(created.error.message);
+    const ids: string[] = [];
+    for (const name of ['Ana', 'Bia']) {
+      const joined = manager.join({ roomCode: created.value.roomCode, name, avatar: AVATAR });
+      if (!joined.ok) throw new Error(joined.error.message);
+      ids.push(joined.value.playerId);
+    }
+    const scheduler = new DeadlineScheduler(manager, () => scheduler.update());
+    const command = (value: Parameters<typeof manager.hostCommand>[0]) => {
+      expect(manager.hostCommand(value).ok).toBe(true);
+      scheduler.update();
+    };
+    command({ type: 'start_game' });
+    for (let question = 0; question < 3; question += 1) {
+      for (const id of ids) {
+        manager.playerCommand(id, { type: 'submit_answer', choiceId: ids[0]! });
+      }
+    }
+    command({ type: 'start_reveal' });
+    command({ type: 'next_reveal' });
+    expect(manager.state).toMatchObject({ phase: 'vote_closed', questionIndex: 1 });
+
+    // Revendo a pergunta 1: o tempo do destaque passa e nada sai do lugar.
+    vi.advanceTimersByTime(3_000);
+    command({ type: 'view_question', index: 0 });
+    vi.advanceTimersByTime(60_000);
+    expect(manager.state).toMatchObject({ questionIndex: 1, viewIndex: 0 });
+
+    // De volta ao resultado atual, o destaque conta de novo, inteiro.
+    command({ type: 'view_question', index: 1 });
+    vi.advanceTimersByTime(RESULT_HIGHLIGHT_MS - 10);
+    expect(manager.state).toMatchObject({ questionIndex: 1, viewIndex: 1 });
+    vi.advanceTimersByTime(20);
+    expect(manager.state).toMatchObject({ questionIndex: 2, viewIndex: 2 });
+  });
 });

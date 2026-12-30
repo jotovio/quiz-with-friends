@@ -55,6 +55,8 @@ Com `each`, fechar uma pergunta leva ao resultado dela; o fim do resultado abre 
   `advance_after_result`;
 - a máquina só aceita esse comando para a pergunta que ainda está na tela, depois do tempo, e nunca
   na última pergunta;
+- enquanto o administrador revê uma pergunta anterior (`viewIndex` menor que `questionIndex`), não
+  há alarme e o comando é recusado; na volta, `phaseStartedAt` recomeça e o destaque dura inteiro;
 - o administrador pode avançar antes;
 - o empate nunca é desfeito por sorteio.
 

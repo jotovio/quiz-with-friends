@@ -36,7 +36,9 @@ export class DeadlineScheduler {
     }
 
     const isLast = index >= state.questions.length - 1;
-    if (state.phase === 'vote_closed' && !isLast) {
+    // Revendo uma pergunta anterior, não há alarme: a partida espera o administrador voltar.
+    const reviewing = state.viewIndex < index;
+    if (state.phase === 'vote_closed' && !isLast && !reviewing) {
       const at = state.phaseStartedAt + RESULT_HIGHLIGHT_MS;
       return {
         key: `destaque:${index}@${state.phaseStartedAt}`,

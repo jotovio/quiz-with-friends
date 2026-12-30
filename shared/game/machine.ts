@@ -815,10 +815,12 @@ function run(
 
     case 'advance_after_result': {
       // Fim do destaque do vencedor: só vale para o resultado que ainda está na tela,
-      // depois do tempo de destaque. Na última pergunta, o pódio fica com o administrador.
+      // depois do tempo de destaque. Com o administrador revendo uma pergunta anterior, a
+      // partida espera por ele. Na última pergunta, o pódio fica com o administrador.
       if (
         draft.phase !== 'vote_closed' ||
         draft.questionIndex !== command.questionIndex ||
+        draft.viewIndex !== draft.questionIndex ||
         isLastQuestion(draft) ||
         now < draft.phaseStartedAt + RESULT_HIGHLIGHT_MS
       ) {
@@ -837,6 +839,14 @@ function run(
         command.index > draft.questionIndex
       ) {
         return error('invalid_input', 'Só dá para ver perguntas que já foram reveladas.');
+      }
+      // De volta de uma revisão, o resultado atual ganha o tempo de destaque inteiro outra vez.
+      if (
+        draft.phase === 'vote_closed' &&
+        draft.viewIndex !== draft.questionIndex &&
+        command.index === draft.questionIndex
+      ) {
+        draft.phaseStartedAt = now;
       }
       draft.viewIndex = command.index;
       return null;

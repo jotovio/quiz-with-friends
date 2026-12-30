@@ -29,6 +29,9 @@
   ler. Textos novos: "Qual foi a melhor resposta?" e "Quem você escolhe?".
 - **Regras que seguem a sala**: votar na própria resposta e escolher a si mesmo aparecem conforme
   a configuração (na tela inicial, como o padrão).
+- **Rever a pergunta anterior sem interrupção**: enquanto o administrador revê uma pergunta com
+  **← Anterior**, a partida não segue sozinha. Ao voltar ao resultado atual, o destaque conta de
+  novo, inteiro.
 - **Safari**: reconexão também quando o Safari restaura a página guardada, e um teste no WebKit
   com iPhone emulado no CI. Veja `docs/teste-1.8.md`.
 - **`.quizpack` versão 7**: tema, administrador jogador e pacotes, com migração dos arquivos
